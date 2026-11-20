@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 		meow_t = randf_range(13.0, 24.0)
 		var line: String = DREAM_LINES.pick_random()
 		if line == "miau..." or line == "mrrr...":
-			Sfx.play("meow", -12.0, 0.72, 0.05, 1.0)  # tiefer = erwachsener Kater, leise im Traum
+			Sfx.play("speedy_meow", -6.0, 1.0, 0.06, 1.0)  # leise im Traum
 		Fx.float_text(global_position + Vector2(-30, -80), line, Color(1.5, 1.1, 1.7), 18, 40, 2.5)
 
 
@@ -108,6 +108,7 @@ func hit() -> void:
 	if awake:
 		return
 	flinch_t = 0.5
+	Sfx.play("slap", -3.0, 1.0, 0.1, 0.15)
 	var lines := ["?!", "Hmpf!", "*grummel*", "Mrrr?!"]
 	Fx.float_text(global_position + Vector2(0, -70), lines.pick_random(), Color(2.2, 0.8, 0.6), 24, 40, 1.2)
 
@@ -117,7 +118,7 @@ func wake_up() -> void:
 	on_back = false
 	squash = 1.0
 	Sfx.purr_stop()
-	Sfx.play("meow", 2.0, 0.55, 0.0, 0.0)  # MRRRAU!
+	Sfx.play("speedy_meow", 6.0, 0.8, 0.0, 0.0)  # MRRRAU!
 	Fx.float_text(global_position + Vector2(0, -90), "MRRRAU!!", Color(2.4, 0.7, 0.4), 40, 70, 2.5)
 	Fx.burst(global_position, Color(2.2, 1.5, 0.5), 50, 320.0, 0.8, 0.9)
 	Fx.ring(global_position, Color(2.4, 0.8, 0.4), 220.0, 0.8, 8.0)

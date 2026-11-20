@@ -2,10 +2,14 @@ extends Node
 ## Soundsystem (Autoload "Sfx").
 ## Spielt kurze Effekte über einen Pool von Playern, mit zufälliger Tonhöhe und
 ## Mindestabstand pro Sound, damit bei vielen Gegnern keine Geräuschlawine entsteht.
-## Dazu zwei Dauerschleifen: Speedys Schnurren und der Staubsaugerroboter.
+## Dazu Dauerschleifen: Speedys Schnurren, der Staubsaugerroboter und die Hintergrundmusik.
 
 const SOUNDS := {
 	"meow": ["meow_1", "meow_2", "meow_3"],
+	"speedy_meow": ["speedy_meow"],
+	"raccoon_laugh": ["raccoon_laugh_1", "raccoon_laugh_2", "raccoon_laugh_3"],
+	"munch": ["munch"],
+	"slap": ["slap"],
 	"snore": ["snore_1", "snore_2"],
 	"crow": ["crow_1", "crow_2", "crow_3"],
 	"build": ["build"],
@@ -22,6 +26,7 @@ const SOUNDS := {
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
 const PURR_EAT_DB := -4.0
+const MUSIC_DB := -17.0
 
 var _streams := {}
 var _pool: Array[AudioStreamPlayer] = []
@@ -29,6 +34,7 @@ var _last_played := {}
 var _purr: AudioStreamPlayer
 var _vacuum: AudioStreamPlayer
 var _vacuum_count := 0
+var _music: AudioStreamPlayer
 var muted := false
 
 
@@ -45,6 +51,17 @@ func _ready() -> void:
 		_pool.append(p)
 	_purr = _make_loop("purr")
 	_vacuum = _make_loop("vacuum")
+	_music = _make_loop("lullaby")
+
+
+# ---------------------------------------------------------------- Musik
+
+func music_start() -> void:
+	_fade(_music, MUSIC_DB, 2.0)
+
+
+func music_stop() -> void:
+	_fade(_music, -80.0, 1.0)
 
 
 func _make_loop(file: String) -> AudioStreamPlayer:
@@ -85,7 +102,11 @@ func _free_player() -> AudioStreamPlayer:
 func _fade(p: AudioStreamPlayer, target_db: float, duration: float) -> void:
 	if not p.playing and target_db > -60.0:
 		p.play()
+	var old: Tween = p.get_meta("fade_tween", null)
+	if old != null and old.is_valid():
+		old.kill()
 	var tw := p.create_tween()
+	p.set_meta("fade_tween", tw)
 	tw.tween_property(p, "volume_db", target_db, duration)
 	if target_db <= -60.0:
 		tw.tween_callback(p.stop)

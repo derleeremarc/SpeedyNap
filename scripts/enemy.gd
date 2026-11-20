@@ -75,7 +75,7 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float) -> void:
 				Sfx.play("squeak", -10.0, 1.1, 0.15, 0.4)
 		"kitten": Sfx.play("meow", -8.0, 1.25, 0.12, 0.6)
 		"crow": Sfx.play("crow", -8.0, 1.0, 0.1, 0.7)
-		"raccoon": Sfx.play("raccoon", -8.0, 1.0, 0.1, 1.0)
+		"raccoon": Sfx.play("raccoon_laugh", -6.0, 1.0, 0.08, 0.8)
 		"robot": Sfx.vacuum_start()
 		"doppelganger": Sfx.play("laugh", 0.0, 0.95, 0.0, 0.0)
 
@@ -209,6 +209,7 @@ func _die() -> void:
 	match type_id:
 		"mouse": Sfx.play("squeak", -12.0, 1.4, 0.15, 0.15)
 		"crow": Sfx.play("crow", -10.0, 1.3, 0.1, 0.3)
+		"raccoon": Sfx.play("raccoon", -8.0, 1.1, 0.1, 0.3)
 		"kitten": Sfx.play("meow", -10.0, 1.4, 0.1, 0.3)
 		"robot": Sfx.vacuum_stop()
 	if boss:
@@ -237,7 +238,7 @@ func _reach_speedy() -> void:
 	if type_id == "robot":
 		Sfx.vacuum_stop()
 	if type_id == "raccoon":
-		Sfx.play("raccoon", -4.0, 1.1, 0.1, 0.3)
+		Sfx.play("raccoon_laugh", -2.0, 1.1, 0.05, 0.3)
 		var stolen := mini(Game.treats, 15)
 		if stolen > 0:
 			Game.add_treats(-stolen)

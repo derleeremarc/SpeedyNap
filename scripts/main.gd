@@ -165,6 +165,7 @@ func _ready() -> void:
 	Game.reset()
 	Sfx.reset_loops()
 	Sfx.purr_sleep()
+	Sfx.music_start()
 	hud.set_sound(not Sfx.muted)
 	hud.set_wave_button(true, 1)
 	_refresh_food()
@@ -375,6 +376,7 @@ func _on_game_over() -> void:
 	hud.set_speed(1)
 	_deselect()
 	world.process_mode = Node.PROCESS_MODE_DISABLED
+	Sfx.music_stop()
 	Sfx.reset_loops()
 	speedy.wake_up()
 	Game.shake(1.0)

@@ -54,6 +54,7 @@ func _trigger(e: Enemy) -> void:
 		"raccoon":
 			if randf() < 0.5:
 				e.heal(0.25)
+				Sfx.play("munch", -2.0, 1.0, 0.08, 0.3)
 				Fx.float_text(position + Vector2(0, -36), "Mjam, Gurke!", Color(0.8, 2.0, 0.6), 18, 35, 1.1)
 				queue_free()
 				return
