@@ -55,6 +55,8 @@ func _process(delta: float) -> void:
 
 func snore() -> void:
 	snore_puff = 1.0
+	var restless := 1.0 - Game.sleep / Game.MAX_SLEEP
+	Sfx.play("snore", -7.0, 1.0 + restless * 0.15, 0.05, 1.0)
 	Fx.float_text(global_position + Vector2(-10, -70), "Rrrrchh... pfff", Color(1.1, 1.1, 1.3), 20, 50, 1.8)
 
 
