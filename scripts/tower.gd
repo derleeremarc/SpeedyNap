@@ -106,6 +106,7 @@ func upgrade_cost() -> int:
 func upgrade() -> void:
 	invested += upgrade_cost()
 	level += 1
+	Sfx.play("upgrade", -4.0, 0.95 + level * 0.12, 0.0, 0.0)
 	Fx.ring(global_position, Color(2.2, 1.8, 0.6), 70.0, 0.5, 5.0)
 	Fx.burst(global_position, Color(2.2, 1.8, 0.7), 34, 240.0, 0.6, 0.7)
 	Fx.float_text(global_position + Vector2(0, -40), stats()["title"] + "!", Color(2.2, 1.9, 0.6), 20, 50, 1.4)

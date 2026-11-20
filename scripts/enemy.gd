@@ -74,6 +74,7 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float) -> void:
 			if randf() < 0.35:
 				Sfx.play("squeak", -10.0, 1.1, 0.15, 0.4)
 		"kitten": Sfx.play("meow", -8.0, 1.25, 0.12, 0.6)
+		"crow": Sfx.play("crow", -8.0, 1.0, 0.1, 0.7)
 		"raccoon": Sfx.play("raccoon", -8.0, 1.0, 0.1, 1.0)
 		"robot": Sfx.vacuum_start()
 		"doppelganger": Sfx.play("laugh", 0.0, 0.95, 0.0, 0.0)
@@ -207,6 +208,7 @@ func _die() -> void:
 	var big := boss or type_id == "terrier"
 	match type_id:
 		"mouse": Sfx.play("squeak", -12.0, 1.4, 0.15, 0.15)
+		"crow": Sfx.play("crow", -10.0, 1.3, 0.1, 0.3)
 		"kitten": Sfx.play("meow", -10.0, 1.4, 0.1, 0.3)
 		"robot": Sfx.vacuum_stop()
 	if boss:

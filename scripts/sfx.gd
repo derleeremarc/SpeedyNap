@@ -7,6 +7,9 @@ extends Node
 const SOUNDS := {
 	"meow": ["meow_1", "meow_2", "meow_3"],
 	"snore": ["snore_1", "snore_2"],
+	"crow": ["crow_1", "crow_2", "crow_3"],
+	"build": ["build"],
+	"upgrade": ["upgrade"],
 	"laugh": ["laugh"],
 	"raccoon": ["raccoon_1", "raccoon_2"],
 	"squeak": ["squeak"],

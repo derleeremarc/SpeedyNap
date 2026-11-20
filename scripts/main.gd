@@ -438,6 +438,7 @@ func _on_build(type_id: String) -> void:
 	t.position = pos
 	world.add_child(t)
 	spots[selected_spot]["tower"] = t
+	Sfx.play("build", -4.0, 1.0, 0.08, 0.0)
 	Fx.burst(pos, Color(1.6, 1.4, 0.9), 26, 200.0, 0.5)
 	Fx.ring(pos, Color(1.6, 1.4, 1.0), 60.0, 0.4, 4.0)
 	hud.show_tower_menu(t)
@@ -462,6 +463,7 @@ func _on_sell() -> void:
 	if t == null:
 		return
 	Game.add_treats(t.sell_value())
+	Sfx.play("build", -8.0, 0.75, 0.05, 0.0)
 	Fx.burst(t.position, Color(2.0, 1.6, 0.5), 20, 180.0, 0.5)
 	Fx.float_text(t.position + Vector2(0, -30), "+%d" % t.sell_value(), Color(2.0, 1.6, 0.4), 20)
 	t.queue_free()
