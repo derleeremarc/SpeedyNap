@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal start_wave_pressed
 signal speed_pressed
+signal sound_pressed
 signal food_pressed
 signal build_pressed(type_id: String)
 signal upgrade_pressed
@@ -18,6 +19,7 @@ var sleep_bar: ProgressBar
 var sleep_fill: StyleBoxFlat
 var wave_button: Button
 var speed_button: Button
+var sound_button: Button
 var food_button: Button
 var menu_panel: PanelContainer
 var menu_box: VBoxContainer
@@ -150,6 +152,12 @@ func _build_top_bar() -> void:
 	speed_button.custom_minimum_size = Vector2(64, 52)
 	speed_button.pressed.connect(func(): speed_pressed.emit())
 	row.add_child(speed_button)
+	sound_button = Button.new()
+	sound_button.text = "Ton an"
+	sound_button.add_theme_font_size_override("font_size", 15)
+	sound_button.custom_minimum_size = Vector2(76, 52)
+	sound_button.pressed.connect(func(): sound_pressed.emit())
+	row.add_child(sound_button)
 	food_button = Button.new()
 	food_button.text = "Nassfutter\n40"
 	food_button.add_theme_font_size_override("font_size", 15)
@@ -268,6 +276,10 @@ func set_wave_button(enabled: bool, next_wave: int) -> void:
 
 func set_speed(factor: float) -> void:
 	speed_button.text = "x%d" % int(factor)
+
+
+func set_sound(on: bool) -> void:
+	sound_button.text = "Ton an" if on else "Ton aus"
 
 
 func set_food(enabled: bool, cost: int) -> void:

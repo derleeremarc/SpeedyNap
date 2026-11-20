@@ -148,6 +148,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.start_wave_pressed.connect(_start_wave)
 	hud.speed_pressed.connect(_toggle_speed)
+	hud.sound_pressed.connect(_toggle_sound)
 	hud.food_pressed.connect(_buy_food)
 	hud.build_pressed.connect(_on_build)
 	hud.upgrade_pressed.connect(_on_upgrade)
@@ -162,6 +163,9 @@ func _ready() -> void:
 	Game.sleep_changed.connect(_on_sleep_changed)
 	Game.treats_changed.connect(func(_v: int): _refresh_food())
 	Game.reset()
+	Sfx.reset_loops()
+	Sfx.purr_sleep()
+	hud.set_sound(not Sfx.muted)
 	hud.set_wave_button(true, 1)
 	_refresh_food()
 	hud.banner("Psst... Speedy schläft.", Color(0.85, 0.8, 1.0), 40)
@@ -371,6 +375,7 @@ func _on_game_over() -> void:
 	hud.set_speed(1)
 	_deselect()
 	world.process_mode = Node.PROCESS_MODE_DISABLED
+	Sfx.reset_loops()
 	speedy.wake_up()
 	Game.shake(1.0)
 	await get_tree().create_timer(1.6).timeout
@@ -462,3 +467,8 @@ func _on_sell() -> void:
 	t.queue_free()
 	spots[selected_spot]["tower"] = null
 	_deselect()
+
+
+func _toggle_sound() -> void:
+	Sfx.set_muted(not Sfx.muted)
+	hud.set_sound(not Sfx.muted)

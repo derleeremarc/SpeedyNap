@@ -73,6 +73,7 @@ var pulse := 0.0
 var spark_t := 0.0
 var beam: BeamDrawer
 var mines: Array = []
+var last_target_id := 0
 
 
 func setup(id: String) -> void:
@@ -151,6 +152,7 @@ func _process_cucumber(delta: float, s: Dictionary) -> void:
 		return
 	cooldown = s["cooldown"]
 	var shots := mini(int(s["per_shot"]), max_mines - mines.size())
+	Sfx.play("shot", -10.0, 0.55, 0.08, 0.1)
 	for k in shots:
 		var spot := _pick_mine_spot(s["range"])
 		if spot == Vector2.INF:
@@ -219,6 +221,7 @@ func _process_sprinkler(delta: float, s: Dictionary) -> void:
 		e.take_damage(s["damage"])
 		e.apply_slow(s["slow"], s["slow_time"])
 	var r: float = s["range"]
+	Sfx.play("sprinkler", -8.0 + level * 2.0, 1.0, 0.12, 0.15)
 	Fx.ring(global_position, Color(0.5, 1.3, 2.4, 0.9), r, 0.45, 5.0)
 	Fx.burst(global_position, Color(0.6, 1.4, 2.6), 26 + level * 10, r * 2.0, 0.45, 0.55)
 
@@ -235,6 +238,7 @@ func _process_yarn(delta: float, s: Dictionary) -> void:
 		return
 	cooldown = s["cooldown"]
 	recoil = 1.0
+	Sfx.play("shot", -16.0, 1.9, 0.12, 0.07)
 	for i in int(s["shots"]):
 		var tgt: Enemy = targets[mini(i, targets.size() - 1)]
 		_launch(tgt, s["damage"], i)
@@ -257,6 +261,9 @@ func _process_laser(delta: float, s: Dictionary) -> void:
 	var targets := _find_targets(int(s["beams"]))
 	if not targets.is_empty():
 		var first: Enemy = targets[0]
+		if first.get_instance_id() != last_target_id:
+			last_target_id = first.get_instance_id()
+			Sfx.play("laser", -12.0, 1.0 + level * 0.1, 0.1, 0.12)
 		aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 18.0))
 		var origin := Vector2(0, -12) + Vector2.from_angle(aim) * 20.0
 		var do_spark := spark_t <= 0.0

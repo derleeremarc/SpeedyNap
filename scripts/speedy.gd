@@ -47,8 +47,10 @@ func _process(delta: float) -> void:
 	meow_t -= delta
 	if meow_t <= 0.0:
 		meow_t = randf_range(13.0, 24.0)
-		Fx.float_text(global_position + Vector2(-30, -80), DREAM_LINES.pick_random(),
-			Color(1.5, 1.1, 1.7), 18, 40, 2.5)
+		var line: String = DREAM_LINES.pick_random()
+		if line == "miau..." or line == "mrrr...":
+			Sfx.play("meow", -12.0, 0.72, 0.05, 1.0)  # tiefer = erwachsener Kater, leise im Traum
+		Fx.float_text(global_position + Vector2(-30, -80), line, Color(1.5, 1.1, 1.7), 18, 40, 2.5)
 
 
 func snore() -> void:
@@ -70,6 +72,7 @@ func eat(amount: float) -> void:
 		return
 	eating = true
 	food_left = 1.0
+	Sfx.purr_eat()
 	if on_back:
 		roll_over()
 	Fx.burst(global_position + Vector2(-95, 20), Color(1.6, 1.3, 0.9), 14, 120.0, 0.4)
@@ -88,8 +91,11 @@ func eat(amount: float) -> void:
 		Fx.burst(global_position + Vector2(0, -20), Color(2.2, 0.8, 1.4), 30, 200.0, 0.55, 0.9)
 		Fx.ring(global_position, Color(1.4, 1.0, 2.2), 140.0, 0.7, 5.0)
 		Fx.float_text(global_position + Vector2(0, -80), "Mmmh... *schnurr*", Color(1.8, 1.3, 2.0), 22, 50, 2.0))
-	tw.tween_interval(0.8)
-	tw.tween_callback(func(): eating = false)
+	tw.tween_interval(1.5)
+	tw.tween_callback(func():
+		eating = false
+		if not awake:
+			Sfx.purr_sleep())
 
 
 func flinch() -> void:
@@ -108,6 +114,8 @@ func wake_up() -> void:
 	awake = true
 	on_back = false
 	squash = 1.0
+	Sfx.purr_stop()
+	Sfx.play("meow", 2.0, 0.55, 0.0, 0.0)  # MRRRAU!
 	Fx.float_text(global_position + Vector2(0, -90), "MRRRAU!!", Color(2.4, 0.7, 0.4), 40, 70, 2.5)
 	Fx.burst(global_position, Color(2.2, 1.5, 0.5), 50, 320.0, 0.8, 0.9)
 	Fx.ring(global_position, Color(2.4, 0.8, 0.4), 220.0, 0.8, 8.0)

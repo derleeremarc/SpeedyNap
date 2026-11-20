@@ -76,7 +76,9 @@ func _explode(mult: float) -> void:
 				e.knockback(75.0)
 				scared = true
 			e.take_damage(damage * mult)
+	Sfx.play("explosion", -9.0 + (mult - 1.0) * 5.0, 1.45 / mult, 0.15, 0.08)
 	if scared:
+		Sfx.play("meow", -6.0, 1.6, 0.1, 0.4)
 		Fx.float_text(position + Vector2(0, -44), "IIIH, GURKE!!", Color(2.2, 2.2, 0.8), 22, 45, 1.2)
 	Fx.burst(position, Color(0.7, 2.4, 0.5), 30, blast * 4.0, 0.6, 0.55)
 	Fx.burst(position, Color(2.4, 1.6, 0.5), 14, blast * 2.5, 0.5, 0.4)

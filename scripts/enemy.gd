@@ -69,6 +69,14 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float) -> void:
 	coat = KITTEN_COATS.pick_random()
 	position = _sample(0.0)
 	add_to_group("enemies")
+	match type_id:
+		"mouse":
+			if randf() < 0.35:
+				Sfx.play("squeak", -10.0, 1.1, 0.15, 0.4)
+		"kitten": Sfx.play("meow", -8.0, 1.25, 0.12, 0.6)
+		"raccoon": Sfx.play("raccoon", -8.0, 1.0, 0.1, 1.0)
+		"robot": Sfx.vacuum_start()
+		"doppelganger": Sfx.play("laugh", 0.0, 0.95, 0.0, 0.0)
 
 
 func remaining() -> float:
@@ -134,6 +142,7 @@ func _ability(delta: float) -> void:
 			if ability_t <= 0.0:
 				ability_t = randf_range(2.5, 3.5)
 				bark_t = 0.35
+				Sfx.play("bark", -5.0, 1.0, 0.1, 0.25)
 				Fx.float_text(position + Vector2(0, -44), "WAU!", Color(1.8, 1.3, 0.5), 20, 30, 0.7)
 				Fx.ring(position, Color(1.6, 1.2, 0.5, 0.8), 110.0, 0.45, 3.0)
 				if _speedy_near(380.0):
@@ -153,6 +162,7 @@ func _ability(delta: float) -> void:
 			if not disguised and ability_t <= 0.0:
 				disguised = true
 				ability_t = 2.2
+				Sfx.play("laugh", -6.0, 1.2, 0.05, 2.0)
 				Fx.float_text(position + Vector2(0, -60), CAT_LINES.pick_random(), Color(1.6, 1.6, 0.6), 18, 30, 1.6)
 				Fx.burst(position, Color(1.2, 1.2, 1.6), 20, 140.0, 0.5)
 				modulate = Color(1, 1, 1, 0.45)
@@ -195,6 +205,12 @@ func _die() -> void:
 	remove_from_group("enemies")
 	Game.add_treats(reward)
 	var big := boss or type_id == "terrier"
+	match type_id:
+		"mouse": Sfx.play("squeak", -12.0, 1.4, 0.15, 0.15)
+		"kitten": Sfx.play("meow", -10.0, 1.4, 0.1, 0.3)
+		"robot": Sfx.vacuum_stop()
+	if boss:
+		Sfx.play("explosion", 0.0, 0.7, 0.0, 0.0)
 	if type_id == "kitten":
 		Fx.burst(position, Color(2.0, 0.8, 1.3), 14, 120.0, 0.45)
 		Fx.float_text(position + Vector2(0, -30), KITTEN_LINES.pick_random(), Color(1.8, 1.1, 1.5), 16, 40, 1.2)
@@ -216,7 +232,10 @@ func _reach_speedy() -> void:
 	Game.disturb(disturb_amount)
 	if Game.speedy != null:
 		Game.speedy.hit()
+	if type_id == "robot":
+		Sfx.vacuum_stop()
 	if type_id == "raccoon":
+		Sfx.play("raccoon", -4.0, 1.1, 0.1, 0.3)
 		var stolen := mini(Game.treats, 15)
 		if stolen > 0:
 			Game.add_treats(-stolen)

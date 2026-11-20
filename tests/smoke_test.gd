@@ -45,6 +45,6 @@ func _process(_delta: float) -> bool:
 		print("Starte Welle ", Game.wave + 1, " | Schlaf: ", Game.sleep, " | Leckerlis: ", Game.treats, " | Gurken: ", mines)
 		main._start_wave()
 	if Game != null and (Game.over or (Game.wave >= Game.TOTAL_WAVES and not main.wave_active) or frames > 30000):
-		print("ENDE nach ", frames, " Frames | Welle ", Game.wave, " | Schlaf ", Game.sleep, " | over=", Game.over)
+		print("ENDE nach ", frames, " Frames | Welle ", Game.wave, " | Schlaf ", Game.sleep, " | over=", Game.over, " | Staubsauger aktiv: ", root.get_node("Sfx")._vacuum_count)
 		return true
 	return false
