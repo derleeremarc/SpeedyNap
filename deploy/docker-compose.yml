@@ -1,0 +1,20 @@
+# SpeedyNap-Browserversion: kleiner nginx-Container hinter dem bestehenden Caddy-Proxy (proxy-caddy-1).
+# Kein Port nach aussen – Caddy erreicht den Container über das Docker-Netz "proxy".
+#
+# Auf dem Server liegt diese Datei in /opt/speedynap, daneben der Ordner public/ (Godot-Web-Export):
+#   docker compose up -d
+services:
+  speedynap-web:
+    image: nginx:alpine
+    container_name: speedynap-web
+    restart: unless-stopped
+    volumes:
+      - ./public:/var/www/speedynap:ro
+      - ./nginx-docker.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: proxy   # Docker-Netz des Caddy-Containers proxy-caddy-1

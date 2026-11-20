@@ -1,0 +1,6 @@
+# Auf dem Server nach /opt/proxy/sites/speedynap.caddy kopieren, dann:
+#   docker exec -w /etc/caddy proxy-caddy-1 caddy reload
+speedynap.sabineundmarc.ch {
+    encode gzip
+    reverse_proxy speedynap-web:80
+}
