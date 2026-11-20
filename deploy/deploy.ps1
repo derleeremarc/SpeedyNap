@@ -34,5 +34,5 @@ for f in index.wasm index.pck index.js; do gzip -9 -k -f "$f"; done
 rm /tmp/speedynap-web.tar.gz
 echo "Fertig: $(du -sh /opt/speedynap/public | cut -f1)"
 '@
-$remote -replace "`r", "" | & ssh $server "bash -s"
+$remote -replace "`r", "" | & ssh $server "tr -d '\357\273\277' | bash -s"
 Write-Host "Online: https://speedynap.sabineundmarc.ch"
