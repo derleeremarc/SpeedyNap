@@ -1,0 +1,376 @@
+class_name Tower
+extends Node2D
+## Ein Verteidigungsturm. Jede Stufe wird ein bisschen verrückter.
+
+const TYPES := {
+	"yarn": {
+		"name": "Wollknäuel-Werfer",
+		"desc": "Wirft Wollknäuel. Trifft Boden und Luft.",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "Wollknäuel-Werfer", "cost": 50, "range": 170.0, "cooldown": 0.8, "damage": 14.0, "shots": 1},
+			{"title": "Knäuel-Kanone", "cost": 70, "range": 190.0, "cooldown": 0.6, "damage": 20.0, "shots": 1},
+			{"title": "Doppel-Knäuel-Gatling", "cost": 150, "range": 210.0, "cooldown": 0.38, "damage": 22.0, "shots": 2},
+		],
+	},
+	"sprinkler": {
+		"name": "Rasensprenger",
+		"desc": "Nasse Flächenattacke, bremst. Nur Bodengegner.",
+		"air": false, "ground": true,
+		"levels": [
+			{"title": "Rasensprenger", "cost": 60, "range": 105.0, "cooldown": 1.3, "damage": 8.0, "slow": 0.55, "slow_time": 1.5},
+			{"title": "Hochdruck-Sprenger", "cost": 75, "range": 125.0, "cooldown": 1.0, "damage": 13.0, "slow": 0.45, "slow_time": 1.8},
+			{"title": "Monsun-Maschine 3000", "cost": 160, "range": 150.0, "cooldown": 0.75, "damage": 22.0, "slow": 0.3, "slow_time": 2.2},
+		],
+	},
+	"cucumber": {
+		"name": "Gurkenkatapult",
+		"desc": "Legt explosive Gurken auf den Weg. Katzen hassen das!",
+		"air": false, "ground": true,
+		"levels": [
+			{"title": "Gurkenkatapult", "cost": 70, "range": 170.0, "cooldown": 2.2, "damage": 40.0, "blast": 55.0, "mines": 3, "per_shot": 1},
+			{"title": "Essiggurken-Mörser", "cost": 90, "range": 190.0, "cooldown": 1.7, "damage": 65.0, "blast": 65.0, "mines": 4, "per_shot": 1},
+			{"title": "Gewürzgurken-Großbatterie", "cost": 180, "range": 215.0, "cooldown": 1.5, "damage": 90.0, "blast": 75.0, "mines": 7, "per_shot": 3},
+		],
+	},
+	"laser": {
+		"name": "Laserpointer",
+		"desc": "Dauerstrahl auf alles. Katzen jagen den Punkt!",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "Laserpointer", "cost": 120, "range": 190.0, "dps": 28.0, "beams": 1},
+			{"title": "Laser-Kanone", "cost": 130, "range": 210.0, "dps": 48.0, "beams": 1},
+			{"title": "Disco-Laser-Inferno", "cost": 260, "range": 230.0, "dps": 60.0, "beams": 3},
+		],
+	},
+}
+
+const YARN_COLORS := [Color(1.0, 0.45, 0.65), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35), Color(0.6, 1.0, 0.5)]
+
+
+class BeamDrawer extends Node2D:
+	var beams: Array = []
+
+	func _draw() -> void:
+		for b in beams:
+			var from: Vector2 = b[0]
+			var to: Vector2 = b[1]
+			var c: Color = b[2]
+			draw_line(from, to, Color(c.r, c.g, c.b, 0.3), 10.0, true)
+			draw_line(from, to, c, 3.5, true)
+			draw_line(from, to, Color(3, 3, 3), 1.2, true)
+			draw_circle(to, 6.0, c, true, -1.0, true)
+
+
+var type_id := "yarn"
+var level := 0
+var invested := 0
+var cooldown := 0.0
+var aim := -PI / 2.0
+var anim_t := 0.0
+var recoil := 0.0
+var pulse := 0.0
+var spark_t := 0.0
+var beam: BeamDrawer
+var mines: Array = []
+
+
+func setup(id: String) -> void:
+	type_id = id
+	level = 0
+	invested = int(TYPES[id]["levels"][0]["cost"])
+	anim_t = randf() * 5.0
+	if type_id == "laser":
+		beam = BeamDrawer.new()
+		beam.z_index = 20
+		add_child(beam)
+
+
+func info() -> Dictionary:
+	return TYPES[type_id]
+
+
+func stats() -> Dictionary:
+	return TYPES[type_id]["levels"][level]
+
+
+func can_upgrade() -> bool:
+	return level < TYPES[type_id]["levels"].size() - 1
+
+
+func upgrade_cost() -> int:
+	return int(TYPES[type_id]["levels"][level + 1]["cost"])
+
+
+func upgrade() -> void:
+	invested += upgrade_cost()
+	level += 1
+	Fx.ring(global_position, Color(2.2, 1.8, 0.6), 70.0, 0.5, 5.0)
+	Fx.burst(global_position, Color(2.2, 1.8, 0.7), 34, 240.0, 0.6, 0.7)
+	Fx.float_text(global_position + Vector2(0, -40), stats()["title"] + "!", Color(2.2, 1.9, 0.6), 20, 50, 1.4)
+	queue_redraw()
+
+
+func sell_value() -> int:
+	return int(invested * 0.7)
+
+
+func _find_targets(count: int) -> Array:
+	var s := stats()
+	var r: float = s["range"]
+	var air: bool = info()["air"]
+	var ground: bool = info()["ground"]
+	var list: Array = []
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or not e.is_targetable(air, ground):
+			continue
+		if e.global_position.distance_to(global_position) <= r + e.radius:
+			list.append(e)
+	list.sort_custom(func(a, b): return a.remaining() < b.remaining())
+	return list.slice(0, count)
+
+
+func _process(delta: float) -> void:
+	anim_t += delta
+	var s := stats()
+	match type_id:
+		"sprinkler": _process_sprinkler(delta, s)
+		"yarn": _process_yarn(delta, s)
+		"cucumber": _process_cucumber(delta, s)
+		"laser": _process_laser(delta, s)
+	queue_redraw()
+
+
+func _process_cucumber(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	recoil = maxf(0.0, recoil - delta * 3.0)
+	mines = mines.filter(func(m): return is_instance_valid(m))
+	var max_mines: int = s["mines"]
+	if cooldown > 0.0 or mines.size() >= max_mines:
+		return
+	cooldown = s["cooldown"]
+	var shots := mini(int(s["per_shot"]), max_mines - mines.size())
+	for k in shots:
+		var spot := _pick_mine_spot(s["range"])
+		if spot == Vector2.INF:
+			return
+		var m := CucumberMine.new()
+		m.damage = s["damage"]
+		m.blast = s["blast"]
+		get_parent().add_child(m)
+		var origin := position + Vector2(0, -14) + Vector2.from_angle(aim) * 18.0
+		m.launch(origin, spot)
+		mines.append(m)
+		aim = (spot - position).angle()
+		recoil = 1.0
+
+
+## Sucht eine Stelle auf dem Weg in Reichweite - bevorzugt kurz vor dem nächsten Bodengegner.
+func _pick_mine_spot(r: float) -> Vector2:
+	var c: Curve2D = Game.path_curve
+	if c == null:
+		return Vector2.INF
+	var length := c.get_baked_length()
+	var offsets: Array = []
+	var off := 0.0
+	while off < length:
+		if c.sample_baked(off).distance_to(position) < r - 10.0:
+			offsets.append(off)
+		off += 12.0
+	if offsets.is_empty():
+		return Vector2.INF
+	var goal := -1.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or e.flying or e.curve != c:
+			continue
+		if e.global_position.distance_to(global_position) < r + 120.0:
+			goal = maxf(goal, e.progress + 90.0)
+	for attempt in 6:
+		var pick: float = offsets.pick_random()
+		if goal >= 0.0 and attempt < 3:
+			pick = offsets[0]
+			for o in offsets:
+				if absf(o - goal) < absf(pick - goal):
+					pick = o
+			pick += randf_range(-30.0, 30.0)
+		var p := c.sample_baked(clampf(pick, 0.0, length)) + Vector2(randf_range(-14, 14), randf_range(-14, 14))
+		var free := true
+		for m in mines:
+			if is_instance_valid(m) and m.position.distance_to(p) < 26.0:
+				free = false
+		if free:
+			return p
+	return Vector2.INF
+
+
+func _process_sprinkler(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	pulse = maxf(0.0, pulse - delta * 2.0)
+	if cooldown > 0.0:
+		return
+	var targets := _find_targets(99)
+	if targets.is_empty():
+		return
+	cooldown = s["cooldown"]
+	pulse = 1.0
+	for e in targets:
+		e.take_damage(s["damage"])
+		e.apply_slow(s["slow"], s["slow_time"])
+	var r: float = s["range"]
+	Fx.ring(global_position, Color(0.5, 1.3, 2.4, 0.9), r, 0.45, 5.0)
+	Fx.burst(global_position, Color(0.6, 1.4, 2.6), 26 + level * 10, r * 2.0, 0.45, 0.55)
+
+
+func _process_yarn(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	recoil = maxf(0.0, recoil - delta * 4.0)
+	var targets := _find_targets(int(s["shots"]))
+	if targets.is_empty():
+		return
+	var first: Enemy = targets[0]
+	aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 12.0))
+	if cooldown > 0.0:
+		return
+	cooldown = s["cooldown"]
+	recoil = 1.0
+	for i in int(s["shots"]):
+		var tgt: Enemy = targets[mini(i, targets.size() - 1)]
+		_launch(tgt, s["damage"], i)
+
+
+func _launch(tgt: Enemy, dmg: float, idx: int) -> void:
+	var p := Projectile.new()
+	p.target = tgt
+	p.target_pos = tgt.global_position
+	p.damage = dmg
+	p.color = YARN_COLORS[randi() % YARN_COLORS.size()]
+	p.position = position + Vector2(0, -6) + Vector2.from_angle(aim) * 26.0 + Vector2(0, idx * 8.0)
+	p.z_index = 10
+	get_parent().add_child(p)
+
+
+func _process_laser(delta: float, s: Dictionary) -> void:
+	beam.beams.clear()
+	spark_t -= delta
+	var targets := _find_targets(int(s["beams"]))
+	if not targets.is_empty():
+		var first: Enemy = targets[0]
+		aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 18.0))
+		var origin := Vector2(0, -12) + Vector2.from_angle(aim) * 20.0
+		var do_spark := spark_t <= 0.0
+		if do_spark:
+			spark_t = 0.07
+		for i in targets.size():
+			var e: Enemy = targets[i]
+			e.take_damage(float(s["dps"]) * delta, false)
+			if e.family == "cat":
+				e.apply_slow(0.3, 0.25)  # Katzen jagen den roten Punkt
+			var col := Color(3.0, 0.35, 0.4)
+			if int(s["beams"]) > 1:
+				var h := Color.from_hsv(fmod(anim_t * 0.6 + i * 0.33, 1.0), 0.85, 1.0)
+				col = Color(h.r * 2.6, h.g * 2.6, h.b * 2.6)
+			beam.beams.append([origin, to_local(e.global_position), col])
+			if do_spark:
+				Fx.burst(e.global_position, col, 3, 110.0, 0.25, 0.25)
+	beam.queue_redraw()
+
+
+# ---------------------------------------------------------------- Zeichnen
+
+func _draw() -> void:
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 14), Vector2(27, 10)), Color(0, 0, 0, 0.35))
+	match type_id:
+		"sprinkler": _draw_sprinkler()
+		"yarn": _draw_yarn()
+		"cucumber": _draw_cucumber()
+		"laser": _draw_laser()
+	for i in level + 1:
+		var x := (i - level * 0.5) * 11.0
+		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
+
+
+func _draw_sprinkler() -> void:
+	draw_circle(Vector2(0, 4), 21, Color(0.2, 0.24, 0.3), true, -1.0, true)
+	draw_circle(Vector2(0, 2), 17, Color(0.3, 0.36, 0.44), true, -1.0, true)
+	draw_circle(Vector2.ZERO, 10, Color(0.25, 0.5, 0.85), true, -1.0, true)
+	var spin := anim_t * (3.0 + level * 2.5)
+	var arms := 1 + level
+	for k in arms:
+		var arm := Vector2.from_angle(spin + k * PI / arms) * (17.0 + level * 2.0)
+		draw_line(-arm, arm, Color(0.85, 0.88, 0.95), 4.0, true)
+		draw_circle(arm, 3.5, Color(0.6, 1.4, 2.6), true, -1.0, true)
+		draw_circle(-arm, 3.5, Color(0.6, 1.4, 2.6), true, -1.0, true)
+	if pulse > 0.0:
+		draw_circle(Vector2.ZERO, 10.0 + 10.0 * pulse, Color(0.5, 1.2, 2.4, pulse * 0.5), true, -1.0, true)
+
+
+func _draw_yarn() -> void:
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 4), Vector2(23, 15)), Color(0.42, 0.28, 0.14))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 3), Vector2(21, 13)), Color(0.58, 0.4, 0.22))
+	for k in 4:
+		var y := -4.0 + k * 4.5
+		draw_line(Vector2(-17, y), Vector2(17, y), Color(0.44, 0.29, 0.15), 1.5, true)
+	draw_circle(Vector2(-10, -4), 6, YARN_COLORS[0], true, -1.0, true)
+	draw_circle(Vector2(1, -7), 6, YARN_COLORS[1], true, -1.0, true)
+	draw_circle(Vector2(11, -3), 6, YARN_COLORS[2], true, -1.0, true)
+	var arms := 2 if level >= 2 else 1
+	for k in arms:
+		var base := Vector2(0, -6) + Vector2(0, k * 8.0 - (arms - 1) * 4.0)
+		var arm_len := 24.0 + level * 4.0 - recoil * 9.0
+		var tip := base + Vector2.from_angle(aim) * arm_len
+		draw_line(base, tip, Color(0.4, 0.26, 0.14), 6.0, true)
+		draw_circle(tip, 7, Color(0.32, 0.2, 0.1), true, -1.0, true)
+		draw_circle(base, 5, Color(0.32, 0.32, 0.36), true, -1.0, true)
+
+
+func _draw_cucumber() -> void:
+	var wood := Color(0.5, 0.33, 0.18)
+	var dark_wood := Color(0.36, 0.23, 0.12)
+	# Sockel mit Rädern
+	draw_rect(Rect2(-20, 0, 40, 10), dark_wood)
+	draw_rect(Rect2(-18, -2, 36, 8), wood)
+	for x in [-14.0, 14.0]:
+		draw_circle(Vector2(x, 11), 6.0, Color(0.25, 0.17, 0.1), true, -1.0, true)
+		draw_circle(Vector2(x, 11), 2.0, Color(0.6, 0.6, 0.62), true, -1.0, true)
+	# A-Gestell
+	draw_line(Vector2(-10, 0), Vector2(0, -16), dark_wood, 4.0, true)
+	draw_line(Vector2(10, 0), Vector2(0, -16), dark_wood, 4.0, true)
+	# Wurfarm (schnellt nach dem Schuss nach vorne)
+	var dir := 1.0 if cos(aim) >= 0.0 else -1.0
+	var arm_angle := lerpf(-0.5, -2.2, recoil) if dir > 0.0 else lerpf(-PI + 0.5, -PI + 2.2, recoil)
+	var pivot := Vector2(0, -16)
+	var tip := pivot + Vector2.from_angle(arm_angle) * (24.0 + level * 3.0)
+	var back := pivot - Vector2.from_angle(arm_angle) * 10.0
+	draw_line(back, tip, wood, 5.0, true)
+	draw_circle(pivot, 3.5, Color(0.6, 0.6, 0.62), true, -1.0, true)
+	draw_circle(tip, 7.0, dark_wood, true, -1.0, true)
+	if cooldown < 0.4:
+		draw_colored_polygon(DrawUtil.ellipse(tip + Vector2(0, -4), Vector2(9, 4), arm_angle), Color(0.28, 0.62, 0.22))
+	# Gurkenvorrat
+	for k in mini(level + 1, 3):
+		draw_colored_polygon(DrawUtil.ellipse(Vector2(-12 + k * 6, -5 - k * 2), Vector2(7, 3), 0.3), Color(0.25, 0.55, 0.2))
+
+
+func _draw_laser() -> void:
+	draw_circle(Vector2(0, 4), 20, Color(0.13, 0.13, 0.18), true, -1.0, true)
+	draw_circle(Vector2(0, 2), 15, Color(0.25, 0.25, 0.32), true, -1.0, true)
+	draw_line(Vector2(0, 2), Vector2(0, -12), Color(0.4, 0.4, 0.48), 5.0, true)
+	draw_set_transform(Vector2(0, -12), aim, Vector2.ONE)
+	draw_rect(Rect2(-8, -5, 28, 10), Color(0.18, 0.18, 0.24))
+	draw_rect(Rect2(-8, -5, 28, 3), Color(0.38, 0.38, 0.48))
+	if level >= 1:
+		for k in 3:
+			draw_line(Vector2(-4 + k * 6, -9), Vector2(-4 + k * 6, 9), Color(0.5, 0.5, 0.6), 2.0)
+	draw_circle(Vector2(20, 0), 3.5, Color(3.0, 0.4, 0.45), true, -1.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if level >= 2:
+		var c := Vector2(0, -38)
+		draw_line(Vector2(0, -16), c, Color(0.6, 0.6, 0.7), 2.0)
+		draw_circle(c, 10, Color(0.75, 0.75, 0.85), true, -1.0, true)
+		for k in 8:
+			var a := anim_t * 2.0 + k * TAU / 8.0
+			var p := c + Vector2(cos(a) * 6.5, sin(a) * 4.0)
+			var h := Color.from_hsv(fmod(k / 8.0 + anim_t * 0.3, 1.0), 0.6, 1.0)
+			draw_circle(p, 2.0, Color(h.r * 2.5, h.g * 2.5, h.b * 2.5), true, -1.0, true)
