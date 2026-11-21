@@ -44,6 +44,8 @@ var _music: AudioStreamPlayer
 var _flame: AudioStreamPlayer
 var _bees: AudioStreamPlayer
 var _bees_count := 0
+var _bike: AudioStreamPlayer
+var _bike_count := 0
 var _flame_ping := -10.0
 var _flame_on := false
 var muted := false
@@ -65,6 +67,7 @@ func _ready() -> void:
 	_music = _make_loop("lullaby")
 	_flame = _make_loop("flame")
 	_bees = _make_loop("bees")
+	_bike = _make_loop("bike")
 
 
 func _process(_delta: float) -> void:
@@ -181,12 +184,34 @@ func bees_stop() -> void:
 		_fade(_bees, -80.0, 0.8)
 
 
+# ---------------------------------------------------------------- Indoor-Bike (Frauchen)
+
+func bike_start() -> void:
+	_bike_count += 1
+	if _bike_count == 1:
+		_bike.pitch_scale = 1.0
+		_fade(_bike, -3.0, 0.8)
+
+
+func bike_stop() -> void:
+	_bike_count = maxi(0, _bike_count - 1)
+	if _bike_count == 0:
+		_fade(_bike, -80.0, 0.8)
+
+
+## Beim Sprint dreht die Kette schneller.
+func bike_speed(factor: float) -> void:
+	_bike.pitch_scale = move_toward(_bike.pitch_scale, factor, 0.05)
+
+
 ## Beim Neustart / Game Over: alle Dauerschleifen zurücksetzen.
 func reset_loops() -> void:
 	_vacuum_count = 0
 	_fade(_vacuum, -80.0, 0.5)
 	_bees_count = 0
 	_fade(_bees, -80.0, 0.5)
+	_bike_count = 0
+	_fade(_bike, -80.0, 0.5)
 
 
 func set_muted(value: bool) -> void:

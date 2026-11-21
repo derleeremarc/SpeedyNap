@@ -96,7 +96,9 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 		"doppelganger": Sfx.play("laugh", 0.0, 0.95, 0.0, 0.0)
 		"bees": Sfx.bees_start()
 		"master": ability_t = 0.5
-		"mistress": ability_t = 4.0
+		"mistress":
+			ability_t = 4.0
+			Sfx.bike_start()
 
 
 func remaining() -> float:
@@ -226,6 +228,7 @@ func _ability(delta: float) -> void:
 					Game.speedy.flinch()
 		"mistress":
 			pedal += (14.0 if sprint_t > 0.0 else 6.0) * delta
+			Sfx.bike_speed(1.5 if sprint_t > 0.0 else 1.0)
 			ability_t -= delta
 			if ability_t <= 0.0:
 				ability_t = randf_range(5.5, 7.5)
@@ -334,6 +337,7 @@ func _die() -> void:
 		"kitten": Sfx.play("meow", -10.0, 1.4, 0.1, 0.3)
 		"robot": Sfx.vacuum_stop()
 		"bees": Sfx.bees_stop()
+		"mistress": Sfx.bike_stop()
 	if boss:
 		Sfx.play("explosion", 0.0, 0.7, 0.0, 0.0)
 	if type_id == "kitten":
@@ -362,6 +366,8 @@ func _reach_speedy() -> void:
 		Sfx.vacuum_stop()
 	if type_id == "bees":
 		Sfx.bees_stop()
+	if type_id == "mistress":
+		Sfx.bike_stop()
 	if type_id == "raccoon":
 		Sfx.play("raccoon_laugh", -2.0, 1.1, 0.05, 0.3)
 		var stolen := mini(Game.treats, 15)

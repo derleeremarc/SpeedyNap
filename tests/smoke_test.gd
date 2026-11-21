@@ -60,6 +60,6 @@ func _process(_delta: float) -> bool:
 	if Game != null and (Game.over or (Game.wave >= Game.TOTAL_WAVES and not main.wave_active) or frames > 40000):
 		var sc: Dictionary = Game.final_score()
 		print("ENDE ", Game.map_id, " diff=", Game.difficulty, " nach ", frames, " Frames | Welle ", Game.wave,
-			" | Schlaf ", Game.sleep, " | Kills ", sc["kills"], " | Punkte ", sc["total"], " | over=", Game.over)
+			" | Schlaf ", Game.sleep, " | Kills ", sc["kills"], " | Punkte ", sc["total"], " | over=", Game.over, " | Bike-Schleife: ", root.get_node("Sfx")._bike_count)
 		return true
 	return false
