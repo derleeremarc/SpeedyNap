@@ -99,6 +99,15 @@ var shake := 0.0
 var hit_pulse := 0.0
 var last_sleep := Game.MAX_SLEEP
 var sheep_active := false
+var endless_active := false
+var endless_acc := 0.0
+var endless_boss_t := 0.0
+var endless_shown := -1
+
+## Endlos-Phase: Gewichtung der normalen Gegner und die möglichen Endgegner
+const ENDLESS_MIX := {"mouse": 3.0, "kitten": 3.0, "crow": 2.0, "raccoon": 2.0, "marmot": 2.0,
+	"terrier": 1.5, "beaver": 1.5, "bees": 1.5}
+const ENDLESS_BOSSES := ["robot", "mistress", "master", "doppelganger"]
 
 var world: Node2D
 var fx: Node2D
@@ -173,6 +182,7 @@ func _ready() -> void:
 	hud.setup_difficulty.connect(_on_setup_difficulty)
 	hud.setup_language.connect(_on_setup_language)
 	hud.setup_play.connect(_on_setup_play)
+	hud.setup_mode.connect(_on_setup_mode)
 
 	Game.fx_layer = fx
 	Game.speedy = speedy
@@ -290,6 +300,12 @@ func _on_setup_difficulty(index: int) -> void:
 	_show_setup()
 
 
+func _on_setup_mode(is_endless: bool) -> void:
+	Game.endless = is_endless
+	Game.save_settings()
+	_show_setup()
+
+
 func _on_setup_language(code: String) -> void:
 	if code == L.lang:
 		return
@@ -319,6 +335,9 @@ func _process(delta: float) -> void:
 				spawn_t += float(spawn_queue[0][1])
 		if spawn_queue.is_empty() and get_tree().get_nodes_in_group("enemies").is_empty():
 			_wave_done()
+
+	if endless_active and not Game.over:
+		_process_endless(delta)
 
 	# Automatischer Start der nächsten Welle (Mittel/Schwer)
 	if auto_t > 0.0 and not wave_active and not Game.over:
@@ -395,6 +414,61 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.4)
 
 
+# ---------------------------------------------------------------- Endlos-Phase
+
+## Nach Welle 12 im Endlosmodus: keine Wellen mehr, sondern ein stetig
+## anschwellender Strom aus Gegnern und immer häufigeren Endgegnern.
+func _start_endless() -> void:
+	endless_active = true
+	Game.endless_time = 0.0
+	endless_acc = 0.0
+	endless_boss_t = 25.0
+	hud.set_endless(0)
+	hud.banner(L.t("BANNER_ENDLESS"), Color(1.0, 0.5, 0.45), 38)
+	Game.shake(0.5)
+	_refresh_sheep()
+
+
+func _process_endless(delta: float) -> void:
+	Game.endless_time += delta
+	var t := Game.endless_time
+	# Zähigkeit wächst weiter: alle 25 s so viel wie eine weitere Welle
+	hp_mult = (1.0 + 0.15 * (Game.TOTAL_WAVES - 1 + t / 25.0)) * float(Game.diff()["hp"])
+	# Gegner pro Sekunde: startet bei 1,2 und steigt langsam (max. 7)
+	var rate := minf(1.2 + t / 45.0, 7.0)
+	endless_acc += rate * delta
+	while endless_acc >= 1.0:
+		endless_acc -= 1.0
+		_spawn(_endless_pick())
+	# Endgegner: anfangs alle 45 s, später alle 14 s, ab 2,5 Min. mehrere gleichzeitig
+	endless_boss_t -= delta
+	if endless_boss_t <= 0.0:
+		endless_boss_t = maxf(14.0, 45.0 - t / 8.0)
+		var count := mini(1 + int(t / 150.0), 4)
+		var names: Array = []
+		for i in count:
+			var b: String = ENDLESS_BOSSES.pick_random()
+			_spawn(b)
+			names.append(L.t(Enemy.TYPES[b]["name"]))
+		hud.banner(L.t("BANNER_ENDLESS_BOSS") % ", ".join(names), Color(1.0, 0.5, 0.45), 34)
+	var sec := int(t)
+	if sec != endless_shown:
+		endless_shown = sec
+		hud.set_endless(sec)
+
+
+func _endless_pick() -> String:
+	var total := 0.0
+	for k in ENDLESS_MIX:
+		total += float(ENDLESS_MIX[k])
+	var r := randf() * total
+	for k in ENDLESS_MIX:
+		r -= float(ENDLESS_MIX[k])
+		if r <= 0.0:
+			return k
+	return "mouse"
+
+
 func _flight_curve() -> Curve2D:
 	var start: Vector2
 	if randf() < 0.5:
@@ -412,6 +486,9 @@ func _wave_done() -> void:
 	var bonus := 20 + Game.wave * 5
 	Game.add_treats(bonus)
 	if Game.wave >= Game.TOTAL_WAVES:
+		if Game.endless:
+			_start_endless()
+			return
 		Engine.time_scale = 1.0
 		_deselect()
 		speedy.snore()
@@ -464,6 +541,7 @@ func _on_sleep_changed(value: float) -> void:
 
 func _on_game_over() -> void:
 	wave_active = false
+	endless_active = false
 	auto_t = -1.0
 	Engine.time_scale = 1.0
 	hud.set_speed(1)

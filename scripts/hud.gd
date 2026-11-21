@@ -15,6 +15,7 @@ signal close_pressed
 signal restart_pressed
 signal setup_map(step: int)
 signal setup_difficulty(index: int)
+signal setup_mode(endless: bool)
 signal setup_language(lang: String)
 signal setup_play
 
@@ -424,6 +425,22 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	map_row.add_child(_button(">", Vector2(56, 50), 24, func(): setup_map.emit(1)))
 	box.add_child(map_row)
 
+	# Modus: 12 Wellen oder Endlos
+	box.add_child(_section(L.t("MODE")))
+	var mode_row := HBoxContainer.new()
+	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	mode_row.add_theme_constant_override("separation", 10)
+	for entry in [[false, "MODE_NORMAL"], [true, "MODE_ENDLESS"]]:
+		var is_endless: bool = entry[0]
+		var mb := _button(L.t(entry[1]), Vector2(150, 46), 0, func(): setup_mode.emit(is_endless))
+		if is_endless == Game.endless:
+			mb.theme_type_variation = "SelectedButton"
+		mode_row.add_child(mb)
+	box.add_child(mode_row)
+	var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC"), 14, Color(0.8, 0.8, 0.95))
+	mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(mode_desc)
+
 	# Schwierigkeit
 	box.add_child(_section(L.t("DIFFICULTY")))
 	var diff_row := HBoxContainer.new()
@@ -441,7 +458,7 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(440, 0)
 	box.add_child(desc)
-	var best: int = Game.highscores[diff_index]
+	var best: int = Game.highscores[Game.record_index()]
 	var rec := _label(L.t("RECORD") % best if best > 0 else L.t("NO_RECORD"), 16, Color(1.0, 0.85, 0.4))
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rec)
@@ -486,6 +503,13 @@ func set_wave_button(enabled: bool, next_wave: int, countdown: int = -1) -> void
 		wave_button.text = L.t("WAVE_AUTO") % [next_wave, countdown]
 	else:
 		wave_button.text = L.t("WAVE_START") % next_wave
+
+
+## Endlos-Phase: statt der Welle die überlebte Zeit anzeigen.
+func set_endless(seconds: int) -> void:
+	wave_label.text = L.t("ENDLESS_TIME") % Game.format_time(seconds)
+	wave_button.disabled = true
+	wave_button.text = L.t("ENDLESS_BUTTON")
 
 
 func set_speed(factor: float) -> void:
@@ -549,7 +573,10 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	title.add_theme_constant_override("outline_size", 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var sub := _label(L.t("END_WIN_SUB") % Game.TOTAL_WAVES if victory else L.t("END_LOSE_SUB") % Game.wave, 22, Color(0.85, 0.85, 1.0))
+	var sub_text: String = L.t("END_WIN_SUB") % Game.TOTAL_WAVES if victory else L.t("END_LOSE_SUB") % Game.wave
+	if score.get("endless", false) and int(score["endless_time"]) > 0:
+		sub_text = L.t("END_ENDLESS_SUB") % Game.format_time(score["endless_time"])
+	var sub := _label(sub_text, 22, Color(0.85, 0.85, 1.0))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 
@@ -566,8 +593,10 @@ func show_end(victory: bool, score: Dictionary) -> void:
 		[L.t("SCORE_KILLS") % score["kills"], str(score["kill_pts"])],
 		[L.t("SCORE_TREATS") % score["treats"], str(score["treat_pts"])],
 		[L.t("SCORE_SLEEP") % score["sleep"], str(score["sleep_pts"])],
-		[L.t("SCORE_DIFF") % L.t(Game.diff()["key"]), "x%s" % str(score["mult"])],
 	]
+	if score.get("endless", false):
+		rows.append([L.t("SCORE_ENDLESS") % Game.format_time(score["endless_time"]), str(score["endless_pts"])])
+	rows.append([L.t("SCORE_DIFF") % L.t(Game.diff()["key"]), "x%s" % str(score["mult"])])
 	for r in rows:
 		grid.add_child(_label(r[0], 19, Color(0.85, 0.85, 1.0)))
 		var v := _label(r[1], 19, Color(1, 1, 1))
@@ -581,7 +610,7 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	var tw_total := total.create_tween()
 	tw_total.tween_method(func(v: float): total.text = str(int(v)), 0.0, float(target), 1.4).set_delay(0.5)
 
-	var rec_text: String = L.t("NEW_RECORD") if score["record"] else L.t("RECORD") % Game.highscores[Game.difficulty]
+	var rec_text: String = L.t("NEW_RECORD") if score["record"] else L.t("RECORD") % Game.highscores[Game.record_index()]
 	var rec := _label(rec_text, 22 if score["record"] else 17, Color(2.0, 1.6, 0.5) if score["record"] else Color(0.8, 0.78, 1.0))
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rec)

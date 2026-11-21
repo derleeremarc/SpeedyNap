@@ -32,7 +32,9 @@ var difficulty := 0
 var map_id := ""
 var pending_map := ""      ## beim nächsten Laden diese Karte statt einer zufälligen
 var show_setup := true     ## Startmenü anzeigen (neues Spiel)
-var highscores := [0, 0, 0]
+var highscores := [0, 0, 0, 0, 0, 0]   ## 0-2: 12 Wellen, 3-5: Endlos (je Schwierigkeit)
+var endless := false       ## Endlosmodus gewählt
+var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var persist := true        ## false in automatischen Tests: nichts speichern
 
 var fx_layer: Node2D
@@ -56,6 +58,7 @@ func reset() -> void:
 	sheep_bought = 0
 	kills = 0
 	kill_points = 0
+	endless_time = 0.0
 	Engine.time_scale = 1.0
 	treats_changed.emit(treats)
 	sleep_changed.emit(sleep)
@@ -122,18 +125,29 @@ func shake(amount: float) -> void:
 func final_score() -> Dictionary:
 	var treat_pts := treats * 2
 	var sleep_pts := int(round(sleep)) * 20
-	var base := kill_points + treat_pts + sleep_pts
+	var endless_pts := int(endless_time) * 10
+	var base := kill_points + treat_pts + sleep_pts + endless_pts
 	var total := int(round(base * float(diff()["mult"])))
-	var record := total > int(highscores[difficulty])
+	var record := total > int(highscores[record_index()])
 	if record:
-		highscores[difficulty] = total
+		highscores[record_index()] = total
 		save_settings()
 	return {
 		"kills": kills, "kill_pts": kill_points,
 		"treats": treats, "treat_pts": treat_pts,
 		"sleep": int(round(sleep)), "sleep_pts": sleep_pts,
 		"mult": float(diff()["mult"]), "total": total, "record": record,
+		"endless": endless, "endless_time": int(endless_time), "endless_pts": endless_pts,
 	}
+
+
+## Rekord-Platz: je Schwierigkeit, getrennt für 12 Wellen und Endlos.
+func record_index() -> int:
+	return difficulty + (3 if endless else 0)
+
+
+static func format_time(seconds: int) -> String:
+	return "%d:%02d" % [seconds / 60, seconds % 60]
 
 
 # ---------------------------------------------------------------- Einstellungen
@@ -144,6 +158,9 @@ func load_settings() -> void:
 	L.lang = cfg.get_value("game", "lang", L.system_lang()) if ok else L.system_lang()
 	difficulty = int(cfg.get_value("game", "difficulty", 0)) if ok else 0
 	highscores = cfg.get_value("game", "highscores", [0, 0, 0]) if ok else [0, 0, 0]
+	while highscores.size() < 6:
+		highscores.append(0)
+	endless = bool(cfg.get_value("game", "endless", false)) if ok else false
 	Sfx.set_muted(bool(cfg.get_value("game", "muted", false)) if ok else false)
 
 
@@ -154,5 +171,6 @@ func save_settings() -> void:
 	cfg.set_value("game", "lang", L.lang)
 	cfg.set_value("game", "difficulty", difficulty)
 	cfg.set_value("game", "highscores", highscores)
+	cfg.set_value("game", "endless", endless)
 	cfg.set_value("game", "muted", Sfx.muted)
 	cfg.save(SETTINGS_PATH)
