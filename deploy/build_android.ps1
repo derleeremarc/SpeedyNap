@@ -27,7 +27,7 @@ if ($Apk) {
 if (Test-Path $file) { Remove-Item $file }
 Write-Host "Baue $preset -> $file ..."
 # Ohne Gradle-Hintergrunddienst - sonst wartet Godot nach dem Build endlos auf ihn
-$gp = Join-Path $root "androiduild\gradle.properties"
+$gp = Join-Path $root "android\build\gradle.properties"
 if ((Test-Path $gp) -and -not (Select-String -Path $gp -Pattern "^org.gradle.daemon" -Quiet)) {
     Add-Content -Path $gp -Value "`norg.gradle.daemon=false"
 }
