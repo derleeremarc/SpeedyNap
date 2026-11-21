@@ -13,6 +13,9 @@ const SOUNDS := {
 	"sheep": ["sheep"],
 	"boing": ["boing"],
 	"marmot": ["marmot_1", "marmot_2", "marmot_3"],
+	"gnaw": ["gnaw_1"],
+	"bonk": ["bonk"],
+	"bad_kitty": ["bad_kitty"],
 	"snore": ["snore_1", "snore_2"],
 	"crow": ["crow_1", "crow_2", "crow_3"],
 	"build": ["build"],
@@ -39,6 +42,8 @@ var _vacuum: AudioStreamPlayer
 var _vacuum_count := 0
 var _music: AudioStreamPlayer
 var _flame: AudioStreamPlayer
+var _bees: AudioStreamPlayer
+var _bees_count := 0
 var _flame_ping := -10.0
 var _flame_on := false
 var muted := false
@@ -59,6 +64,7 @@ func _ready() -> void:
 	_vacuum = _make_loop("vacuum")
 	_music = _make_loop("lullaby")
 	_flame = _make_loop("flame")
+	_bees = _make_loop("bees")
 
 
 func _process(_delta: float) -> void:
@@ -161,10 +167,26 @@ func vacuum_stop() -> void:
 		_fade(_vacuum, -80.0, 0.8)
 
 
+# ---------------------------------------------------------------- Bienen
+
+func bees_start() -> void:
+	_bees_count += 1
+	if _bees_count == 1:
+		_fade(_bees, -10.0, 0.8)
+
+
+func bees_stop() -> void:
+	_bees_count = maxi(0, _bees_count - 1)
+	if _bees_count == 0:
+		_fade(_bees, -80.0, 0.8)
+
+
 ## Beim Neustart / Game Over: alle Dauerschleifen zurücksetzen.
 func reset_loops() -> void:
 	_vacuum_count = 0
 	_fade(_vacuum, -80.0, 0.5)
+	_bees_count = 0
+	_fade(_bees, -80.0, 0.5)
 
 
 func set_muted(value: bool) -> void:

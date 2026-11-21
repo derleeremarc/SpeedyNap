@@ -5,14 +5,17 @@ extends Node2D
 const WAVES := [
 	[["mouse", 8, 0.9]],
 	[["mouse", 10, 0.7], ["crow", 4, 1.0]],
-	[["kitten", 10, 0.45], ["crow", 6, 0.8]],
-	[["raccoon", 4, 1.4], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0]],
+	[["kitten", 10, 0.45], ["crow", 6, 0.8], ["bees", 2, 2.0]],
 	[["mouse", 10, 0.5], ["robot", 1, 1.0], ["kitten", 8, 0.5]],
-	[["crow", 14, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["kitten", 12, 0.35]],
-	[["mouse", 26, 0.28], ["terrier", 5, 1.4], ["raccoon", 4, 1.0]],
-	[["terrier", 8, 1.2], ["marmot", 8, 0.8], ["crow", 16, 0.4], ["raccoon", 8, 0.8]],
-	[["kitten", 24, 0.25], ["raccoon", 10, 0.7], ["marmot", 10, 0.6], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
-	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["doppelganger", 1, 1.0], ["marmot", 8, 0.7], ["crow", 18, 0.35], ["raccoon", 8, 0.8]],
+	[["raccoon", 4, 1.4], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0]],
+	[["beaver", 3, 2.0], ["crow", 10, 0.6], ["bees", 3, 1.5], ["kitten", 10, 0.4]],
+	[["mouse", 12, 0.5], ["mistress", 1, 1.0], ["raccoon", 4, 1.2], ["marmot", 4, 1.2]],
+	[["crow", 14, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["beaver", 4, 1.5], ["kitten", 12, 0.35]],
+	[["mouse", 26, 0.28], ["terrier", 5, 1.4], ["bees", 5, 1.0], ["raccoon", 4, 1.0]],
+	[["terrier", 4, 1.2], ["master", 1, 1.0], ["beaver", 5, 1.4], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
+	[["kitten", 24, 0.25], ["raccoon", 10, 0.7], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
+	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["doppelganger", 1, 1.0], ["marmot", 8, 0.7], ["bees", 6, 0.9],
+		["crow", 18, 0.35], ["raccoon", 8, 0.8], ["beaver", 4, 1.2]],
 ]
 
 const VIGNETTE_SHADER := """
@@ -385,6 +388,11 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.4)
 		"robot":
 			Fx.float_text(Vector2(300, 100), L.t("ROBOT_START"), Color(0.6, 1.6, 2.2), 24, 40, 2.2)
+			Game.shake(0.4)
+		"master":
+			Game.shake(0.4)
+		"mistress":
+			Fx.float_text(Vector2(300, 100), L.t("MISTRESS_START"), Color(2.0, 1.2, 1.6), 24, 40, 2.2)
 			Game.shake(0.4)
 
 

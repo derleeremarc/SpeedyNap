@@ -85,11 +85,13 @@ var beam: BeamDrawer
 var mines: Array = []
 var last_target_id := 0
 var flames: CPUParticles2D
+var stunned_t := 0.0   ## vom Biber-Schwanz betaeubt
 var firing := false
 
 
 func setup(id: String) -> void:
 	type_id = id
+	add_to_group("towers")
 	level = 0
 	invested = int(TYPES[id]["levels"][0]["cost"])
 	anim_t = randf() * 5.0
@@ -100,6 +102,11 @@ func setup(id: String) -> void:
 		beam = BeamDrawer.new()
 		beam.z_index = 20
 		add_child(beam)
+
+
+## Turm kurzzeitig ausser Gefecht setzen (Biber-Schwanzschlag).
+func stun(duration: float) -> void:
+	stunned_t = maxf(stunned_t, duration)
 
 
 func info() -> Dictionary:
@@ -150,6 +157,16 @@ func _find_targets(count: int) -> Array:
 
 func _process(delta: float) -> void:
 	anim_t += delta
+	if stunned_t > 0.0:
+		stunned_t -= delta
+		firing = false
+		if flames != null:
+			flames.emitting = false
+		if beam != null:
+			beam.beams.clear()
+			beam.queue_redraw()
+		queue_redraw()
+		return
 	var s := stats()
 	match type_id:
 		"sprinkler": _process_sprinkler(delta, s)
@@ -376,6 +393,16 @@ func _draw() -> void:
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
 		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
+	if stunned_t > 0.0:
+		# Benommen: kreisende Sterne
+		for k in 3:
+			var a := anim_t * 5.0 + k * TAU / 3.0
+			var c := Vector2(cos(a) * 18.0, -44.0 + sin(a) * 6.0)
+			var star := PackedVector2Array()
+			for j in 10:
+				var r := 6.0 if j % 2 == 0 else 2.6
+				star.append(c + Vector2.from_angle(j * TAU / 10.0 - PI / 2.0) * r)
+			draw_colored_polygon(star, Color(2.4, 2.0, 0.5))
 
 
 func _draw_sprinkler() -> void:

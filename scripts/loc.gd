@@ -91,11 +91,22 @@ const S := {
 	"E_RACCOON": ["Waschbär", "Raccoon"],
 	"E_TERRIER": ["Terrier", "Terrier"],
 	"E_MARMOT": ["Murmeltier", "Marmot"],
+	"E_BEES": ["Bienenschwarm", "Bee Swarm"],
+	"E_BEAVER": ["Biber", "Beaver"],
+	"E_MASTER": ["Herrchen", "Cat Dad"],
+	"E_MISTRESS": ["Frauchen", "Cat Mom"],
 	"E_ROBOT": ["Staubsaugerroboter", "Robot Vacuum"],
 	"E_DOPPELGANGER": ["Speedys Doppelgänger", "Speedy's Doppelganger"],
 	# --- Sprüche im Spiel
 	"WOOF": ["WAU!", "WOOF!"],
 	"WHISTLE": ["PFIFF!", "WHEEET!"],
+	"BAD_KITTY": ["Böser Büsi!", "Bad kitty!"],
+	"MASTER_LEAVES": ["Na gut... schlaf weiter.", "Fine... keep sleeping."],
+	"MISTRESS_START": ["Zeit fürs Workout!", "Workout time!"],
+	"MISTRESS_LEAVES": ["Training beendet. Duschen!", "Workout done. Shower time!"],
+	"GNAW": ["*knabber*", "*gnaw*"],
+	"THWACK": ["*KLATSCH*", "*THWACK*"],
+	"BZZZ": ["Bzzzz!", "Bzzzz!"],
 	"BOSS_LEAVES": ["Pfff! Ich geh ja schon...", "Pfff! Fine, I'm leaving..."],
 	"ROBOT_DIES": ["*piep* Akku leer... *piiiep*", "*beep* Battery low... *beeeep*"],
 	"STOLEN": ["-%d Leckerlis geklaut!", "-%d treats stolen!"],
@@ -120,6 +131,7 @@ const A := {
 	# Der erste und dritte Eintrag sind Miau-Laute (dazu spielt ein Sound)
 	"DREAM_LINES": [["miau...", "*schmatz*", "mrrr...", "...Thunfisch...", "*schnurr*"],
 		["meow...", "*smack*", "mrrr...", "...tuna...", "*purr*"]],
+	"MISTRESS_LINES": [["Nur noch 5 km!", "Sprint!", "Puh...", "Spinning!"], ["Just 5 more km!", "Sprint!", "Phew...", "Spinning!"]],
 	"HIT_LINES": [["?!", "Hmpf!", "*grummel*", "Mrrr?!"], ["?!", "Hmph!", "*grumble*", "Mrrr?!"]],
 }
 

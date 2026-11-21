@@ -9,7 +9,7 @@ signal game_over
 signal shake_requested(amount: float)
 
 const MAX_SLEEP := 100.0
-const TOTAL_WAVES := 10
+const TOTAL_WAVES := 12
 const FOOD_SLEEP := 30.0
 const SHEEP_SLEEP := 20.0
 const SETTINGS_PATH := "user://settings.cfg"

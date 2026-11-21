@@ -40,6 +40,7 @@ class TowerPreview extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_tower = Tower.new()
 		_tower.setup(type_id)
+		_tower.remove_from_group("towers")  # nur ein Bild, kein echter Turm
 		_tower.level = level
 		_tower.aim = -0.6
 		_tower.anim_t = 0.4

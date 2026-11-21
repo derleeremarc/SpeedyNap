@@ -9,10 +9,18 @@ const TYPES := {
 	"kitten": {"name": "E_KITTEN", "hp": 18.0, "speed": 100.0, "reward": 2, "disturb": 3.0, "flying": false, "radius": 11.0, "family": "cat"},
 	"raccoon": {"name": "E_RACCOON", "hp": 75.0, "speed": 68.0, "reward": 8, "disturb": 8.0, "flying": false, "radius": 18.0},
 	"marmot": {"name": "E_MARMOT", "hp": 55.0, "speed": 62.0, "reward": 6, "disturb": 6.0, "flying": false, "radius": 15.0},
+	"bees": {"name": "E_BEES", "hp": 42.0, "speed": 95.0, "reward": 6, "disturb": 7.0, "flying": true, "radius": 20.0},
+	"beaver": {"name": "E_BEAVER", "hp": 120.0, "speed": 50.0, "reward": 10, "disturb": 9.0, "flying": false, "radius": 19.0},
 	"terrier": {"name": "E_TERRIER", "hp": 170.0, "speed": 52.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
 	"robot": {"name": "E_ROBOT", "hp": 1100.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
-	"doppelganger": {"name": "E_DOPPELGANGER", "hp": 2200.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
+	"mistress": {"name": "E_MISTRESS", "hp": 1600.0, "speed": 30.0, "reward": 150, "disturb": 70.0, "flying": false, "radius": 34.0, "boss": true},
+	"master": {"name": "E_MASTER", "hp": 2600.0, "speed": 20.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 36.0, "boss": true},
+	"doppelganger": {"name": "E_DOPPELGANGER", "hp": 2000.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
 }
+
+## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
+const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35}
+const BAR_TOP := {"master": 128.0, "mistress": 112.0}
 
 const BLACK := Color(0.06, 0.06, 0.08)
 const RIM := Color(0.34, 0.32, 0.46)
@@ -48,6 +56,12 @@ var coat := Color.WHITE
 var burrowed := false   ## Murmeltier unter der Erde: unangreifbar, schneller
 var burn_t := 0.0
 var burn_dps := 0.0
+var pause_t := 0.0     ## Biber knabbert: steht still
+var slap_t := 3.0      ## Biber: Zeit bis zum nächsten Schwanzschlag
+var slap_anim := 0.0
+var sprint_t := 0.0    ## Frauchen: Sprint auf dem Indoor-Bike
+var shout_anim := 0.0  ## Herrchen: Mund offen beim Rufen
+var pedal := 0.0
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -80,6 +94,9 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 		"raccoon": Sfx.play("raccoon_laugh", -6.0, 1.0, 0.08, 0.8)
 		"robot": Sfx.vacuum_start()
 		"doppelganger": Sfx.play("laugh", 0.0, 0.95, 0.0, 0.0)
+		"bees": Sfx.bees_start()
+		"master": ability_t = 0.5
+		"mistress": ability_t = 4.0
 
 
 func remaining() -> float:
@@ -119,7 +136,14 @@ func _process(delta: float) -> void:
 		knock_t -= delta
 		progress = maxf(0.0, progress - knock_v * delta)
 	else:
-		progress += speed * slow_factor * (2.4 if burrowed else 1.0) * delta
+		var mult := 2.4 if burrowed else 1.0
+		if pause_t > 0.0:
+			pause_t -= delta
+			mult = 0.0
+		if sprint_t > 0.0:
+			sprint_t -= delta
+			mult *= 2.3
+		progress += speed * slow_factor * mult * delta
 	if burn_t > 0.0:
 		burn_t -= delta
 		take_damage(burn_dps * delta, false)
@@ -166,6 +190,49 @@ func _ability(delta: float) -> void:
 					burrowed = true
 					ability_t = 1.3
 					Fx.burst(position, Color(0.5, 0.38, 0.25), 14, 120.0, 0.5, 0.5, 200.0)
+		"beaver":
+			slap_anim = maxf(0.0, slap_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0 and pause_t <= 0.0:
+				ability_t = randf_range(4.0, 6.0)
+				pause_t = 1.4
+				Sfx.play("gnaw", -4.0, 1.0, 0.1, 0.6)
+				Fx.burst(position + Vector2(facing * 22.0, -4), Color(0.75, 0.55, 0.3), 12, 90.0, 0.3, 0.6, 160.0)
+				if randf() < 0.5:
+					Fx.float_text(position + Vector2(0, -40), L.t("GNAW"), Color(1.6, 1.3, 0.9), 15, 25, 0.9)
+			slap_t -= delta
+			if slap_t <= 0.0:
+				slap_t = 0.5
+				var target := _nearest_tower(120.0)
+				if target != null:
+					slap_t = randf_range(5.5, 7.0)
+					slap_anim = 0.4
+					target.stun(3.0)
+					Sfx.play("bonk", -3.0, 1.0, 0.08, 0.2)
+					Fx.float_text(target.global_position + Vector2(0, -50), L.t("THWACK"), Color(2.2, 1.6, 0.6), 18, 30, 1.0)
+					Fx.ring(target.global_position, Color(2.0, 1.6, 0.6), 60.0, 0.35, 4.0)
+		"master":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(4.5, 6.0)
+				shout_anim = 1.2
+				Sfx.play("bad_kitty", 0.0, 1.0, 0.0, 1.0)
+				Fx.float_text(position + Vector2(0, -110), L.t("BAD_KITTY"), Color(2.4, 0.8, 0.5), 28, 40, 1.6)
+				Fx.ring(position + Vector2(0, -60), Color(2.2, 0.7, 0.4, 0.8), 200.0, 0.6, 5.0)
+				Game.shake(0.25)
+				if _speedy_near(560.0):
+					Game.disturb(3.0)
+					Game.speedy.flinch()
+		"mistress":
+			pedal += (14.0 if sprint_t > 0.0 else 6.0) * delta
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(5.5, 7.5)
+				sprint_t = 1.6
+				Fx.float_text(position + Vector2(0, -100), L.arr("MISTRESS_LINES").pick_random(), Color(2.0, 1.2, 1.6), 20, 35, 1.3)
+			if sprint_t > 0.0 and randf() < 0.3:
+				Fx.burst(position + Vector2(facing * 8.0, -66), Color(0.8, 1.4, 2.2), 1, 80.0, 0.2, 0.5, 300.0)
 		"robot":
 			ability_t -= delta
 			if ability_t <= 0.0:
@@ -188,6 +255,19 @@ func _ability(delta: float) -> void:
 				disguised = false
 				ability_t = randf_range(4.0, 6.0)
 				modulate = Color(1, 1, 1, 1)
+
+
+func _nearest_tower(max_dist: float) -> Node2D:
+	var best: Node2D = null
+	var best_d := max_dist
+	for t in get_tree().get_nodes_in_group("towers"):
+		if t.stunned_t > 0.0:
+			continue
+		var d: float = t.global_position.distance_to(global_position)
+		if d < best_d:
+			best_d = d
+			best = t
+	return best
 
 
 ## Murmeltier: taucht an einer beliebigen Stelle des Weges aus dem Boden auf.
@@ -253,6 +333,7 @@ func _die() -> void:
 		"raccoon": Sfx.play("raccoon", -8.0, 1.1, 0.1, 0.3)
 		"kitten": Sfx.play("meow", -10.0, 1.4, 0.1, 0.3)
 		"robot": Sfx.vacuum_stop()
+		"bees": Sfx.bees_stop()
 	if boss:
 		Sfx.play("explosion", 0.0, 0.7, 0.0, 0.0)
 	if type_id == "kitten":
@@ -264,7 +345,8 @@ func _die() -> void:
 	if boss:
 		Fx.ring(position, Color(2.0, 1.6, 0.6), 200.0, 0.7, 7.0)
 		Fx.burst(position, Color(2.2, 1.9, 0.8), 60, 380.0, 0.8, 1.0)
-		var line := L.t("BOSS_LEAVES") if type_id == "doppelganger" else L.t("ROBOT_DIES")
+		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"),
+			"master": L.t("MASTER_LEAVES"), "mistress": L.t("MISTRESS_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	queue_free()
@@ -278,6 +360,8 @@ func _reach_speedy() -> void:
 		Game.speedy.hit()
 	if type_id == "robot":
 		Sfx.vacuum_stop()
+	if type_id == "bees":
+		Sfx.bees_stop()
 	if type_id == "raccoon":
 		Sfx.play("raccoon_laugh", -2.0, 1.1, 0.05, 0.3)
 		var stolen := mini(Game.treats, 15)
@@ -321,7 +405,7 @@ func _draw() -> void:
 		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 36), Vector2(radius * 0.8, radius * 0.25)), Color(0, 0, 0, 0.22))
 	else:
 		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, radius * 0.7), Vector2(radius * 1.1, radius * 0.35)), Color(0, 0, 0, 0.3))
-	var s := 1.4 if type_id == "robot" else 1.0
+	var s: float = DRAW_SCALE.get(type_id, 1.0)
 	draw_set_transform(Vector2(0, hop), 0.0, Vector2(facing, 1.0) * s)
 	match type_id:
 		"mouse": _draw_mouse()
@@ -330,6 +414,10 @@ func _draw() -> void:
 		"raccoon": _draw_raccoon()
 		"terrier": _draw_terrier()
 		"marmot": _draw_marmot()
+		"bees": _draw_bees()
+		"beaver": _draw_beaver()
+		"master": _draw_master()
+		"mistress": _draw_mistress()
 		"robot": _draw_robot()
 		"doppelganger": _draw_cat()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -337,7 +425,7 @@ func _draw() -> void:
 		_draw_flames()
 	if hp < max_hp or boss:
 		var w := radius * (3.4 if boss else 2.4)
-		var y := -radius * 2.0 - 14.0
+		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
 		draw_rect(Rect2(-w / 2.0 - 1, y - 1, w + 2, 7), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(-w / 2.0, y, w * ratio, 5), Color(1.6, 0.3, 0.3).lerp(Color(0.4, 1.6, 0.5), ratio))
@@ -465,6 +553,136 @@ func _draw_marmot() -> void:
 	_e(Vector2(25, -7 - bob), Vector2(2.2, 1.8), Color(0.08, 0.06, 0.05))  # Nase
 	_e(Vector2(16, -11 - bob), Vector2(1.8, 1.8), Color(0.05, 0.04, 0.04))  # Auge
 	draw_rect(Rect2(21, -3 - bob, 3, 4), _c(Color(1.0, 0.98, 0.9)))  # Nagezähne
+
+
+func _draw_bees() -> void:
+	draw_texture_rect(Fx.dot_texture(), Rect2(-30, -26, 60, 48), false, Color(1.6, 1.3, 0.3, 0.18))
+	for i in 8:
+		var a := anim_t * 2.6 + i * TAU / 8.0 + sin(anim_t * 4.0 + i) * 0.6
+		var r := 11.0 + 7.0 * sin(anim_t * 1.7 + i * 1.3)
+		var p := Vector2(cos(a) * r, sin(a) * r * 0.7 - 4.0)
+		var flap := absf(sin(anim_t * 40.0 + i))
+		draw_colored_polygon(DrawUtil.ellipse(p + Vector2(-1, -3), Vector2(3, 2 + flap * 2), -0.5), Color(1.6, 1.7, 2.0, 0.55))
+		draw_colored_polygon(DrawUtil.ellipse(p, Vector2(4.5, 3)), _c(Color(1.0, 0.78, 0.1)))
+		draw_line(p + Vector2(-1, -2.6), p + Vector2(-1, 2.6), _c(Color(0.08, 0.06, 0.04)), 1.4)
+		draw_line(p + Vector2(1.6, -2.4), p + Vector2(1.6, 2.4), _c(Color(0.08, 0.06, 0.04)), 1.4)
+		draw_circle(p + Vector2(4, 0), 1.6, _c(Color(0.1, 0.08, 0.05)), true, -1.0, true)
+
+
+func _draw_beaver() -> void:
+	var bob := 0.0 if pause_t > 0.0 else absf(sin(anim_t * 9.0)) * 2.0
+	var fur := Color(0.46, 0.3, 0.17)
+	var dark := Color(0.28, 0.19, 0.12)
+	# Paddelschwanz, beim Schlag hochgerissen
+	var tail_rot := -1.1 * (slap_anim / 0.4) if slap_anim > 0.0 else 0.15
+	draw_set_transform(Vector2(-18.0 * facing, 2 - bob), tail_rot * facing, Vector2(facing, 1.0))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(-12, 0), Vector2(14, 6)), _c(Color(0.2, 0.16, 0.13)))
+	for k in 3:
+		draw_line(Vector2(-22 + k * 7, -4), Vector2(-18 + k * 7, 4), _c(Color(0.3, 0.25, 0.2)), 1.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
+	for i in 4:
+		var x: float = [-10.0, -4.0, 7.0, 13.0][i]
+		var swing := 0.0 if pause_t > 0.0 else sin(anim_t * 9.0 + i * PI * 0.5) * 3.0
+		draw_line(Vector2(x, 4 - bob), Vector2(x + swing, 14), _c(dark), 5.0, true)
+	_e(Vector2(0, -bob), Vector2(21.5, 14), RIM)
+	_e(Vector2(0, -bob), Vector2(20, 12.5), fur)
+	_e(Vector2(18, -8 - bob), Vector2(10.5, 9.5), RIM)
+	_e(Vector2(18, -8 - bob), Vector2(9.5, 8.5), fur)
+	_e(Vector2(12, -16 - bob), Vector2(3, 2.6), dark)
+	_e(Vector2(24, -6 - bob), Vector2(5.5, 4.5), Color(0.55, 0.38, 0.24))
+	_e(Vector2(28, -8 - bob), Vector2(2.4, 2.0), Color(0.06, 0.05, 0.04))
+	_e(Vector2(19, -11 - bob), Vector2(1.8, 1.8), Color(0.05, 0.04, 0.04))
+	draw_rect(Rect2(24, -3 - bob, 4, 5), _c(Color(1.0, 0.62, 0.15)))
+	if pause_t > 0.0:
+		var wob := sin(anim_t * 30.0) * 1.0
+		draw_colored_polygon(DrawUtil.ellipse(Vector2(32, 2 + wob), Vector2(9, 5), 0.3), _c(Color(0.55, 0.38, 0.2)))
+		draw_colored_polygon(DrawUtil.ellipse(Vector2(39, 4 + wob), Vector2(2.5, 4), 0.3), _c(Color(0.85, 0.7, 0.45)))
+
+
+## Herrchen: glatzkoepfig, an Kruecken, linkes Bein im roten Gips.
+func _draw_master() -> void:
+	var step := sin(anim_t * 3.0)
+	var bob := absf(step) * 3.0
+	var skin := Color(0.95, 0.78, 0.65)
+	var metal := Color(0.72, 0.74, 0.8)
+	var jeans := Color(0.22, 0.3, 0.5)
+	draw_line(Vector2(-2, -50 - bob), Vector2(-8 - step * 8.0, 22), _c(metal.darkened(0.3)), 3.5, true)
+	draw_line(Vector2(-2, -14 - bob), Vector2(-4 + step * 4.0, 18), _c(jeans.darkened(0.15)), 10.0, true)
+	_e(Vector2(-2 + step * 4.0, 20), Vector2(8, 4), Color(0.12, 0.1, 0.1))
+	_e(Vector2(2, -36 - bob), Vector2(19.5, 25), RIM)
+	_e(Vector2(2, -36 - bob), Vector2(18, 23.5), Color(0.3, 0.52, 0.36))
+	_e(Vector2(6, -28 - bob), Vector2(12, 12), Color(0.34, 0.58, 0.4))
+	var lift := 5.0 + absf(step) * 3.0
+	draw_line(Vector2(6, -14 - bob), Vector2(10, 0 - lift * 0.5), _c(jeans), 11.0, true)
+	draw_line(Vector2(10, -2 - lift * 0.5), Vector2(13, 16 - lift), _c(Color(0.86, 0.12, 0.12)), 13.0, true)
+	draw_line(Vector2(7, 2 - lift * 0.5), Vector2(15, 4 - lift * 0.5), _c(Color(1.0, 0.35, 0.35)), 1.5, true)
+	draw_line(Vector2(8, 8 - lift * 0.6), Vector2(16, 10 - lift * 0.6), _c(Color(1.0, 0.35, 0.35)), 1.5, true)
+	for k in 3:
+		draw_circle(Vector2(16 + k * 2.5, 17 - lift), 1.8, _c(skin), true, -1.0, true)
+	var crutch_top := Vector2(10, -50 - bob)
+	var crutch_foot := Vector2(24 + step * 8.0, 22)
+	draw_line(crutch_top, crutch_foot, _c(metal), 4.0, true)
+	draw_line(crutch_top + Vector2(-6, 0), crutch_top + Vector2(6, 0), _c(Color(0.25, 0.25, 0.3)), 5.0, true)
+	var grip := crutch_top.lerp(crutch_foot, 0.38)
+	draw_line(Vector2(8, -52 - bob), grip, _c(skin.darkened(0.1)), 7.0, true)
+	draw_line(grip + Vector2(-4, 0), grip + Vector2(5, 0), _c(Color(0.2, 0.2, 0.25)), 4.0, true)
+	var head := Vector2(6, -72 - bob)
+	draw_circle(head, 15.0, _c(RIM), true, -1.0, true)
+	draw_circle(head, 13.5, _c(skin), true, -1.0, true)
+	_e(head + Vector2(-4, -8), Vector2(5, 3), Color(1.6, 1.5, 1.45), -0.4)
+	_e(head + Vector2(-11, 2), Vector2(3, 4.5), skin.darkened(0.1))
+	draw_arc(head + Vector2(-9, 4), 8.0, 1.6, 3.2, 8, _c(Color(0.45, 0.35, 0.3)), 3.0, true)
+	draw_line(head + Vector2(4, -4), head + Vector2(11, -2), _c(Color(0.3, 0.2, 0.15)), 2.5, true)
+	draw_circle(head + Vector2(8, 0), 1.8, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
+	_e(head + Vector2(13, 3), Vector2(2.5, 3.5), skin.darkened(0.12))
+	if shout_anim > 0.0:
+		_e(head + Vector2(9, 9), Vector2(3.5, 3 + 2.0 * absf(sin(anim_t * 14.0))), Color(0.4, 0.08, 0.1))
+	else:
+		draw_line(head + Vector2(6, 9), head + Vector2(11, 8), _c(Color(0.4, 0.15, 0.12)), 2.0, true)
+
+
+## Frauchen: braune, mittellange Haare, strampelt auf dem Indoor-Bike.
+func _draw_mistress() -> void:
+	var frame := Color(0.18, 0.18, 0.22)
+	var skin := Color(0.96, 0.8, 0.68)
+	var hair := Color(0.45, 0.27, 0.14)
+	var legs_col := Color(0.25, 0.18, 0.35)
+	var lean := 3.0 if sprint_t > 0.0 else 0.0
+	draw_line(Vector2(-30, 22), Vector2(32, 22), _c(frame), 6.0, true)
+	draw_line(Vector2(-22, 22), Vector2(-8, -20), _c(frame), 5.0, true)
+	draw_line(Vector2(-4, 4), Vector2(24, -28), _c(frame), 5.0, true)
+	draw_line(Vector2(24, 22), Vector2(24, 4), _c(frame), 5.0, true)
+	draw_circle(Vector2(24, 4), 13.0, _c(Color(0.3, 0.3, 0.36)), true, -1.0, true)
+	draw_circle(Vector2(24, 4), 9.0, _c(Color(0.62, 0.64, 0.7)), true, -1.0, true)
+	for k in 3:
+		var a := pedal * 2.0 + k * TAU / 3.0
+		draw_line(Vector2(24, 4), Vector2(24, 4) + Vector2.from_angle(a) * 9.0, _c(Color(0.25, 0.25, 0.3)), 2.0, true)
+	draw_rect(Rect2(-16, -24, 18, 5), _c(Color(0.12, 0.12, 0.14)))
+	draw_line(Vector2(22, -30), Vector2(32, -32), _c(Color(0.12, 0.12, 0.14)), 4.0, true)
+	var crank := Vector2(-2, 6)
+	var hip := Vector2(-6, -26)
+	for side in [0.0, PI]:
+		var pedal_pos: Vector2 = crank + Vector2.from_angle(pedal + side) * 9.0
+		var mid: Vector2 = (hip + pedal_pos) / 2.0
+		var knee: Vector2 = mid + (pedal_pos - hip).normalized().orthogonal() * -12.0
+		var shade: float = 1.0 if side == 0.0 else 0.75
+		var lc := Color(legs_col.r * shade, legs_col.g * shade, legs_col.b * shade)
+		draw_line(hip, knee, _c(lc), 8.0, true)
+		draw_line(knee, pedal_pos, _c(lc), 7.0, true)
+		_e(pedal_pos + Vector2(3, 1), Vector2(6, 3), Color(0.95 * shade, 0.95 * shade, 1.0 * shade))
+	var shoulder := Vector2(10 + lean, -52)
+	draw_line(hip, shoulder, _c(Color(0.92, 0.35, 0.55)), 16.0, true)
+	draw_line(shoulder, Vector2(24, -32), _c(skin), 5.5, true)
+	var head := Vector2(16 + lean, -66)
+	var sway := sin(pedal * 2.0) * 1.5
+	draw_colored_polygon(PackedVector2Array([head + Vector2(-13, -6), head + Vector2(2, -13), head + Vector2(6, -6),
+		head + Vector2(-2, 2), head + Vector2(-6 + sway, 15), head + Vector2(-15 + sway, 14)]), _c(hair))
+	draw_circle(head, 10.5, _c(skin), true, -1.0, true)
+	draw_colored_polygon(PackedVector2Array([head + Vector2(-11, -2), head + Vector2(-6, -11), head + Vector2(6, -11),
+		head + Vector2(10, -5), head + Vector2(0, -6)]), _c(hair))
+	draw_line(head + Vector2(-9, -6), head + Vector2(9, -7), _c(Color(0.95, 0.3, 0.5)), 2.5, true)
+	draw_circle(head + Vector2(5, 0), 1.6, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
+	draw_line(head + Vector2(4, 5), head + Vector2(8, 5), _c(Color(0.6, 0.2, 0.25)), 1.8, true)
 
 
 func _draw_terrier() -> void:
