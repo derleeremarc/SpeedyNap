@@ -16,9 +16,9 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 ## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
 const DIFFICULTIES := [
-	{"key": "EASY", "hp": 0.75, "speed": 0.95, "treats": 165, "auto": 0.0, "mult": 1.0},
-	{"key": "MEDIUM", "hp": 1.0, "speed": 1.0, "treats": 150, "auto": 10.0, "mult": 1.5},
-	{"key": "HARD", "hp": 1.4, "speed": 1.08, "treats": 140, "auto": 5.0, "mult": 2.0},
+	{"key": "EASY", "hp": 0.75, "speed": 0.95, "treats": 200, "auto": 0.0, "mult": 1.0},
+	{"key": "MEDIUM", "hp": 1.0, "speed": 1.0, "treats": 200, "auto": 10.0, "mult": 1.5},
+	{"key": "HARD", "hp": 1.4, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0},
 ]
 
 var treats := 0

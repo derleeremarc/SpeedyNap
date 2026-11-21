@@ -5,7 +5,7 @@ extends Node2D
 
 const TYPES := {
 	"mouse": {"name": "E_MOUSE", "hp": 22.0, "speed": 115.0, "reward": 3, "disturb": 4.0, "flying": false, "radius": 13.0},
-	"crow": {"name": "E_CROW", "hp": 30.0, "speed": 88.0, "reward": 5, "disturb": 6.0, "flying": true, "radius": 16.0},
+	"crow": {"name": "E_CROW", "hp": 20.0, "speed": 74.0, "reward": 5, "disturb": 4.0, "flying": true, "radius": 16.0},
 	"kitten": {"name": "E_KITTEN", "hp": 18.0, "speed": 100.0, "reward": 2, "disturb": 3.0, "flying": false, "radius": 11.0, "family": "cat"},
 	"raccoon": {"name": "E_RACCOON", "hp": 75.0, "speed": 68.0, "reward": 8, "disturb": 8.0, "flying": false, "radius": 18.0},
 	"marmot": {"name": "E_MARMOT", "hp": 55.0, "speed": 62.0, "reward": 6, "disturb": 6.0, "flying": false, "radius": 15.0},
