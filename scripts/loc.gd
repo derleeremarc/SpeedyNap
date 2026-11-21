@@ -60,6 +60,7 @@ const S := {
 	"DIFFICULTY": ["Schwierigkeit", "Difficulty"],
 	"LANGUAGE": ["Sprache", "Language"],
 	"PLAY": ["Los geht's!", "Let's go!"],
+	"PRIVACY": ["Datenschutz & Disclaimer", "Privacy & Disclaimer"],
 	"EASY": ["Leicht", "Easy"],
 	"MEDIUM": ["Mittel", "Medium"],
 	"HARD": ["Schwer", "Hard"],

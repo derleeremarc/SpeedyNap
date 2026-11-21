@@ -385,7 +385,7 @@ func _reach_speedy() -> void:
 
 func _c(c: Color) -> Color:
 	if flash > 0.0:
-		return c.lerp(Color(2.5, 2.5, 2.5, c.a), 0.75)
+		return c.lerp(Color(1.5, 1.45, 1.4, c.a), 0.45)  # sanft, damit Bosse unter Beschuss erkennbar bleiben
 	return c
 
 

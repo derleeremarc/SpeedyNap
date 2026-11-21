@@ -183,6 +183,7 @@ func _ready() -> void:
 	hud.setup_language.connect(_on_setup_language)
 	hud.setup_play.connect(_on_setup_play)
 	hud.setup_mode.connect(_on_setup_mode)
+	hud.setup_privacy.connect(_on_setup_privacy)
 
 	Game.fx_layer = fx
 	Game.speedy = speedy
@@ -300,6 +301,11 @@ func _on_setup_difficulty(index: int) -> void:
 	_show_setup()
 
 
+func _on_setup_privacy() -> void:
+	var url := "https://speedynap.sabineundmarc.ch/" + ("datenschutz/" if L.lang == "de" else "en/privacy/")
+	OS.shell_open(url)
+
+
 func _on_setup_mode(is_endless: bool) -> void:
 	Game.endless = is_endless
 	Game.save_settings()
@@ -402,15 +408,15 @@ func _spawn(type_id: String) -> void:
 		e.emerge_at(curve.get_baked_length() * randf_range(0.12, 0.6))
 	match type_id:
 		"doppelganger":
-			Fx.float_text(Vector2(300, 100), L.t("IS_THAT_SPEEDY"), Color(1.6, 1.6, 0.6), 24, 40, 2.2)
+			Fx.float_text(Vector2(640, 170), L.t("IS_THAT_SPEEDY"), Color(1.6, 1.6, 0.6), 24, 40, 2.2)
 			Game.shake(0.4)
 		"robot":
-			Fx.float_text(Vector2(300, 100), L.t("ROBOT_START"), Color(0.6, 1.6, 2.2), 24, 40, 2.2)
+			Fx.float_text(Vector2(640, 170), L.t("ROBOT_START"), Color(0.6, 1.6, 2.2), 24, 40, 2.2)
 			Game.shake(0.4)
 		"master":
 			Game.shake(0.4)
 		"mistress":
-			Fx.float_text(Vector2(300, 100), L.t("MISTRESS_START"), Color(2.0, 1.2, 1.6), 24, 40, 2.2)
+			Fx.float_text(Vector2(640, 170), L.t("MISTRESS_START"), Color(2.0, 1.2, 1.6), 24, 40, 2.2)
 			Game.shake(0.4)
 
 

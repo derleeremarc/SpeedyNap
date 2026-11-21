@@ -14,6 +14,8 @@ if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force $out | Out-Null
 & $godot.FullName --headless --path $root --export-release "Web" "$out\index.html" | Out-Null
 if (-not (Test-Path "$out\index.wasm")) { throw "Export fehlgeschlagen." }
+# Datenschutz & Disclaimer (deploy/site) neben das Spiel legen
+Copy-Item -Recurse -Force "$PSScriptRoot\site\*" $out
 
 Write-Host "2/4 Komprimiere..."
 $tarball = Join-Path $root "build\speedynap-web.tar.gz"

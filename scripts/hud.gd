@@ -16,6 +16,7 @@ signal restart_pressed
 signal setup_map(step: int)
 signal setup_difficulty(index: int)
 signal setup_mode(endless: bool)
+signal setup_privacy
 signal setup_language(lang: String)
 signal setup_play
 
@@ -479,6 +480,14 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	var play := _button(L.t("PLAY"), Vector2(260, 62), 26, func(): setup_play.emit())
 	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(play)
+	var privacy := LinkButton.new()
+	privacy.text = L.t("PRIVACY")
+	privacy.add_theme_font_size_override("font_size", 14)
+	privacy.add_theme_color_override("font_color", Color(0.7, 0.68, 0.95))
+	privacy.add_theme_color_override("font_hover_color", Color(1.0, 0.85, 0.4))
+	privacy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	privacy.pressed.connect(func(): setup_privacy.emit())
+	box.add_child(privacy)
 
 
 func _section(text: String) -> Label:
