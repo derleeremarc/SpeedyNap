@@ -4,43 +4,43 @@ extends Node2D
 
 const TYPES := {
 	"yarn": {
-		"name": "Wollknäuel-Werfer",
-		"desc": "Wirft Wollknäuel. Trifft Boden und Luft.",
+		"name": "T_YARN",
+		"desc": "T_YARN_DESC",
 		"air": true, "ground": true,
 		"levels": [
-			{"title": "Wollknäuel-Werfer", "cost": 50, "range": 170.0, "cooldown": 0.8, "damage": 14.0, "shots": 1},
-			{"title": "Knäuel-Kanone", "cost": 70, "range": 190.0, "cooldown": 0.6, "damage": 20.0, "shots": 1},
-			{"title": "Doppel-Knäuel-Gatling", "cost": 150, "range": 210.0, "cooldown": 0.38, "damage": 22.0, "shots": 2},
+			{"title": "T_YARN", "cost": 50, "range": 170.0, "cooldown": 0.8, "damage": 14.0, "shots": 1},
+			{"title": "T_YARN_2", "cost": 70, "range": 190.0, "cooldown": 0.6, "damage": 20.0, "shots": 1},
+			{"title": "T_YARN_3", "cost": 150, "range": 210.0, "cooldown": 0.38, "damage": 22.0, "shots": 2},
 		],
 	},
 	"sprinkler": {
-		"name": "Rasensprenger",
-		"desc": "Nasse Flächenattacke, bremst. Nur Bodengegner.",
+		"name": "T_SPRINKLER",
+		"desc": "T_SPRINKLER_DESC",
 		"air": false, "ground": true,
 		"levels": [
-			{"title": "Rasensprenger", "cost": 60, "range": 105.0, "cooldown": 1.3, "damage": 8.0, "slow": 0.55, "slow_time": 1.5},
-			{"title": "Hochdruck-Sprenger", "cost": 75, "range": 125.0, "cooldown": 1.0, "damage": 13.0, "slow": 0.45, "slow_time": 1.8},
-			{"title": "Monsun-Maschine 3000", "cost": 160, "range": 150.0, "cooldown": 0.75, "damage": 22.0, "slow": 0.3, "slow_time": 2.2},
+			{"title": "T_SPRINKLER", "cost": 60, "range": 105.0, "cooldown": 1.3, "damage": 8.0, "slow": 0.55, "slow_time": 1.5},
+			{"title": "T_SPRINKLER_2", "cost": 75, "range": 125.0, "cooldown": 1.0, "damage": 13.0, "slow": 0.45, "slow_time": 1.8},
+			{"title": "T_SPRINKLER_3", "cost": 160, "range": 150.0, "cooldown": 0.75, "damage": 22.0, "slow": 0.3, "slow_time": 2.2},
 		],
 	},
 	"cucumber": {
-		"name": "Gurkenkatapult",
-		"desc": "Legt explosive Gurken auf den Weg. Katzen hassen das!",
+		"name": "T_CUCUMBER",
+		"desc": "T_CUCUMBER_DESC",
 		"air": false, "ground": true,
 		"levels": [
-			{"title": "Gurkenkatapult", "cost": 70, "range": 170.0, "cooldown": 2.2, "damage": 40.0, "blast": 55.0, "mines": 3, "per_shot": 1},
-			{"title": "Essiggurken-Mörser", "cost": 90, "range": 190.0, "cooldown": 1.7, "damage": 65.0, "blast": 65.0, "mines": 4, "per_shot": 1},
-			{"title": "Gewürzgurken-Großbatterie", "cost": 180, "range": 215.0, "cooldown": 1.5, "damage": 90.0, "blast": 75.0, "mines": 7, "per_shot": 3},
+			{"title": "T_CUCUMBER", "cost": 70, "range": 170.0, "cooldown": 2.2, "damage": 40.0, "blast": 55.0, "mines": 3, "per_shot": 1},
+			{"title": "T_CUCUMBER_2", "cost": 90, "range": 190.0, "cooldown": 1.7, "damage": 65.0, "blast": 65.0, "mines": 4, "per_shot": 1},
+			{"title": "T_CUCUMBER_3", "cost": 180, "range": 215.0, "cooldown": 1.5, "damage": 90.0, "blast": 75.0, "mines": 7, "per_shot": 3},
 		],
 	},
 	"laser": {
-		"name": "Laserpointer",
-		"desc": "Dauerstrahl auf alles. Katzen jagen den Punkt!",
+		"name": "T_LASER",
+		"desc": "T_LASER_DESC",
 		"air": true, "ground": true,
 		"levels": [
-			{"title": "Laserpointer", "cost": 120, "range": 190.0, "dps": 28.0, "beams": 1},
-			{"title": "Laser-Kanone", "cost": 130, "range": 210.0, "dps": 48.0, "beams": 1},
-			{"title": "Disco-Laser-Inferno", "cost": 260, "range": 230.0, "dps": 60.0, "beams": 3},
+			{"title": "T_LASER", "cost": 120, "range": 190.0, "dps": 28.0, "beams": 1},
+			{"title": "T_LASER_2", "cost": 130, "range": 210.0, "dps": 48.0, "beams": 1},
+			{"title": "T_LASER_3", "cost": 260, "range": 230.0, "dps": 60.0, "beams": 3},
 		],
 	},
 }
@@ -109,7 +109,7 @@ func upgrade() -> void:
 	Sfx.play("upgrade", -4.0, 0.95 + level * 0.12, 0.0, 0.0)
 	Fx.ring(global_position, Color(2.2, 1.8, 0.6), 70.0, 0.5, 5.0)
 	Fx.burst(global_position, Color(2.2, 1.8, 0.7), 34, 240.0, 0.6, 0.7)
-	Fx.float_text(global_position + Vector2(0, -40), stats()["title"] + "!", Color(2.2, 1.9, 0.6), 20, 50, 1.4)
+	Fx.float_text(global_position + Vector2(0, -40), L.t(stats()["title"]) + "!", Color(2.2, 1.9, 0.6), 20, 50, 1.4)
 	queue_redraw()
 
 

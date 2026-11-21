@@ -1,16 +1,48 @@
 class_name Hud
 extends CanvasLayer
-## Bedienoberfläche: Leckerlis, Welle, Schlaftiefe, Bau- und Turm-Menü.
+## Bedienoberfläche: Leckerlis, Welle, Schlaftiefe, Bau- und Turm-Menü mit Turmbildern,
+## Upgrade-Knopf, Startmenü (Karte, Schwierigkeit, Sprache) und Punkte-Abrechnung.
 
 signal start_wave_pressed
 signal speed_pressed
 signal sound_pressed
 signal food_pressed
+signal upgrades_pressed
 signal build_pressed(type_id: String)
 signal upgrade_pressed
 signal sell_pressed
 signal close_pressed
 signal restart_pressed
+signal setup_map(step: int)
+signal setup_difficulty(index: int)
+signal setup_language(lang: String)
+signal setup_play
+
+
+## Zeigt einen echten Turm (in einer bestimmten Stufe) als Bild im Menü.
+class TowerPreview extends Control:
+	var type_id := "yarn"
+	var level := 0
+	var scale_factor := 1.15
+	var _tower: Node2D
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tower = Tower.new()
+		_tower.setup(type_id)
+		_tower.level = level
+		_tower.aim = -0.6
+		_tower.anim_t = 0.4
+		_tower.scale = Vector2.ONE * scale_factor
+		_tower.process_mode = Node.PROCESS_MODE_DISABLED
+		add_child(_tower)
+		resized.connect(_place)
+		_place()
+
+	func _place() -> void:
+		if _tower != null:
+			_tower.position = Vector2(size.x / 2.0, size.y * 0.62)
+
 
 var root: Control
 var treats_label: Label
@@ -21,9 +53,13 @@ var wave_button: Button
 var speed_button: Button
 var sound_button: Button
 var food_button: Button
+var upgrades_button: Button
 var menu_panel: PanelContainer
 var menu_box: VBoxContainer
+var setup_overlay: Control
 var _menu_refresh := Callable()
+var _upgrades_available := 0
+var _t := 0.0
 
 
 func _ready() -> void:
@@ -34,9 +70,19 @@ func _ready() -> void:
 	root.theme = _make_theme()
 	add_child(root)
 	_build_top_bar()
+	_build_upgrades_button()
 	Game.treats_changed.connect(_on_treats_changed)
 	Game.sleep_changed.connect(_on_sleep_changed)
 	Game.wave_changed.connect(_on_wave_changed)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _upgrades_available > 0:
+		var p := 1.0 + 0.25 * (0.5 + 0.5 * sin(_t * 5.0))
+		upgrades_button.modulate = Color(p, p * 0.95, p * 0.7)
+	else:
+		upgrades_button.modulate = Color.WHITE
 
 
 # ---------------------------------------------------------------- Aufbau
@@ -45,7 +91,7 @@ func _make_theme() -> Theme:
 	var th := Theme.new()
 	th.default_font_size = 20
 	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.07, 0.06, 0.13, 0.85)
+	panel.bg_color = Color(0.07, 0.06, 0.13, 0.88)
 	panel.set_corner_radius_all(14)
 	panel.set_content_margin_all(12)
 	panel.border_color = Color(0.5, 0.45, 0.9, 0.5)
@@ -55,8 +101,8 @@ func _make_theme() -> Theme:
 	var btn := StyleBoxFlat.new()
 	btn.bg_color = Color(0.27, 0.21, 0.5)
 	btn.set_corner_radius_all(10)
-	btn.content_margin_left = 16
-	btn.content_margin_right = 16
+	btn.content_margin_left = 14
+	btn.content_margin_right = 14
 	btn.content_margin_top = 8
 	btn.content_margin_bottom = 8
 	btn.border_color = Color(0.6, 0.5, 1.0, 0.6)
@@ -75,6 +121,16 @@ func _make_theme() -> Theme:
 	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	th.set_color("font_color", "Button", Color(1, 1, 1))
 	th.set_color("font_disabled_color", "Button", Color(0.55, 0.55, 0.6))
+	# "Gewählt"-Stil für Umschalt-Knöpfe im Startmenü
+	var selected: StyleBoxFlat = btn.duplicate()
+	selected.bg_color = Color(0.85, 0.65, 0.2)
+	selected.border_color = Color(1.0, 0.9, 0.5)
+	th.set_stylebox("normal", "SelectedButton", selected)
+	th.set_stylebox("hover", "SelectedButton", selected)
+	th.set_stylebox("pressed", "SelectedButton", selected)
+	th.set_type_variation("SelectedButton", "Button")
+	th.set_color("font_color", "SelectedButton", Color(0.1, 0.06, 0.15))
+	th.set_color("font_hover_color", "SelectedButton", Color(0.1, 0.06, 0.15))
 
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.1, 0.08, 0.18)
@@ -105,6 +161,16 @@ func _spacer() -> Control:
 	return c
 
 
+func _button(text: String, min_size: Vector2, font_size: int, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = min_size
+	if font_size > 0:
+		b.add_theme_font_size_override("font_size", font_size)
+	b.pressed.connect(cb)
+	return b
+
+
 func _build_top_bar() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -114,17 +180,17 @@ func _build_top_bar() -> void:
 	root.add_child(margin)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	margin.add_child(row)
 
 	var left := PanelContainer.new()
 	row.add_child(left)
 	var left_box := HBoxContainer.new()
-	left_box.add_theme_constant_override("separation", 24)
+	left_box.add_theme_constant_override("separation", 22)
 	left.add_child(left_box)
-	treats_label = _label("Leckerlis: 0", 22, Color(1.0, 0.85, 0.4))
+	treats_label = _label(L.t("TREATS") % 0, 22, Color(1.0, 0.85, 0.4))
 	left_box.add_child(treats_label)
-	wave_label = _label("Welle 0 / 10", 22, Color(0.85, 0.85, 1.0))
+	wave_label = _label(L.t("WAVE") % [0, Game.TOTAL_WAVES], 22, Color(0.85, 0.85, 1.0))
 	left_box.add_child(wave_label)
 
 	row.add_child(_spacer())
@@ -134,11 +200,11 @@ func _build_top_bar() -> void:
 	var cbox := VBoxContainer.new()
 	cbox.add_theme_constant_override("separation", 2)
 	center.add_child(cbox)
-	var sl := _label("Schlaftiefe", 15, Color(0.8, 0.78, 1.0))
+	var sl := _label(L.t("SLEEP"), 15, Color(0.8, 0.78, 1.0))
 	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cbox.add_child(sl)
 	sleep_bar = ProgressBar.new()
-	sleep_bar.custom_minimum_size = Vector2(280, 18)
+	sleep_bar.custom_minimum_size = Vector2(250, 18)
 	sleep_bar.max_value = Game.MAX_SLEEP
 	sleep_bar.value = Game.MAX_SLEEP
 	sleep_bar.show_percentage = false
@@ -147,29 +213,30 @@ func _build_top_bar() -> void:
 
 	row.add_child(_spacer())
 
-	speed_button = Button.new()
-	speed_button.text = "x1"
-	speed_button.custom_minimum_size = Vector2(64, 52)
-	speed_button.pressed.connect(func(): speed_pressed.emit())
+	speed_button = _button("x1", Vector2(60, 52), 0, func(): speed_pressed.emit())
 	row.add_child(speed_button)
-	sound_button = Button.new()
-	sound_button.text = "Ton an"
-	sound_button.add_theme_font_size_override("font_size", 15)
-	sound_button.custom_minimum_size = Vector2(76, 52)
-	sound_button.pressed.connect(func(): sound_pressed.emit())
+	sound_button = _button(L.t("SOUND_ON"), Vector2(84, 52), 15, func(): sound_pressed.emit())
 	row.add_child(sound_button)
-	food_button = Button.new()
-	food_button.text = "Nassfutter\n40"
-	food_button.add_theme_font_size_override("font_size", 15)
-	food_button.custom_minimum_size = Vector2(120, 52)
-	food_button.tooltip_text = "Speedy frisst im Schlaf und schläft danach tiefer. Nur zwischen den Wellen."
-	food_button.pressed.connect(func(): food_pressed.emit())
+	food_button = _button(L.t("FOOD") % 40, Vector2(120, 52), 15, func(): food_pressed.emit())
+	food_button.tooltip_text = L.t("FOOD_TIP")
 	row.add_child(food_button)
-	wave_button = Button.new()
-	wave_button.text = "Welle 1 starten"
-	wave_button.custom_minimum_size = Vector2(180, 52)
-	wave_button.pressed.connect(func(): start_wave_pressed.emit())
+	wave_button = _button(L.t("WAVE_START") % 1, Vector2(180, 52), 0, func(): start_wave_pressed.emit())
 	row.add_child(wave_button)
+
+
+func _build_upgrades_button() -> void:
+	upgrades_button = _button(L.t("UPGRADES") % 0, Vector2(170, 56), 19, func(): upgrades_pressed.emit())
+	upgrades_button.tooltip_text = L.t("UPGRADES_TIP")
+	upgrades_button.anchor_left = 1.0
+	upgrades_button.anchor_right = 1.0
+	upgrades_button.anchor_top = 1.0
+	upgrades_button.anchor_bottom = 1.0
+	upgrades_button.offset_left = -182
+	upgrades_button.offset_right = -12
+	upgrades_button.offset_top = -68
+	upgrades_button.offset_bottom = -12
+	upgrades_button.disabled = true
+	root.add_child(upgrades_button)
 
 
 func _new_menu() -> void:
@@ -179,52 +246,81 @@ func _new_menu() -> void:
 	menu_panel.anchor_right = 0.5
 	menu_panel.anchor_top = 1.0
 	menu_panel.anchor_bottom = 1.0
-	menu_panel.offset_top = -14
-	menu_panel.offset_bottom = -14
+	menu_panel.offset_top = -12
+	menu_panel.offset_bottom = -12
 	menu_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	menu_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	root.add_child(menu_panel)
 	menu_box = VBoxContainer.new()
-	menu_box.add_theme_constant_override("separation", 8)
+	menu_box.add_theme_constant_override("separation", 6)
 	menu_panel.add_child(menu_box)
 
 
-func _close_button() -> Button:
+func _close_button(height: float) -> Button:
+	return _button("X", Vector2(54, height), 0, func(): close_pressed.emit())
+
+
+## Eine Karte: Turmbild + Titel + Zeile darunter (+ optional Beschreibung).
+func _card(type_id: String, level: int, title: String, line: String, desc: String, width: float) -> Button:
 	var b := Button.new()
-	b.text = "X"
-	b.custom_minimum_size = Vector2(60, 72)
-	b.pressed.connect(func(): close_pressed.emit())
+	b.custom_minimum_size = Vector2(width, 184 if desc != "" else 150)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 6
+	box.offset_right = -6
+	box.offset_top = 4
+	box.offset_bottom = -4
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	var pv := TowerPreview.new()
+	pv.type_id = type_id
+	pv.level = level
+	pv.custom_minimum_size = Vector2(width - 12, 74)
+	box.add_child(pv)
+	var tl := _label(title, 16, Color(1.0, 0.92, 0.65))
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.custom_minimum_size = Vector2(width - 12, 0)
+	box.add_child(tl)
+	var ll := _label(line, 15, Color(1.0, 0.85, 0.4))
+	ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(ll)
+	if desc != "":
+		var dl := _label(desc, 12, Color(0.78, 0.78, 0.9))
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.custom_minimum_size = Vector2(width - 12, 0)
+		box.add_child(dl)
 	return b
 
 
-# ---------------------------------------------------------------- Öffentliche API
+func _set_card_enabled(b: Button, enabled: bool) -> void:
+	b.disabled = not enabled
+	for c in b.get_children():
+		c.modulate = Color(1, 1, 1, 1.0 if enabled else 0.45)
+
+
+# ---------------------------------------------------------------- Bau- und Turm-Menü
 
 func show_build_menu() -> void:
 	_new_menu()
-	menu_box.add_child(_label("Was soll hier hin?", 20, Color(0.85, 0.85, 1.0)))
+	menu_box.add_child(_label(L.t("BUILD_TITLE"), 18, Color(0.85, 0.85, 1.0)))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 	menu_box.add_child(row)
-	var buttons: Array = []
+	var cards: Array = []
 	for id in Tower.TYPES:
 		var info: Dictionary = Tower.TYPES[id]
 		var cost: int = info["levels"][0]["cost"]
-		var col := VBoxContainer.new()
-		row.add_child(col)
-		var b := Button.new()
-		b.text = "%s\n%d Leckerlis" % [info["name"], cost]
-		b.custom_minimum_size = Vector2(210, 72)
-		b.pressed.connect(func(): build_pressed.emit(id))
-		col.add_child(b)
-		var d := _label(info["desc"], 14, Color(0.75, 0.75, 0.88))
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.custom_minimum_size = Vector2(210, 0)
-		col.add_child(d)
-		buttons.append([b, cost])
-	row.add_child(_close_button())
+		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % cost, L.t(info["desc"]), 180)
+		card.pressed.connect(func(): build_pressed.emit(id))
+		row.add_child(card)
+		cards.append([card, cost])
+	row.add_child(_close_button(184))
 	_menu_refresh = func():
-		for entry in buttons:
-			entry[0].disabled = Game.treats < entry[1]
+		for entry in cards:
+			_set_card_enabled(entry[0], Game.treats >= entry[1])
 	_menu_refresh.call()
 
 
@@ -232,32 +328,33 @@ func show_tower_menu(t: Tower) -> void:
 	_new_menu()
 	var info := t.info()
 	var s := t.stats()
-	menu_box.add_child(_label("%s  -  Stufe %d" % [s["title"], t.level + 1], 20, Color(1.0, 0.9, 0.5)))
+	menu_box.add_child(_label(L.t("LEVEL") % [L.t(s["title"]), t.level + 1], 18, Color(1.0, 0.9, 0.5)))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 	menu_box.add_child(row)
+	var current := PanelContainer.new()
+	var cur_pv := TowerPreview.new()
+	cur_pv.type_id = t.type_id
+	cur_pv.level = t.level
+	cur_pv.custom_minimum_size = Vector2(120, 132)
+	current.add_child(cur_pv)
+	row.add_child(current)
 	if t.can_upgrade():
 		var next: Dictionary = info["levels"][t.level + 1]
 		var cost: int = next["cost"]
-		var ub := Button.new()
-		ub.text = "Upgrade: %s\n%d Leckerlis" % [next["title"], cost]
-		ub.custom_minimum_size = Vector2(320, 72)
-		ub.pressed.connect(func(): upgrade_pressed.emit())
-		row.add_child(ub)
-		_menu_refresh = func(): ub.disabled = Game.treats < cost
+		var card := _card(t.type_id, t.level + 1, L.t("UPGRADE_TO") % L.t(next["title"]), L.t("COST") % cost, "", 240)
+		card.pressed.connect(func(): upgrade_pressed.emit())
+		row.add_child(card)
+		_menu_refresh = func(): _set_card_enabled(card, Game.treats >= cost)
 	else:
-		var max_label := _label("Maximale Stufe!", 20, Color(1.0, 0.85, 0.4))
-		max_label.custom_minimum_size = Vector2(320, 72)
+		var max_label := _label(L.t("MAX_LEVEL"), 20, Color(1.0, 0.85, 0.4))
+		max_label.custom_minimum_size = Vector2(240, 150)
 		max_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		max_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(max_label)
 		_menu_refresh = Callable()
-	var sb := Button.new()
-	sb.text = "Verkaufen\n+%d" % t.sell_value()
-	sb.custom_minimum_size = Vector2(150, 72)
-	sb.pressed.connect(func(): sell_pressed.emit())
-	row.add_child(sb)
-	row.add_child(_close_button())
+	row.add_child(_button(L.t("SELL") % t.sell_value(), Vector2(130, 150), 0, func(): sell_pressed.emit()))
+	row.add_child(_close_button(150))
 	if _menu_refresh.is_valid():
 		_menu_refresh.call()
 
@@ -269,9 +366,104 @@ func hide_menu() -> void:
 		menu_panel = null
 
 
-func set_wave_button(enabled: bool, next_wave: int) -> void:
+# ---------------------------------------------------------------- Startmenü
+
+func show_setup(map_name: String, diff_index: int) -> void:
+	hide_setup()
+	setup_overlay = ColorRect.new()
+	(setup_overlay as ColorRect).color = Color(0.03, 0.02, 0.08, 0.45)
+	setup_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	setup_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(setup_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	setup_overlay.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+
+	var title := _label("Speedy Nap", 46, Color(1.0, 0.86, 0.45))
+	title.add_theme_constant_override("outline_size", 10)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	# Karte
+	box.add_child(_section(L.t("MAP")))
+	var map_row := HBoxContainer.new()
+	map_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	map_row.add_theme_constant_override("separation", 10)
+	map_row.add_child(_button("<", Vector2(56, 50), 24, func(): setup_map.emit(-1)))
+	var map_label := _label(map_name, 26, Color(1, 1, 1))
+	map_label.custom_minimum_size = Vector2(240, 0)
+	map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_row.add_child(map_label)
+	map_row.add_child(_button(">", Vector2(56, 50), 24, func(): setup_map.emit(1)))
+	box.add_child(map_row)
+
+	# Schwierigkeit
+	box.add_child(_section(L.t("DIFFICULTY")))
+	var diff_row := HBoxContainer.new()
+	diff_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	diff_row.add_theme_constant_override("separation", 10)
+	for i in Game.DIFFICULTIES.size():
+		var key: String = Game.DIFFICULTIES[i]["key"]
+		var b := _button(L.t(key), Vector2(130, 50), 0, func(): setup_difficulty.emit(i))
+		if i == diff_index:
+			b.theme_type_variation = "SelectedButton"
+		diff_row.add_child(b)
+	box.add_child(diff_row)
+	var desc := _label(L.t(Game.DIFFICULTIES[diff_index]["key"] + "_DESC"), 15, Color(0.8, 0.8, 0.95))
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(440, 0)
+	box.add_child(desc)
+	var best: int = Game.highscores[diff_index]
+	var rec := _label(L.t("RECORD") % best if best > 0 else L.t("NO_RECORD"), 16, Color(1.0, 0.85, 0.4))
+	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(rec)
+
+	# Sprache
+	box.add_child(_section(L.t("LANGUAGE")))
+	var lang_row := HBoxContainer.new()
+	lang_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lang_row.add_theme_constant_override("separation", 10)
+	for entry in [["de", "Deutsch"], ["en", "English"]]:
+		var code: String = entry[0]
+		var b := _button(entry[1], Vector2(130, 46), 0, func(): setup_language.emit(code))
+		if code == L.lang:
+			b.theme_type_variation = "SelectedButton"
+		lang_row.add_child(b)
+	box.add_child(lang_row)
+
+	var play := _button(L.t("PLAY"), Vector2(260, 62), 26, func(): setup_play.emit())
+	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(play)
+
+
+func _section(text: String) -> Label:
+	var l := _label(text, 15, Color(0.7, 0.68, 0.95))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func hide_setup() -> void:
+	if setup_overlay != null:
+		setup_overlay.queue_free()
+		setup_overlay = null
+
+
+# ---------------------------------------------------------------- Knöpfe oben
+
+func set_wave_button(enabled: bool, next_wave: int, countdown: int = -1) -> void:
 	wave_button.disabled = not enabled
-	wave_button.text = "Welle %d starten" % next_wave if enabled else "Welle läuft..."
+	if not enabled:
+		wave_button.text = L.t("WAVE_RUNNING")
+	elif countdown >= 0:
+		wave_button.text = L.t("WAVE_AUTO") % [next_wave, countdown]
+	else:
+		wave_button.text = L.t("WAVE_START") % next_wave
 
 
 func set_speed(factor: float) -> void:
@@ -279,12 +471,18 @@ func set_speed(factor: float) -> void:
 
 
 func set_sound(on: bool) -> void:
-	sound_button.text = "Ton an" if on else "Ton aus"
+	sound_button.text = L.t("SOUND_ON") if on else L.t("SOUND_OFF")
 
 
 func set_food(enabled: bool, cost: int) -> void:
 	food_button.disabled = not enabled
-	food_button.text = "Nassfutter\n%d Leckerlis" % cost
+	food_button.text = L.t("FOOD") % cost
+
+
+func set_upgrades(count: int) -> void:
+	_upgrades_available = count
+	upgrades_button.disabled = count == 0
+	upgrades_button.text = L.t("UPGRADES") % count
 
 
 func banner(text: String, color: Color = Color.WHITE, size: int = 44) -> void:
@@ -307,10 +505,12 @@ func banner(text: String, color: Color = Color.WHITE, size: int = 44) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-func show_end(victory: bool) -> void:
+# ---------------------------------------------------------------- Ende & Punkte
+
+func show_end(victory: bool, score: Dictionary) -> void:
 	hide_menu()
 	var overlay := ColorRect.new()
-	overlay.color = Color(0.03, 0.02, 0.08, 0.0)
+	overlay.color = Color(0.03, 0.02, 0.08, 0.75)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
@@ -319,26 +519,53 @@ func show_end(victory: bool) -> void:
 	overlay.add_child(center)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 18)
+	box.add_theme_constant_override("separation", 10)
 	center.add_child(box)
-	var title_text := "Speedy hat durchgeschlafen!" if victory else "Speedy ist aufgewacht!"
-	var sub_text := "Alle %d Wellen abgewehrt. Schnurr." % Game.TOTAL_WAVES if victory \
-		else "Er hat es bis Welle %d geschafft. Jetzt ist er sauer." % Game.wave
-	var title := _label(title_text, 52, Color(1.0, 0.85, 0.4) if victory else Color(1.0, 0.45, 0.4))
+	var title := _label(L.t("END_WIN") if victory else L.t("END_LOSE"), 48, Color(1.0, 0.85, 0.4) if victory else Color(1.0, 0.45, 0.4))
 	title.add_theme_constant_override("outline_size", 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var sub := _label(sub_text, 24, Color(0.85, 0.85, 1.0))
+	var sub := _label(L.t("END_WIN_SUB") % Game.TOTAL_WAVES if victory else L.t("END_LOSE_SUB") % Game.wave, 22, Color(0.85, 0.85, 1.0))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
-	var again := Button.new()
-	again.text = "Nochmal spielen"
-	again.custom_minimum_size = Vector2(280, 64)
+
+	# Punkte-Abrechnung
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(panel)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 40)
+	grid.add_theme_constant_override("v_separation", 4)
+	panel.add_child(grid)
+	var rows := [
+		[L.t("SCORE_KILLS") % score["kills"], str(score["kill_pts"])],
+		[L.t("SCORE_TREATS") % score["treats"], str(score["treat_pts"])],
+		[L.t("SCORE_SLEEP") % score["sleep"], str(score["sleep_pts"])],
+		[L.t("SCORE_DIFF") % L.t(Game.diff()["key"]), "x%s" % str(score["mult"])],
+	]
+	for r in rows:
+		grid.add_child(_label(r[0], 19, Color(0.85, 0.85, 1.0)))
+		var v := _label(r[1], 19, Color(1, 1, 1))
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grid.add_child(v)
+	grid.add_child(_label(L.t("SCORE_TOTAL"), 26, Color(1.0, 0.85, 0.4)))
+	var total := _label("0", 26, Color(1.0, 0.85, 0.4))
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	grid.add_child(total)
+	var target: int = score["total"]
+	var tw_total := total.create_tween()
+	tw_total.tween_method(func(v: float): total.text = str(int(v)), 0.0, float(target), 1.4).set_delay(0.5)
+
+	var rec_text: String = L.t("NEW_RECORD") if score["record"] else L.t("RECORD") % Game.highscores[Game.difficulty]
+	var rec := _label(rec_text, 22 if score["record"] else 17, Color(2.0, 1.6, 0.5) if score["record"] else Color(0.8, 0.78, 1.0))
+	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(rec)
+
+	var again := _button(L.t("PLAY_AGAIN"), Vector2(280, 60), 0, func(): restart_pressed.emit())
 	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	again.pressed.connect(func(): restart_pressed.emit())
 	box.add_child(again)
 	overlay.modulate.a = 0.0
-	overlay.color.a = 0.7
 	var tw := overlay.create_tween()
 	tw.tween_property(overlay, "modulate:a", 1.0, 0.6)
 
@@ -346,7 +573,7 @@ func show_end(victory: bool) -> void:
 # ---------------------------------------------------------------- Signale
 
 func _on_treats_changed(value: int) -> void:
-	treats_label.text = "Leckerlis: %d" % value
+	treats_label.text = L.t("TREATS") % value
 	if _menu_refresh.is_valid():
 		_menu_refresh.call()
 
@@ -359,4 +586,4 @@ func _on_sleep_changed(value: float) -> void:
 
 
 func _on_wave_changed(wave: int, total: int) -> void:
-	wave_label.text = "Welle %d / %d" % [wave, total]
+	wave_label.text = L.t("WAVE") % [wave, total]

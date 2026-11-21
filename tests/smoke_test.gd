@@ -1,13 +1,20 @@
 extends SceneTree
-## Automatischer Rauchtest: baut alle Türme, spielt alle Wellen im Schnelldurchlauf,
-## kauft zwischendurch Nassfutter.
+## Automatischer Rauchtest: wählt Karte und Schwierigkeit (Umgebungsvariablen SN_MAP, SN_DIFF),
+## baut alle Türme, spielt alle Wellen im Schnelldurchlauf, kauft Nassfutter.
+## Bei Schwierigkeit > 0 werden die Wellen NICHT manuell gestartet (Test des Auto-Starts).
 
 var main
 var Game
 var frames := 0
 var food_checks := 0
+var map_id := OS.get_environment("SN_MAP")
+var diff := int(OS.get_environment("SN_DIFF")) if OS.get_environment("SN_DIFF") != "" else 0
 
 func _initialize() -> void:
+	var g = root.get_node("Game")
+	g.persist = false
+
+	g.pending_map = map_id if map_id != "" else "garden"
 	change_scene_to_file("res://scenes/main.tscn")
 
 func _process(_delta: float) -> bool:
@@ -15,6 +22,9 @@ func _process(_delta: float) -> bool:
 	if frames == 5:
 		main = current_scene
 		Game = root.get_node("Game")
+		Game.persist = false
+		Game.difficulty = diff
+		main._on_setup_play()
 		Game.add_treats(5000)
 		var types := ["yarn", "sprinkler", "cucumber", "laser"]
 		for i in main.spots.size():
@@ -24,27 +34,24 @@ func _process(_delta: float) -> bool:
 			if i % 2 == 0:
 				main._on_upgrade()
 		main._deselect()
+		main._next_upgrade()
+		main._deselect()
 		Engine.time_scale = 4.0
 	if frames > 5 and main != null and not main.wave_active and not Game.over and Game.wave < Game.TOTAL_WAVES:
 		if Game.wave == 4 and food_checks == 0:
 			Game.disturb(40)
-			var before: float = Game.sleep
 			main._buy_food()
 			food_checks = 1
-			print("Nassfutter gekauft, Schlaf vorher ", before)
 			return false
-		if food_checks == 1:
-			if main.speedy.eating:
-				return false
-			print("Schlaf nach Nassfutter ", Game.sleep, " | nächster Preis ", Game.food_cost())
+		if food_checks == 1 and not main.speedy.eating:
+			print("  Schlaf nach Nassfutter ", Game.sleep)
 			food_checks = 2
-		var mines := 0
-		for n in main.world.get_children():
-			if n.has_method("_explode"):
-				mines += 1
-		print("Starte Welle ", Game.wave + 1, " | Schlaf: ", Game.sleep, " | Leckerlis: ", Game.treats, " | Gurken: ", mines)
-		main._start_wave()
-	if Game != null and (Game.over or (Game.wave >= Game.TOTAL_WAVES and not main.wave_active) or frames > 30000):
-		print("ENDE nach ", frames, " Frames | Welle ", Game.wave, " | Schlaf ", Game.sleep, " | over=", Game.over, " | Staubsauger aktiv: ", root.get_node("Sfx")._vacuum_count)
+		if Game.wave == 0 or diff == 0:
+			if not main.speedy.eating:
+				main._start_wave()
+	if Game != null and (Game.over or (Game.wave >= Game.TOTAL_WAVES and not main.wave_active) or frames > 40000):
+		var sc: Dictionary = Game.final_score()
+		print("ENDE ", Game.map_id, " diff=", Game.difficulty, " nach ", frames, " Frames | Welle ", Game.wave,
+			" | Schlaf ", Game.sleep, " | Kills ", sc["kills"], " | Punkte ", sc["total"], " | over=", Game.over)
 		return true
 	return false

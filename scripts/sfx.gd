@@ -102,9 +102,10 @@ func _free_player() -> AudioStreamPlayer:
 func _fade(p: AudioStreamPlayer, target_db: float, duration: float) -> void:
 	if not p.playing and target_db > -60.0:
 		p.play()
-	var old: Tween = p.get_meta("fade_tween", null)
-	if old != null and old.is_valid():
-		old.kill()
+	if p.has_meta("fade_tween"):
+		var old: Tween = p.get_meta("fade_tween")
+		if old != null and old.is_valid():
+			old.kill()
 	var tw := p.create_tween()
 	p.set_meta("fade_tween", tw)
 	tw.tween_property(p, "volume_db", target_db, duration)

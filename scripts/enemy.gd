@@ -4,20 +4,18 @@ extends Node2D
 ## Bodengegner folgen dem Gartenweg, Vögel fliegen in einem Bogen direkt zu Speedy.
 
 const TYPES := {
-	"mouse": {"name": "Maus", "hp": 22.0, "speed": 115.0, "reward": 3, "disturb": 4.0, "flying": false, "radius": 13.0},
-	"crow": {"name": "Krähe", "hp": 30.0, "speed": 88.0, "reward": 5, "disturb": 6.0, "flying": true, "radius": 16.0},
-	"kitten": {"name": "Kätzchen", "hp": 18.0, "speed": 100.0, "reward": 2, "disturb": 3.0, "flying": false, "radius": 11.0, "family": "cat"},
-	"raccoon": {"name": "Waschbär", "hp": 75.0, "speed": 68.0, "reward": 8, "disturb": 8.0, "flying": false, "radius": 18.0},
-	"terrier": {"name": "Terrier", "hp": 170.0, "speed": 52.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
-	"robot": {"name": "Staubsaugerroboter", "hp": 1100.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
-	"doppelganger": {"name": "Speedys Doppelgänger", "hp": 2200.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
+	"mouse": {"name": "E_MOUSE", "hp": 22.0, "speed": 115.0, "reward": 3, "disturb": 4.0, "flying": false, "radius": 13.0},
+	"crow": {"name": "E_CROW", "hp": 30.0, "speed": 88.0, "reward": 5, "disturb": 6.0, "flying": true, "radius": 16.0},
+	"kitten": {"name": "E_KITTEN", "hp": 18.0, "speed": 100.0, "reward": 2, "disturb": 3.0, "flying": false, "radius": 11.0, "family": "cat"},
+	"raccoon": {"name": "E_RACCOON", "hp": 75.0, "speed": 68.0, "reward": 8, "disturb": 8.0, "flying": false, "radius": 18.0},
+	"terrier": {"name": "E_TERRIER", "hp": 170.0, "speed": 52.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
+	"robot": {"name": "E_ROBOT", "hp": 1100.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
+	"doppelganger": {"name": "E_DOPPELGANGER", "hp": 2200.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
 }
 
 const BLACK := Color(0.06, 0.06, 0.08)
 const RIM := Color(0.34, 0.32, 0.46)
-const CAT_LINES := ["Ich bin Speedy!", "Miau? *unschuldig*", "Hier ist nix zu sehen", "Ich wohn hier!"]
 const KITTEN_COATS := [Color(1.0, 0.6, 0.25), Color(0.92, 0.9, 0.88), Color(0.55, 0.55, 0.6), Color(0.45, 0.32, 0.24)]
-const KITTEN_LINES := ["*tapst heim*", "Mamaaa!", "mii!", "*schmoll*"]
 
 var type_id := "mouse"
 var display_name := ""
@@ -48,15 +46,15 @@ var dead := false
 var coat := Color.WHITE
 
 
-func setup(id: String, path_curve: Curve2D, hp_mult: float) -> void:
+func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
 	var d: Dictionary = TYPES[id]
 	type_id = id
-	display_name = d["name"]
+	display_name = L.t(d["name"])
 	family = d.get("family", "")
 	boss = d.get("boss", false)
 	max_hp = float(d["hp"]) * hp_mult
 	hp = max_hp
-	speed = float(d["speed"]) * (1.0 if boss else randf_range(0.92, 1.08))
+	speed = float(d["speed"]) * speed_mult * (1.0 if boss else randf_range(0.92, 1.08))
 	reward = int(d["reward"])
 	disturb_amount = float(d["disturb"])
 	flying = bool(d["flying"])
@@ -144,7 +142,7 @@ func _ability(delta: float) -> void:
 				ability_t = randf_range(2.5, 3.5)
 				bark_t = 0.35
 				Sfx.play("bark", -5.0, 1.0, 0.1, 0.25)
-				Fx.float_text(position + Vector2(0, -44), "WAU!", Color(1.8, 1.3, 0.5), 20, 30, 0.7)
+				Fx.float_text(position + Vector2(0, -44), L.t("WOOF"), Color(1.8, 1.3, 0.5), 20, 30, 0.7)
 				Fx.ring(position, Color(1.6, 1.2, 0.5, 0.8), 110.0, 0.45, 3.0)
 				if _speedy_near(380.0):
 					Game.disturb(1.5)
@@ -164,7 +162,7 @@ func _ability(delta: float) -> void:
 				disguised = true
 				ability_t = 2.2
 				Sfx.play("laugh", -6.0, 1.2, 0.05, 2.0)
-				Fx.float_text(position + Vector2(0, -60), CAT_LINES.pick_random(), Color(1.6, 1.6, 0.6), 18, 30, 1.6)
+				Fx.float_text(position + Vector2(0, -60), L.arr("CAT_LINES").pick_random(), Color(1.6, 1.6, 0.6), 18, 30, 1.6)
 				Fx.burst(position, Color(1.2, 1.2, 1.6), 20, 140.0, 0.5)
 				modulate = Color(1, 1, 1, 0.45)
 			elif disguised and ability_t <= 0.0:
@@ -205,6 +203,7 @@ func _die() -> void:
 	dead = true
 	remove_from_group("enemies")
 	Game.add_treats(reward)
+	Game.register_kill(reward * 10)
 	var big := boss or type_id == "terrier"
 	match type_id:
 		"mouse": Sfx.play("squeak", -12.0, 1.4, 0.15, 0.15)
@@ -216,14 +215,14 @@ func _die() -> void:
 		Sfx.play("explosion", 0.0, 0.7, 0.0, 0.0)
 	if type_id == "kitten":
 		Fx.burst(position, Color(2.0, 0.8, 1.3), 14, 120.0, 0.45)
-		Fx.float_text(position + Vector2(0, -30), KITTEN_LINES.pick_random(), Color(1.8, 1.1, 1.5), 16, 40, 1.2)
+		Fx.float_text(position + Vector2(0, -30), L.arr("KITTEN_LINES").pick_random(), Color(1.8, 1.1, 1.5), 16, 40, 1.2)
 	else:
 		Fx.burst(position, Color(1.8, 1.5, 0.9), 34 if big else 16, 260.0 if big else 180.0, 0.6)
 	Fx.float_text(position + Vector2(0, -12), "+%d" % reward, Color(2.0, 1.6, 0.4), 22 if big else 18, 45, 0.9)
 	if boss:
 		Fx.ring(position, Color(2.0, 1.6, 0.6), 200.0, 0.7, 7.0)
 		Fx.burst(position, Color(2.2, 1.9, 0.8), 60, 380.0, 0.8, 1.0)
-		var line := "Pfff! Ich geh ja schon..." if type_id == "doppelganger" else "*piep* Akku leer... *piiiep*"
+		var line := L.t("BOSS_LEAVES") if type_id == "doppelganger" else L.t("ROBOT_DIES")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	queue_free()
@@ -242,9 +241,9 @@ func _reach_speedy() -> void:
 		var stolen := mini(Game.treats, 15)
 		if stolen > 0:
 			Game.add_treats(-stolen)
-			Fx.float_text(position + Vector2(0, -50), "-%d Leckerlis geklaut!" % stolen, Color(2.0, 0.7, 0.5), 18, 40, 1.4)
+			Fx.float_text(position + Vector2(0, -50), L.t("STOLEN") % stolen, Color(2.0, 0.7, 0.5), 18, 40, 1.4)
 	elif type_id == "kitten":
-		Fx.float_text(position + Vector2(0, -40), "*kuschel*", Color(1.8, 1.1, 1.5), 16, 30, 1.0)
+		Fx.float_text(position + Vector2(0, -40), L.t("SNUGGLE"), Color(1.8, 1.1, 1.5), 16, 30, 1.0)
 	Fx.burst(position, Color(2.4, 0.5, 0.5), 22, 200.0, 0.6)
 	Game.shake(0.35 + disturb_amount * 0.01)
 	queue_free()

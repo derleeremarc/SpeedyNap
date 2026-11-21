@@ -55,11 +55,11 @@ func _trigger(e: Enemy) -> void:
 			if randf() < 0.5:
 				e.heal(0.25)
 				Sfx.play("munch", -2.0, 1.0, 0.08, 0.3)
-				Fx.float_text(position + Vector2(0, -36), "Mjam, Gurke!", Color(0.8, 2.0, 0.6), 18, 35, 1.1)
+				Fx.float_text(position + Vector2(0, -36), L.t("YUM_CUCUMBER"), Color(0.8, 2.0, 0.6), 18, 35, 1.1)
 				queue_free()
 				return
 		"robot":
-			Fx.float_text(position + Vector2(0, -50), "Schlürf... BUMM!", Color(2.2, 1.4, 0.5), 22, 40, 1.3)
+			Fx.float_text(position + Vector2(0, -50), L.t("SLURP_BOOM"), Color(2.2, 1.4, 0.5), 22, 40, 1.3)
 			_explode(2.0)
 			return
 	_explode(1.0)
@@ -80,7 +80,7 @@ func _explode(mult: float) -> void:
 	Sfx.play("explosion", -9.0 + (mult - 1.0) * 5.0, 1.45 / mult, 0.15, 0.08)
 	if scared:
 		Sfx.play("meow", -6.0, 1.6, 0.1, 0.4)
-		Fx.float_text(position + Vector2(0, -44), "IIIH, GURKE!!", Color(2.2, 2.2, 0.8), 22, 45, 1.2)
+		Fx.float_text(position + Vector2(0, -44), L.t("EEK_CUCUMBER"), Color(2.2, 2.2, 0.8), 22, 45, 1.2)
 	Fx.burst(position, Color(0.7, 2.4, 0.5), 30, blast * 4.0, 0.6, 0.55)
 	Fx.burst(position, Color(2.4, 1.6, 0.5), 14, blast * 2.5, 0.5, 0.4)
 	Fx.ring(position, Color(0.8, 2.2, 0.6), blast, 0.4, 5.0)

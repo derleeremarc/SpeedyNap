@@ -6,7 +6,6 @@ extends Node2D
 const BLACK := Color(0.06, 0.06, 0.08)
 const RIM := Color(0.34, 0.32, 0.46)
 const PINK := Color(0.95, 0.55, 0.65)
-const DREAM_LINES := ["miau...", "*schmatz*", "mrrr...", "...Thunfisch...", "*schnurr*"]
 
 var t := 0.0
 var on_back := false
@@ -20,6 +19,8 @@ var flinch_t := 0.0
 var awake := false
 var eating := false
 var food_left := 0.0
+## Schlafplatz je nach Karte: cushion, basket, box, pillow
+var bed := "cushion"
 
 
 func _process(delta: float) -> void:
@@ -47,8 +48,10 @@ func _process(delta: float) -> void:
 	meow_t -= delta
 	if meow_t <= 0.0:
 		meow_t = randf_range(13.0, 24.0)
-		var line: String = DREAM_LINES.pick_random()
-		if line == "miau..." or line == "mrrr...":
+		var lines := L.arr("DREAM_LINES")
+		var idx := randi() % lines.size()
+		var line: String = lines[idx]
+		if idx == 0 or idx == 2:
 			Sfx.play("speedy_meow", -6.0, 1.0, 0.06, 1.0)  # leise im Traum
 		Fx.float_text(global_position + Vector2(-30, -80), line, Color(1.5, 1.1, 1.7), 18, 40, 2.5)
 
@@ -57,7 +60,7 @@ func snore() -> void:
 	snore_puff = 1.0
 	var restless := 1.0 - Game.sleep / Game.MAX_SLEEP
 	Sfx.play("snore", -7.0, 1.0 + restless * 0.15, 0.05, 1.0)
-	Fx.float_text(global_position + Vector2(-10, -70), "Rrrrchh... pfff", Color(1.1, 1.1, 1.3), 20, 50, 1.8)
+	Fx.float_text(global_position + Vector2(-10, -70), L.t("SNORE"), Color(1.1, 1.1, 1.3), 20, 50, 1.8)
 
 
 func roll_over() -> void:
@@ -78,21 +81,21 @@ func eat(amount: float) -> void:
 	if on_back:
 		roll_over()
 	Fx.burst(global_position + Vector2(-95, 20), Color(1.6, 1.3, 0.9), 14, 120.0, 0.4)
-	Fx.float_text(global_position + Vector2(-95, -10), "*riech riech*", Color(1.5, 1.3, 1.0), 16, 30, 1.0)
+	Fx.float_text(global_position + Vector2(-95, -10), L.t("SNIFF"), Color(1.5, 1.3, 1.0), 16, 30, 1.0)
 	var tw := create_tween()
 	for k in 3:
 		tw.tween_interval(0.7)
 		tw.tween_callback(func():
 			snore_puff = 0.6
 			food_left = 1.0 - (k + 1) / 3.0
-			Fx.float_text(global_position + Vector2(-70 + k * 15, -40), "*schmatz*", Color(1.8, 1.4, 1.0), 18, 35, 1.0)
+			Fx.float_text(global_position + Vector2(-70 + k * 15, -40), L.t("SMACK"), Color(1.8, 1.4, 1.0), 18, 35, 1.0)
 			Fx.burst(global_position + Vector2(-95, 18), Color(0.9, 0.6, 0.4), 6, 70.0, 0.3, 0.4, 120.0))
 	tw.tween_interval(0.5)
 	tw.tween_callback(func():
 		Game.restore(amount)
 		Fx.burst(global_position + Vector2(0, -20), Color(2.2, 0.8, 1.4), 30, 200.0, 0.55, 0.9)
 		Fx.ring(global_position, Color(1.4, 1.0, 2.2), 140.0, 0.7, 5.0)
-		Fx.float_text(global_position + Vector2(0, -80), "Mmmh... *schnurr*", Color(1.8, 1.3, 2.0), 22, 50, 2.0))
+		Fx.float_text(global_position + Vector2(0, -80), L.t("PURR_AFTER_FOOD"), Color(1.8, 1.3, 2.0), 22, 50, 2.0))
 	tw.tween_interval(1.5)
 	tw.tween_callback(func():
 		eating = false
@@ -109,8 +112,7 @@ func hit() -> void:
 		return
 	flinch_t = 0.5
 	Sfx.play("slap", -3.0, 1.0, 0.1, 0.15)
-	var lines := ["?!", "Hmpf!", "*grummel*", "Mrrr?!"]
-	Fx.float_text(global_position + Vector2(0, -70), lines.pick_random(), Color(2.2, 0.8, 0.6), 24, 40, 1.2)
+	Fx.float_text(global_position + Vector2(0, -70), L.arr("HIT_LINES").pick_random(), Color(2.2, 0.8, 0.6), 24, 40, 1.2)
 
 
 func wake_up() -> void:
@@ -119,7 +121,7 @@ func wake_up() -> void:
 	squash = 1.0
 	Sfx.purr_stop()
 	Sfx.play("speedy_meow", 6.0, 0.8, 0.0, 0.0)  # MRRRAU!
-	Fx.float_text(global_position + Vector2(0, -90), "MRRRAU!!", Color(2.4, 0.7, 0.4), 40, 70, 2.5)
+	Fx.float_text(global_position + Vector2(0, -90), L.t("WAKE"), Color(2.4, 0.7, 0.4), 40, 70, 2.5)
 	Fx.burst(global_position, Color(2.2, 1.5, 0.5), 50, 320.0, 0.8, 0.9)
 	Fx.ring(global_position, Color(2.4, 0.8, 0.4), 220.0, 0.8, 8.0)
 
@@ -139,13 +141,7 @@ func _draw() -> void:
 	var aura := Color(0.45, 0.35, 1.0, 0.4).lerp(Color(1.0, 0.25, 0.2, 0.45), restless)
 	var glow := 1.0 + sin(t * 1.7) * 0.08
 	draw_texture_rect(Fx.dot_texture(), Rect2(Vector2(-140, -120) * glow, Vector2(280, 200) * glow), false, aura)
-	# Kissen
-	_e(Vector2(0, 34), Vector2(86, 18), Color(0, 0, 0, 0.35))
-	_e(Vector2(0, 20), Vector2(78, 27), Color(0.4, 0.08, 0.16))
-	_e(Vector2(0, 13), Vector2(72, 22), Color(0.6, 0.15, 0.26))
-	_e(Vector2(-12, 8), Vector2(40, 9), Color(0.7, 0.22, 0.33))
-	for c in [Vector2(-74, 14), Vector2(74, 14), Vector2(-46, 34), Vector2(46, 34)]:
-		draw_circle(c, 4.0, Color(1.4, 1.05, 0.4), true, -1.0, true)
+	_draw_bed_back()
 	if eating:
 		_draw_bowl(Vector2(-95, 24))
 	# Kater mit Atmung
@@ -157,6 +153,52 @@ func _draw() -> void:
 	else:
 		_draw_side()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_bed_front()
+
+
+## Schlafplatz hinter/unter dem Kater.
+func _draw_bed_back() -> void:
+	_e(Vector2(0, 34), Vector2(86, 18), Color(0, 0, 0, 0.35))
+	match bed:
+		"basket":
+			_e(Vector2(0, 16), Vector2(86, 34), Color(0.42, 0.27, 0.13))
+			_e(Vector2(0, 12), Vector2(80, 29), Color(0.55, 0.37, 0.18))
+			for k in 9:
+				var x := -64.0 + k * 16.0
+				draw_line(Vector2(x, -6), Vector2(x + 4, 34), Color(0.45, 0.3, 0.14), 2.0, true)
+			_e(Vector2(0, 10), Vector2(68, 22), Color(0.62, 0.18, 0.2))
+			for k in 6:
+				draw_line(Vector2(-60 + k * 24, -8), Vector2(-60 + k * 24, 28), Color(0.75, 0.62, 0.3, 0.6), 2.0, true)
+		"box":
+			draw_colored_polygon(PackedVector2Array([Vector2(-88, -30), Vector2(-60, -54), Vector2(60, -54), Vector2(88, -30)]), Color(0.62, 0.46, 0.28))
+			draw_rect(Rect2(-84, -32, 168, 72), Color(0.48, 0.34, 0.2))
+			draw_rect(Rect2(-78, -28, 156, 62), Color(0.36, 0.25, 0.15))
+		"pillow":
+			_e(Vector2(0, 14), Vector2(84, 30), Color(0.78, 0.78, 0.86))
+			_e(Vector2(0, 10), Vector2(80, 26), Color(0.95, 0.95, 0.99))
+			_e(Vector2(-20, 4), Vector2(44, 10), Color(1.0, 1.0, 1.0))
+		_:
+			_e(Vector2(0, 20), Vector2(78, 27), Color(0.4, 0.08, 0.16))
+			_e(Vector2(0, 13), Vector2(72, 22), Color(0.6, 0.15, 0.26))
+			_e(Vector2(-12, 8), Vector2(40, 9), Color(0.7, 0.22, 0.33))
+			for c in [Vector2(-74, 14), Vector2(74, 14), Vector2(-46, 34), Vector2(46, 34)]:
+				draw_circle(c, 4.0, Color(1.4, 1.05, 0.4), true, -1.0, true)
+
+
+## Teile des Schlafplatzes, die vor dem Kater liegen (Kartonwand, Korbrand).
+func _draw_bed_front() -> void:
+	match bed:
+		"box":
+			draw_rect(Rect2(-84, 18, 168, 26), Color(0.55, 0.39, 0.23))
+			draw_line(Vector2(-84, 18), Vector2(84, 18), Color(0.66, 0.5, 0.3), 3.0)
+			draw_rect(Rect2(-24, 24, 48, 12), Color(0.85, 0.8, 0.7))
+			draw_string(ThemeDB.fallback_font, Vector2(-22, 34), "SPEEDY", HORIZONTAL_ALIGNMENT_CENTER, 44, 10, Color(0.3, 0.2, 0.1))
+		"basket":
+			var rim := PackedVector2Array()
+			for i in 17:
+				var a := lerpf(0.15, PI - 0.15, i / 16.0)
+				rim.append(Vector2(cos(a) * 84.0, 12.0 + sin(a) * 31.0))
+			draw_polyline(rim, Color(0.5, 0.33, 0.16), 7.0, true)
 
 
 func _draw_bowl(p: Vector2) -> void:

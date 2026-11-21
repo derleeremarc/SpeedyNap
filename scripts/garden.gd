@@ -1,5 +1,5 @@
 class_name Garden
-extends Node2D
+extends MapBackground
 ## Der nächtliche Garten als Hintergrund: Rasen, Weg, Terrasse, Haus, Büsche.
 
 const HOUSE := Rect2(1240, -500, 800, 860)
@@ -11,8 +11,6 @@ const BUSHES := [
 ]
 const FLOWER_COLORS := [Color(0.95, 0.5, 0.7), Color(0.6, 0.6, 1.0), Color(1.0, 0.9, 0.5), Color(0.9, 0.9, 1.0)]
 
-var curve: Curve2D
-var spot_positions: Array = []
 
 
 func _blocked(p: Vector2, margin: float) -> bool:

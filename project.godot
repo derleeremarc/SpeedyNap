@@ -19,8 +19,9 @@ config/features=PackedStringArray("4.7", "Mobile")
 
 [autoload]
 
-Game="*res://scripts/game.gd"
+L="*res://scripts/loc.gd"
 Sfx="*res://scripts/sfx.gd"
+Game="*res://scripts/game.gd"
 
 [display]
 

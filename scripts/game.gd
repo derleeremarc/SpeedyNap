@@ -1,5 +1,6 @@
 extends Node
-## Globaler Spielzustand (Autoload "Game").
+## Globaler Spielzustand (Autoload "Game"): Leckerlis, Schlaf, Wellen, Schwierigkeit,
+## Karte, Punkte und gespeicherte Einstellungen.
 
 signal treats_changed(value: int)
 signal sleep_changed(value: float)
@@ -8,33 +9,64 @@ signal game_over
 signal shake_requested(amount: float)
 
 const MAX_SLEEP := 100.0
-const START_TREATS := 150
 const TOTAL_WAVES := 10
+const FOOD_SLEEP := 30.0
+const SETTINGS_PATH := "user://settings.cfg"
+
+## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
+const DIFFICULTIES := [
+	{"key": "EASY", "hp": 1.0, "speed": 1.0, "treats": 150, "auto": 0.0, "mult": 1.0},
+	{"key": "MEDIUM", "hp": 1.4, "speed": 1.08, "treats": 140, "auto": 10.0, "mult": 1.5},
+	{"key": "HARD", "hp": 1.85, "speed": 1.16, "treats": 130, "auto": 5.0, "mult": 2.0},
+]
 
 var treats := 0
 var sleep := MAX_SLEEP
 var wave := 0
 var over := false
-
-const FOOD_SLEEP := 30.0
-
 var food_bought := 0
+var kills := 0
+var kill_points := 0
+
+var difficulty := 0
+var map_id := ""
+var pending_map := ""      ## beim nächsten Laden diese Karte statt einer zufälligen
+var show_setup := true     ## Startmenü anzeigen (neues Spiel)
+var highscores := [0, 0, 0]
+var persist := true        ## false in automatischen Tests: nichts speichern
 
 var fx_layer: Node2D
 var speedy = null
 var path_curve: Curve2D
 
 
+func _ready() -> void:
+	load_settings()
+
+
+func diff() -> Dictionary:
+	return DIFFICULTIES[difficulty]
+
+
 func reset() -> void:
-	treats = START_TREATS
+	treats = int(diff()["treats"])
 	sleep = MAX_SLEEP
 	wave = 0
 	over = false
 	food_bought = 0
+	kills = 0
+	kill_points = 0
 	Engine.time_scale = 1.0
 	treats_changed.emit(treats)
 	sleep_changed.emit(sleep)
 	wave_changed.emit(wave, TOTAL_WAVES)
+
+
+func set_difficulty(index: int) -> void:
+	difficulty = clampi(index, 0, DIFFICULTIES.size() - 1)
+	treats = int(diff()["treats"])
+	treats_changed.emit(treats)
+	save_settings()
 
 
 func add_treats(amount: int) -> void:
@@ -48,6 +80,11 @@ func spend(amount: int) -> bool:
 	treats -= amount
 	treats_changed.emit(treats)
 	return true
+
+
+func register_kill(points: int) -> void:
+	kills += 1
+	kill_points += points
 
 
 ## Stört Speedys Schlaf. Bei 0 wacht er auf -> Game Over.
@@ -76,3 +113,46 @@ func restore(amount: float) -> void:
 
 func shake(amount: float) -> void:
 	shake_requested.emit(amount)
+
+
+# ---------------------------------------------------------------- Punkte
+
+## Punkteabrechnung am Spielende. Gibt die Einzelposten und das Total zurück
+## und speichert einen neuen Rekord.
+func final_score() -> Dictionary:
+	var treat_pts := treats * 2
+	var sleep_pts := int(round(sleep)) * 20
+	var base := kill_points + treat_pts + sleep_pts
+	var total := int(round(base * float(diff()["mult"])))
+	var record := total > int(highscores[difficulty])
+	if record:
+		highscores[difficulty] = total
+		save_settings()
+	return {
+		"kills": kills, "kill_pts": kill_points,
+		"treats": treats, "treat_pts": treat_pts,
+		"sleep": int(round(sleep)), "sleep_pts": sleep_pts,
+		"mult": float(diff()["mult"]), "total": total, "record": record,
+	}
+
+
+# ---------------------------------------------------------------- Einstellungen
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	var ok := cfg.load(SETTINGS_PATH) == OK
+	L.lang = cfg.get_value("game", "lang", L.system_lang()) if ok else L.system_lang()
+	difficulty = int(cfg.get_value("game", "difficulty", 0)) if ok else 0
+	highscores = cfg.get_value("game", "highscores", [0, 0, 0]) if ok else [0, 0, 0]
+	Sfx.set_muted(bool(cfg.get_value("game", "muted", false)) if ok else false)
+
+
+func save_settings() -> void:
+	if not persist:
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("game", "lang", L.lang)
+	cfg.set_value("game", "difficulty", difficulty)
+	cfg.set_value("game", "highscores", highscores)
+	cfg.set_value("game", "muted", Sfx.muted)
+	cfg.save(SETTINGS_PATH)

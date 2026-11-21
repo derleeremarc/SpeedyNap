@@ -7,6 +7,7 @@ var frames := 0
 var over_frame := -1
 
 func _initialize() -> void:
+	root.get_node("Game").persist = false
 	change_scene_to_file("res://scenes/main.tscn")
 
 func _process(_delta: float) -> bool:
@@ -14,6 +15,7 @@ func _process(_delta: float) -> bool:
 	if frames == 5:
 		main = current_scene
 		Game = root.get_node("Game")
+		main._on_setup_play()
 		Engine.time_scale = 4.0
 	if main != null and not main.wave_active and not Game.over and Game.wave < Game.TOTAL_WAVES:
 		main._start_wave()
