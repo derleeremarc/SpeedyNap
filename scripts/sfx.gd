@@ -31,7 +31,6 @@ const SOUNDS := {
 }
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
-const PURR_EAT_DB := -4.0
 const MUSIC_DB := -17.0
 
 var _streams := {}
@@ -146,10 +145,6 @@ func _fade(p: AudioStreamPlayer, target_db: float, duration: float) -> void:
 
 func purr_sleep() -> void:
 	_fade(_purr, PURR_SLEEP_DB, 1.5)
-
-
-func purr_eat() -> void:
-	_fade(_purr, PURR_EAT_DB, 0.6)
 
 
 func purr_stop() -> void:

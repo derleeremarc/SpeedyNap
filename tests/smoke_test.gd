@@ -1,6 +1,6 @@
 extends SceneTree
 ## Automatischer Rauchtest: wählt Karte und Schwierigkeit (Umgebungsvariablen SN_MAP, SN_DIFF),
-## baut alle Türme, spielt alle Wellen im Schnelldurchlauf, kauft Nassfutter.
+## baut alle Türme, spielt alle Wellen im Schnelldurchlauf, kauft ein Schaf.
 ## Bei Schwierigkeit > 0 werden die Wellen NICHT manuell gestartet (Test des Auto-Starts).
 
 var main
@@ -38,17 +38,8 @@ func _process(_delta: float) -> bool:
 		main._deselect()
 		Engine.time_scale = 4.0
 	if frames > 5 and main != null and not main.wave_active and not Game.over and Game.wave < Game.TOTAL_WAVES:
-		if Game.wave == 4 and food_checks == 0:
-			Game.disturb(40)
-			main._buy_food()
-			food_checks = 1
-			return false
-		if food_checks == 1 and not main.speedy.eating:
-			print("  Schlaf nach Nassfutter ", Game.sleep)
-			food_checks = 2
 		if Game.wave == 0 or diff == 0:
-			if not main.speedy.eating:
-				main._start_wave()
+			main._start_wave()
 	if main != null and main.wave_active and Game.wave == 6 and Game.sheep_bought == 0:
 		Game.disturb(30)
 		var before: float = Game.sleep

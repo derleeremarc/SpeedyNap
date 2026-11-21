@@ -11,9 +11,6 @@ const S := {
 	"SLEEP": ["Schlaftiefe", "Sleep depth"],
 	"SOUND_ON": ["Ton an", "Sound on"],
 	"SOUND_OFF": ["Ton aus", "Sound off"],
-	"FOOD": ["Nassfutter\n%d Leckerlis", "Wet food\n%d treats"],
-	"FOOD_TIP": ["Speedy frisst im Schlaf und schläft danach tiefer. Nur zwischen den Wellen.",
-		"Speedy eats in his sleep and then sleeps deeper. Only between waves."],
 	"WAVE_START": ["Welle %d starten", "Start wave %d"],
 	"WAVE_AUTO": ["Welle %d (%d s)", "Wave %d (%d s)"],
 	"WAVE_RUNNING": ["Welle läuft...", "Wave running..."],
@@ -118,9 +115,6 @@ const S := {
 	"EEK_CUCUMBER": ["IIIH, GURKE!!", "EEEK, CUCUMBER!!"],
 	"SNORE": ["Rrrrchh... pfff", "Zzzrrrk... pfff"],
 	"WAKE": ["MRRRAU!!", "MRRROW!!"],
-	"SNIFF": ["*riech riech*", "*sniff sniff*"],
-	"SMACK": ["*schmatz*", "*smack*"],
-	"PURR_AFTER_FOOD": ["Mmmh... *schnurr*", "Mmmh... *purr*"],
 }
 
 const A := {

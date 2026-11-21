@@ -162,7 +162,6 @@ func _ready() -> void:
 	hud.start_wave_pressed.connect(_start_wave)
 	hud.speed_pressed.connect(_toggle_speed)
 	hud.sound_pressed.connect(_toggle_sound)
-	hud.food_pressed.connect(_buy_food)
 	hud.sheep_pressed.connect(_buy_sheep)
 	hud.upgrades_pressed.connect(_next_upgrade)
 	hud.build_pressed.connect(_on_build)
@@ -181,7 +180,7 @@ func _ready() -> void:
 	Game.shake_requested.connect(func(a: float): shake = maxf(shake, a))
 	Game.sleep_changed.connect(_on_sleep_changed)
 	Game.treats_changed.connect(func(_v: int):
-		_refresh_food()
+		_refresh_sheep()
 		_refresh_upgrades())
 	Game.reset()
 	Sfx.reset_loops()
@@ -189,7 +188,7 @@ func _ready() -> void:
 	Sfx.music_start()
 	hud.set_sound(not Sfx.muted)
 	hud.set_wave_button(true, 1)
-	_refresh_food()
+	_refresh_sheep()
 	_refresh_upgrades()
 	if Game.show_setup:
 		_show_setup()
@@ -303,7 +302,7 @@ func _on_setup_language(code: String) -> void:
 func _on_setup_play() -> void:
 	Game.show_setup = false
 	Game.reset()
-	_refresh_food()
+	_refresh_sheep()
 	hud.hide_setup()
 	hud.banner(L.t("BANNER_START"), Color(0.85, 0.8, 1.0), 40)
 
@@ -362,7 +361,7 @@ func _start_wave() -> void:
 	spawn_t = spawn_queue[0][1]
 	wave_active = true
 	hud.set_wave_button(false, Game.wave)
-	_refresh_food()
+	_refresh_sheep()
 	var boss_name := ""
 	for group in WAVES[Game.wave - 1]:
 		if Enemy.TYPES[group[0]].get("boss", false):
@@ -425,23 +424,18 @@ func _wave_done() -> void:
 	else:
 		hud.set_wave_button(true, Game.wave + 1)
 	hud.banner(L.t("BANNER_CLEARED") % bonus, Color(1.0, 0.85, 0.4), 36)
-	_refresh_food()
+	_refresh_sheep()
 
 
-func _food_available() -> bool:
-	return not wave_active and not Game.over and not speedy.eating \
-		and Game.sleep < Game.MAX_SLEEP and Game.treats >= Game.food_cost()
-
-
-func _refresh_food() -> void:
+func _refresh_sheep() -> void:
 	if hud != null:
-		hud.set_food(_food_available(), Game.food_cost())
 		hud.set_sheep(_sheep_available(), Game.sheep_cost())
 
 
 ## Schafe gibt es jederzeit (auch während einer Welle), aber immer nur eines aufs Mal.
 func _sheep_available() -> bool:
-	return not Game.over and not Game.show_setup and not sheep_active 		and Game.sleep < Game.MAX_SLEEP and Game.treats >= Game.sheep_cost()
+	return not Game.over and not Game.show_setup and not sheep_active \
+		and Game.sleep < Game.MAX_SLEEP and Game.treats >= Game.sheep_cost()
 
 
 func _buy_sheep() -> void:
@@ -457,26 +451,15 @@ func _buy_sheep() -> void:
 	sh.tree_exited.connect(func():
 		sheep_active = false
 		if is_inside_tree():
-			_refresh_food())
-	_refresh_food()
-
-
-func _buy_food() -> void:
-	if not _food_available():
-		return
-	Game.spend(Game.food_cost())
-	Game.food_bought += 1
-	speedy.eat(Game.FOOD_SLEEP)
-	_refresh_food()
-	await get_tree().create_timer(3.6).timeout
-	_refresh_food()
+			_refresh_sheep())
+	_refresh_sheep()
 
 
 func _on_sleep_changed(value: float) -> void:
 	if value < last_sleep:
 		hit_pulse = 0.35
 	last_sleep = value
-	_refresh_food()
+	_refresh_sheep()
 
 
 func _on_game_over() -> void:

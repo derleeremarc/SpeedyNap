@@ -6,7 +6,6 @@ extends CanvasLayer
 signal start_wave_pressed
 signal speed_pressed
 signal sound_pressed
-signal food_pressed
 signal sheep_pressed
 signal upgrades_pressed
 signal build_pressed(type_id: String)
@@ -63,7 +62,6 @@ var sleep_fill: StyleBoxFlat
 var wave_button: Button
 var speed_button: Button
 var sound_button: Button
-var food_button: Button
 var sheep_button: Button
 var sheep_price: Label
 var upgrades_button: Button
@@ -230,9 +228,6 @@ func _build_top_bar() -> void:
 	row.add_child(speed_button)
 	sound_button = _button(L.t("SOUND_ON"), Vector2(84, 52), 15, func(): sound_pressed.emit())
 	row.add_child(sound_button)
-	food_button = _button(L.t("FOOD") % 40, Vector2(120, 52), 15, func(): food_pressed.emit())
-	food_button.tooltip_text = L.t("FOOD_TIP")
-	row.add_child(food_button)
 	sheep_button = _button("", Vector2(66, 52), 0, func(): sheep_pressed.emit())
 	var icon := SheepIcon.new()
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -499,11 +494,6 @@ func set_speed(factor: float) -> void:
 
 func set_sound(on: bool) -> void:
 	sound_button.text = L.t("SOUND_ON") if on else L.t("SOUND_OFF")
-
-
-func set_food(enabled: bool, cost: int) -> void:
-	food_button.disabled = not enabled
-	food_button.text = L.t("FOOD") % cost
 
 
 func set_sheep(enabled: bool, cost: int) -> void:

@@ -17,8 +17,6 @@ var zzz_t := 1.0
 var snore_puff := 0.0
 var flinch_t := 0.0
 var awake := false
-var eating := false
-var food_left := 0.0
 ## Schlafplatz je nach Karte: cushion, basket, box, pillow
 var bed := "cushion"
 
@@ -71,38 +69,6 @@ func roll_over() -> void:
 	Fx.burst(global_position + Vector2(0, -10), Color(1.2, 1.2, 1.6, 0.7), 10, 80.0, 0.4)
 
 
-## Speedy frisst im Schlaf eine Portion Nassfutter und schläft danach tiefer.
-func eat(amount: float) -> void:
-	if eating or awake:
-		return
-	eating = true
-	food_left = 1.0
-	Sfx.purr_eat()
-	if on_back:
-		roll_over()
-	Fx.burst(global_position + Vector2(-95, 20), Color(1.6, 1.3, 0.9), 14, 120.0, 0.4)
-	Fx.float_text(global_position + Vector2(-95, -10), L.t("SNIFF"), Color(1.5, 1.3, 1.0), 16, 30, 1.0)
-	var tw := create_tween()
-	for k in 3:
-		tw.tween_interval(0.7)
-		tw.tween_callback(func():
-			snore_puff = 0.6
-			food_left = 1.0 - (k + 1) / 3.0
-			Fx.float_text(global_position + Vector2(-70 + k * 15, -40), L.t("SMACK"), Color(1.8, 1.4, 1.0), 18, 35, 1.0)
-			Fx.burst(global_position + Vector2(-95, 18), Color(0.9, 0.6, 0.4), 6, 70.0, 0.3, 0.4, 120.0))
-	tw.tween_interval(0.5)
-	tw.tween_callback(func():
-		Game.restore(amount)
-		Fx.burst(global_position + Vector2(0, -20), Color(2.2, 0.8, 1.4), 30, 200.0, 0.55, 0.9)
-		Fx.ring(global_position, Color(1.4, 1.0, 2.2), 140.0, 0.7, 5.0)
-		Fx.float_text(global_position + Vector2(0, -80), L.t("PURR_AFTER_FOOD"), Color(1.8, 1.3, 2.0), 22, 50, 2.0))
-	tw.tween_interval(1.5)
-	tw.tween_callback(func():
-		eating = false
-		if not awake:
-			Sfx.purr_sleep())
-
-
 func flinch() -> void:
 	flinch_t = maxf(flinch_t, 0.3)
 
@@ -142,8 +108,6 @@ func _draw() -> void:
 	var glow := 1.0 + sin(t * 1.7) * 0.08
 	draw_texture_rect(Fx.dot_texture(), Rect2(Vector2(-140, -120) * glow, Vector2(280, 200) * glow), false, aura)
 	_draw_bed_back()
-	if eating:
-		_draw_bowl(Vector2(-95, 24))
 	# Kater mit Atmung
 	var b := sin(t * 1.7) * 0.035 + snore_puff * 0.07
 	var sx := sin(t * 70.0) * 8.0 * flinch_t
@@ -199,18 +163,6 @@ func _draw_bed_front() -> void:
 				var a := lerpf(0.15, PI - 0.15, i / 16.0)
 				rim.append(Vector2(cos(a) * 84.0, 12.0 + sin(a) * 31.0))
 			draw_polyline(rim, Color(0.5, 0.33, 0.16), 7.0, true)
-
-
-func _draw_bowl(p: Vector2) -> void:
-	_e(p + Vector2(0, 8), Vector2(26, 7), Color(0, 0, 0, 0.35))
-	_e(p, Vector2(24, 8), Color(0.25, 0.5, 0.85))
-	if food_left > 0.0:
-		_e(p + Vector2(0, -2), Vector2(19 * food_left + 2, 4.5 * food_left + 1), Color(0.55, 0.32, 0.2))
-		_e(p + Vector2(-4, -4), Vector2(6 * food_left + 1, 2 * food_left + 0.5), Color(0.7, 0.45, 0.3))
-	draw_polyline(DrawUtil.closed(DrawUtil.ellipse(p, Vector2(24, 8))), Color(0.6, 0.8, 1.2), 2.0, true)
-	draw_rect(Rect2(p.x - 22, p.y, 44, 10), Color(0.2, 0.42, 0.75))
-	_e(p + Vector2(0, 10), Vector2(22, 4), Color(0.2, 0.42, 0.75))
-	draw_string(ThemeDB.fallback_font, p + Vector2(-20, 13), "SPEEDY", HORIZONTAL_ALIGNMENT_CENTER, 40, 9, Color(1.4, 1.4, 1.6))
 
 
 func _draw_side() -> void:
