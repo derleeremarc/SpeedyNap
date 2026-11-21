@@ -26,10 +26,10 @@ func _process(_delta: float) -> bool:
 		Game.difficulty = diff
 		main._on_setup_play()
 		Game.add_treats(5000)
-		var types := ["yarn", "sprinkler", "cucumber", "laser"]
+		var types := ["yarn", "sprinkler", "cucumber", "chili", "laser"]
 		for i in main.spots.size():
 			main.selected_spot = i
-			main._on_build(types[i % 4])
+			main._on_build(types[i % 5])
 			main._on_upgrade()
 			if i % 2 == 0:
 				main._on_upgrade()
@@ -49,6 +49,14 @@ func _process(_delta: float) -> bool:
 		if Game.wave == 0 or diff == 0:
 			if not main.speedy.eating:
 				main._start_wave()
+	if main != null and main.wave_active and Game.wave == 6 and Game.sheep_bought == 0:
+		Game.disturb(30)
+		var before: float = Game.sleep
+		main._buy_sheep()
+		print("  Schaf gekauft (Schlaf ", before, ")")
+	if main != null and Game.sheep_bought == 1 and not main.sheep_active and food_checks < 3:
+		food_checks = 3
+		print("  Schaf fertig, Schlaf ", Game.sleep, ", nächstes Schaf kostet ", Game.sheep_cost())
 	if Game != null and (Game.over or (Game.wave >= Game.TOTAL_WAVES and not main.wave_active) or frames > 40000):
 		var sc: Dictionary = Game.final_score()
 		print("ENDE ", Game.map_id, " diff=", Game.difficulty, " nach ", frames, " Frames | Welle ", Game.wave,

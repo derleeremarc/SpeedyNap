@@ -8,6 +8,7 @@ const TYPES := {
 	"crow": {"name": "E_CROW", "hp": 30.0, "speed": 88.0, "reward": 5, "disturb": 6.0, "flying": true, "radius": 16.0},
 	"kitten": {"name": "E_KITTEN", "hp": 18.0, "speed": 100.0, "reward": 2, "disturb": 3.0, "flying": false, "radius": 11.0, "family": "cat"},
 	"raccoon": {"name": "E_RACCOON", "hp": 75.0, "speed": 68.0, "reward": 8, "disturb": 8.0, "flying": false, "radius": 18.0},
+	"marmot": {"name": "E_MARMOT", "hp": 55.0, "speed": 62.0, "reward": 6, "disturb": 6.0, "flying": false, "radius": 15.0},
 	"terrier": {"name": "E_TERRIER", "hp": 170.0, "speed": 52.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
 	"robot": {"name": "E_ROBOT", "hp": 1100.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
 	"doppelganger": {"name": "E_DOPPELGANGER", "hp": 2200.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
@@ -44,6 +45,9 @@ var bark_t := 0.0
 var disguised := false
 var dead := false
 var coat := Color.WHITE
+var burrowed := false   ## Murmeltier unter der Erde: unangreifbar, schneller
+var burn_t := 0.0
+var burn_dps := 0.0
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -83,7 +87,7 @@ func remaining() -> float:
 
 
 func is_targetable(air: bool, ground: bool) -> bool:
-	if dead or disguised:
+	if dead or disguised or burrowed:
 		return false
 	return air if flying else ground
 
@@ -115,7 +119,12 @@ func _process(delta: float) -> void:
 		knock_t -= delta
 		progress = maxf(0.0, progress - knock_v * delta)
 	else:
-		progress += speed * slow_factor * delta
+		progress += speed * slow_factor * (2.4 if burrowed else 1.0) * delta
+	if burn_t > 0.0:
+		burn_t -= delta
+		take_damage(burn_dps * delta, false)
+		if dead:
+			return
 	var old := position
 	position = _sample(progress)
 	var dx := position.x - old.x
@@ -147,6 +156,16 @@ func _ability(delta: float) -> void:
 				if _speedy_near(380.0):
 					Game.disturb(1.5)
 					Game.speedy.flinch()
+		"marmot":
+			ability_t -= delta
+			if ability_t <= 0.0:
+				if burrowed:
+					_pop_up()
+					ability_t = randf_range(3.0, 5.0)
+				else:
+					burrowed = true
+					ability_t = 1.3
+					Fx.burst(position, Color(0.5, 0.38, 0.25), 14, 120.0, 0.5, 0.5, 200.0)
 		"robot":
 			ability_t -= delta
 			if ability_t <= 0.0:
@@ -169,6 +188,29 @@ func _ability(delta: float) -> void:
 				disguised = false
 				ability_t = randf_range(4.0, 6.0)
 				modulate = Color(1, 1, 1, 1)
+
+
+## Murmeltier: taucht an einer beliebigen Stelle des Weges aus dem Boden auf.
+func emerge_at(at_progress: float) -> void:
+	progress = at_progress
+	position = _sample(progress)
+	ability_t = randf_range(2.5, 4.0)
+	_pop_up()
+
+
+func _pop_up() -> void:
+	burrowed = false
+	knock_t = 0.0
+	Sfx.play("marmot", -6.0, 1.0, 0.08, 0.5)
+	Fx.burst(position, Color(0.55, 0.42, 0.28), 22, 180.0, 0.55, 0.6, 300.0)
+	Fx.ring(position, Color(0.8, 0.65, 0.45, 0.7), 50.0, 0.35, 3.0)
+	if randf() < 0.4:
+		Fx.float_text(position + Vector2(0, -40), L.t("WHISTLE"), Color(1.8, 1.6, 1.0), 16, 30, 0.8)
+
+
+func apply_burn(dps: float, duration: float) -> void:
+	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps)
+	burn_t = maxf(burn_t, duration)
 
 
 func take_damage(amount: float, do_flash: bool = true) -> void:
@@ -271,6 +313,9 @@ func _draw() -> void:
 		hop = -sin(knock_t / 0.35 * PI) * 18.0
 	elif type_id == "kitten":
 		hop = -absf(sin(anim_t * 10.0)) * 5.0
+	if burrowed:
+		_draw_mound()
+		return
 	# Schatten
 	if flying:
 		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 36), Vector2(radius * 0.8, radius * 0.25)), Color(0, 0, 0, 0.22))
@@ -284,9 +329,12 @@ func _draw() -> void:
 		"kitten": _draw_kitten()
 		"raccoon": _draw_raccoon()
 		"terrier": _draw_terrier()
+		"marmot": _draw_marmot()
 		"robot": _draw_robot()
 		"doppelganger": _draw_cat()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if burn_t > 0.0:
+		_draw_flames()
 	if hp < max_hp or boss:
 		var w := radius * (3.4 if boss else 2.4)
 		var y := -radius * 2.0 - 14.0
@@ -376,6 +424,47 @@ func _draw_raccoon() -> void:
 	_e(Vector2(15, -12.5 - bob), Vector2(1.6, 1.6), Color(1.8, 1.6, 0.8))
 	_e(Vector2(22, -12.5 - bob), Vector2(1.6, 1.6), Color(1.8, 1.6, 0.8))
 	_e(Vector2(28, -8 - bob), Vector2(2.4, 2.0), Color(0.05, 0.05, 0.05))
+
+
+## Wandernder Erdhügel, solange das Murmeltier unter der Erde gräbt.
+func _draw_mound() -> void:
+	var wob := sin(anim_t * 18.0) * 1.5
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 4), Vector2(22, 9)), Color(0, 0, 0, 0.3))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, wob * 0.3), Vector2(20, 10 + wob)), Color(0.36, 0.26, 0.17))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(-3, -3), Vector2(12, 5)), Color(0.48, 0.36, 0.24))
+	for k in 4:
+		var a := anim_t * 6.0 + k * 1.7
+		draw_circle(Vector2(cos(a) * 16.0, -4.0 + sin(a * 1.3) * 5.0), 2.2, Color(0.42, 0.31, 0.2), true, -1.0, true)
+
+
+func _draw_flames() -> void:
+	for k in 3:
+		var x := (k - 1) * radius * 0.6
+		var h := radius * (1.0 + 0.4 * sin(anim_t * 20.0 + k * 2.0))
+		var base := Vector2(x, -radius * 0.4)
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-5, 0), base + Vector2(0, -h), base + Vector2(5, 0)]), Color(2.6, 1.0, 0.2, 0.85))
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-2.5, 0), base + Vector2(0, -h * 0.55), base + Vector2(2.5, 0)]), Color(3.0, 2.4, 0.8, 0.9))
+
+
+func _draw_marmot() -> void:
+	var bob := absf(sin(anim_t * 10.0)) * 2.0
+	var fur := Color(0.56, 0.43, 0.3)
+	var dark := Color(0.36, 0.26, 0.17)
+	for i in 4:
+		var x: float = [-10.0, -4.0, 6.0, 12.0][i]
+		var swing := sin(anim_t * 10.0 + i * PI * 0.5) * 3.0
+		draw_line(Vector2(x, 4 - bob), Vector2(x + swing, 13), _c(dark), 5.0, true)
+	_e(Vector2(-17, -1 - bob), Vector2(6, 4), dark, 0.4)  # kurzer Schwanz
+	_e(Vector2(0, -bob), Vector2(18.5, 12.5), RIM)
+	_e(Vector2(0, -bob), Vector2(17, 11), fur)
+	_e(Vector2(3, 3 - bob), Vector2(10, 6), Color(0.72, 0.6, 0.45))  # heller Bauch
+	_e(Vector2(15, -8 - bob), Vector2(10.5, 9.5), RIM)
+	_e(Vector2(15, -8 - bob), Vector2(9.5, 8.5), fur)
+	_e(Vector2(10, -16 - bob), Vector2(3.2, 3), dark)  # Ohr
+	_e(Vector2(21, -6 - bob), Vector2(5.5, 4.5), Color(0.72, 0.6, 0.45))  # Schnauze
+	_e(Vector2(25, -7 - bob), Vector2(2.2, 1.8), Color(0.08, 0.06, 0.05))  # Nase
+	_e(Vector2(16, -11 - bob), Vector2(1.8, 1.8), Color(0.05, 0.04, 0.04))  # Auge
+	draw_rect(Rect2(21, -3 - bob, 3, 4), _c(Color(1.0, 0.98, 0.9)))  # Nagezähne
 
 
 func _draw_terrier() -> void:

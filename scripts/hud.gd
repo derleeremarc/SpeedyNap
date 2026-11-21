@@ -7,6 +7,7 @@ signal start_wave_pressed
 signal speed_pressed
 signal sound_pressed
 signal food_pressed
+signal sheep_pressed
 signal upgrades_pressed
 signal build_pressed(type_id: String)
 signal upgrade_pressed
@@ -20,6 +21,15 @@ signal setup_play
 
 
 ## Zeigt einen echten Turm (in einer bestimmten Stufe) als Bild im Menü.
+## Schaf-Symbol für den Kauf-Knopf oben.
+class SheepIcon extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		Sheep.paint(self, Vector2(size.x / 2.0 - 3.0, size.y * 0.4), 0.72, 0.0, false)
+
+
 class TowerPreview extends Control:
 	var type_id := "yarn"
 	var level := 0
@@ -53,6 +63,8 @@ var wave_button: Button
 var speed_button: Button
 var sound_button: Button
 var food_button: Button
+var sheep_button: Button
+var sheep_price: Label
 var upgrades_button: Button
 var menu_panel: PanelContainer
 var menu_box: VBoxContainer
@@ -220,6 +232,17 @@ func _build_top_bar() -> void:
 	food_button = _button(L.t("FOOD") % 40, Vector2(120, 52), 15, func(): food_pressed.emit())
 	food_button.tooltip_text = L.t("FOOD_TIP")
 	row.add_child(food_button)
+	sheep_button = _button("", Vector2(66, 52), 0, func(): sheep_pressed.emit())
+	var icon := SheepIcon.new()
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheep_button.add_child(icon)
+	sheep_price = _label("50", 12, Color(1.0, 0.85, 0.4))
+	sheep_price.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	sheep_price.offset_top = -17
+	sheep_price.offset_bottom = -1
+	sheep_price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sheep_button.add_child(sheep_price)
+	row.add_child(sheep_button)
 	wave_button = _button(L.t("WAVE_START") % 1, Vector2(180, 52), 0, func(): start_wave_pressed.emit())
 	row.add_child(wave_button)
 
@@ -241,6 +264,7 @@ func _build_upgrades_button() -> void:
 
 func _new_menu() -> void:
 	hide_menu()
+	upgrades_button.visible = false
 	menu_panel = PanelContainer.new()
 	menu_panel.anchor_left = 0.5
 	menu_panel.anchor_right = 0.5
@@ -361,6 +385,8 @@ func show_tower_menu(t: Tower) -> void:
 
 func hide_menu() -> void:
 	_menu_refresh = Callable()
+	if upgrades_button != null:
+		upgrades_button.visible = true
 	if menu_panel != null:
 		menu_panel.queue_free()
 		menu_panel = null
@@ -477,6 +503,13 @@ func set_sound(on: bool) -> void:
 func set_food(enabled: bool, cost: int) -> void:
 	food_button.disabled = not enabled
 	food_button.text = L.t("FOOD") % cost
+
+
+func set_sheep(enabled: bool, cost: int) -> void:
+	sheep_button.disabled = not enabled
+	sheep_price.text = str(cost)
+	for c in sheep_button.get_children():
+		c.modulate = Color(1, 1, 1, 1.0 if enabled else 0.4)
 
 
 func set_upgrades(count: int) -> void:

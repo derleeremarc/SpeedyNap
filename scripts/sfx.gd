@@ -10,6 +10,9 @@ const SOUNDS := {
 	"raccoon_laugh": ["raccoon_laugh_1", "raccoon_laugh_2", "raccoon_laugh_3"],
 	"munch": ["munch"],
 	"slap": ["slap"],
+	"sheep": ["sheep"],
+	"boing": ["boing"],
+	"marmot": ["marmot_1", "marmot_2", "marmot_3"],
 	"snore": ["snore_1", "snore_2"],
 	"crow": ["crow_1", "crow_2", "crow_3"],
 	"build": ["build"],
@@ -35,6 +38,9 @@ var _purr: AudioStreamPlayer
 var _vacuum: AudioStreamPlayer
 var _vacuum_count := 0
 var _music: AudioStreamPlayer
+var _flame: AudioStreamPlayer
+var _flame_ping := -10.0
+var _flame_on := false
 var muted := false
 
 
@@ -52,6 +58,20 @@ func _ready() -> void:
 	_purr = _make_loop("purr")
 	_vacuum = _make_loop("vacuum")
 	_music = _make_loop("lullaby")
+	_flame = _make_loop("flame")
+
+
+func _process(_delta: float) -> void:
+	# Flammen-Schleife: an, solange in den letzten 0,15 s irgendein Chili-Turm gefeuert hat
+	var active := Time.get_ticks_msec() / 1000.0 - _flame_ping < 0.15
+	if active != _flame_on:
+		_flame_on = active
+		_fade(_flame, -9.0 if active else -80.0, 0.12 if active else 0.35)
+
+
+## Von feuernden Chili-Türmen jedes Bild aufgerufen.
+func flame_ping() -> void:
+	_flame_ping = Time.get_ticks_msec() / 1000.0
 
 
 # ---------------------------------------------------------------- Musik

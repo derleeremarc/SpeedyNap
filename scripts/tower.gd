@@ -33,6 +33,16 @@ const TYPES := {
 			{"title": "T_CUCUMBER_3", "cost": 180, "range": 215.0, "cooldown": 1.5, "damage": 90.0, "blast": 75.0, "mines": 7, "per_shot": 3},
 		],
 	},
+	"chili": {
+		"name": "T_CHILI",
+		"desc": "T_CHILI_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_CHILI", "cost": 90, "range": 115.0, "dps": 34.0, "burn": 6.0, "cone": 0.45},
+			{"title": "T_CHILI_2", "cost": 110, "range": 132.0, "dps": 58.0, "burn": 10.0, "cone": 0.5},
+			{"title": "T_CHILI_3", "cost": 220, "range": 150.0, "dps": 92.0, "burn": 16.0, "cone": 0.6},
+		],
+	},
 	"laser": {
 		"name": "T_LASER",
 		"desc": "T_LASER_DESC",
@@ -74,6 +84,8 @@ var spark_t := 0.0
 var beam: BeamDrawer
 var mines: Array = []
 var last_target_id := 0
+var flames: CPUParticles2D
+var firing := false
 
 
 func setup(id: String) -> void:
@@ -81,6 +93,9 @@ func setup(id: String) -> void:
 	level = 0
 	invested = int(TYPES[id]["levels"][0]["cost"])
 	anim_t = randf() * 5.0
+	if type_id == "chili":
+		flames = _make_flames()
+		add_child(flames)
 	if type_id == "laser":
 		beam = BeamDrawer.new()
 		beam.z_index = 20
@@ -140,8 +155,71 @@ func _process(delta: float) -> void:
 		"sprinkler": _process_sprinkler(delta, s)
 		"yarn": _process_yarn(delta, s)
 		"cucumber": _process_cucumber(delta, s)
+		"chili": _process_chili(delta, s)
 		"laser": _process_laser(delta, s)
 	queue_redraw()
+
+
+func _make_flames() -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.texture = Fx.dot_texture()
+	p.emitting = false
+	p.amount = 70
+	p.lifetime = 0.42
+	p.local_coords = false
+	p.spread = 14.0
+	p.gravity = Vector2(0, -60)
+	p.initial_velocity_min = 220.0
+	p.initial_velocity_max = 300.0
+	p.damping_min = 120.0
+	p.damping_max = 200.0
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.45
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.4))
+	curve.add_point(Vector2(0.6, 1.0))
+	curve.add_point(Vector2(1.0, 1.4))
+	p.scale_amount_curve = curve
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	g.colors = PackedColorArray([Color(3.2, 2.6, 1.0, 1.0), Color(3.0, 1.2, 0.25, 0.95),
+		Color(1.4, 0.25, 0.05, 0.6), Color(0.25, 0.2, 0.2, 0.0)])
+	p.color_ramp = g
+	p.z_index = 15
+	return p
+
+
+## Chili-Flammenwerfer: Flammenkegel in Zielrichtung, Schaden an allen im Kegel + Brand.
+func _process_chili(delta: float, s: Dictionary) -> void:
+	var targets := _find_targets(1)
+	firing = not targets.is_empty()
+	if flames != null:
+		flames.emitting = firing
+	if not firing:
+		return
+	var first: Enemy = targets[0]
+	aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 10.0))
+	var dir := Vector2.from_angle(aim)
+	var nozzle := Vector2(0, -12) + dir * 24.0
+	flames.position = nozzle
+	flames.direction = dir
+	var speed_scale: float = float(s["range"]) / 115.0
+	flames.initial_velocity_min = 220.0 * speed_scale
+	flames.initial_velocity_max = 300.0 * speed_scale
+	Sfx.flame_ping()
+	var r: float = s["range"]
+	var cone: float = s["cone"]
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or not e.is_targetable(true, true):
+			continue
+		var to := e.global_position - (global_position + nozzle)
+		if to.length() > r + e.radius:
+			continue
+		if absf(angle_difference(aim, to.angle())) > cone and to.length() > e.radius + 10.0:
+			continue
+		e.take_damage(float(s["dps"]) * delta, false)
+		e.apply_burn(float(s["burn"]), 2.0)
 
 
 func _process_cucumber(delta: float, s: Dictionary) -> void:
@@ -293,6 +371,7 @@ func _draw() -> void:
 		"sprinkler": _draw_sprinkler()
 		"yarn": _draw_yarn()
 		"cucumber": _draw_cucumber()
+		"chili": _draw_chili()
 		"laser": _draw_laser()
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
@@ -359,6 +438,44 @@ func _draw_cucumber() -> void:
 	# Gurkenvorrat
 	for k in mini(level + 1, 3):
 		draw_colored_polygon(DrawUtil.ellipse(Vector2(-12 + k * 6, -5 - k * 2), Vector2(7, 3), 0.3), Color(0.25, 0.55, 0.2))
+
+
+func _draw_chili() -> void:
+	# Tontopf als Sockel
+	draw_colored_polygon(PackedVector2Array([Vector2(-17, -2), Vector2(17, -2), Vector2(12, 18), Vector2(-12, 18)]), Color(0.62, 0.3, 0.18))
+	draw_rect(Rect2(-19, -6, 38, 7), Color(0.72, 0.36, 0.22))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, -4), Vector2(15, 4)), Color(0.25, 0.16, 0.1))
+	# Schote: rot -> orange (Habanero) -> dunkelrot (Carolina Reaper)
+	var colors := [Color(0.88, 0.12, 0.08), Color(1.0, 0.45, 0.05), Color(0.62, 0.02, 0.06)]
+	var col: Color = colors[level]
+	var length := 34.0 + level * 4.0
+	var pts_top := PackedVector2Array()
+	var pts_bot := PackedVector2Array()
+	for i in 11:
+		var t := i / 10.0
+		var x := -12.0 + t * length
+		var bend := -sin(t * PI) * 3.0 + t * t * 4.0
+		var w := lerpf(8.0 + level, 1.2, pow(t, 1.4))
+		pts_top.append(Vector2(x, bend - w))
+		pts_bot.append(Vector2(x, bend + w))
+	pts_bot.reverse()
+	var body := pts_top + pts_bot
+	draw_set_transform(Vector2(0, -12), aim, Vector2.ONE)
+	draw_colored_polygon(body, col.darkened(0.35))
+	var inner := PackedVector2Array()
+	for p in body:
+		inner.append(p * Vector2(0.96, 0.8))
+	draw_colored_polygon(inner, col)
+	draw_line(Vector2(-6, -4), Vector2(12, -3), col.lightened(0.45), 2.0, true)  # Glanzlicht
+	if level >= 2:
+		for k in 3:
+			draw_arc(Vector2(-2 + k * 8, 0), 3.0, 0.5, 2.6, 5, col.darkened(0.45), 1.2, true)  # Runzeln
+	# Grüner Stiel hinten
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(-13, 0), Vector2(4, 7 + level)), Color(0.2, 0.5, 0.15))
+	draw_line(Vector2(-15, 0), Vector2(-22, -4), Color(0.25, 0.55, 0.18), 3.0, true)
+	if firing:
+		draw_circle(Vector2(length - 12.0, 0), 5.0, Color(3.0, 1.8, 0.5), true, -1.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_laser() -> void:

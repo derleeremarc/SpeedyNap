@@ -6,13 +6,13 @@ const WAVES := [
 	[["mouse", 8, 0.9]],
 	[["mouse", 10, 0.7], ["crow", 4, 1.0]],
 	[["kitten", 10, 0.45], ["crow", 6, 0.8]],
-	[["raccoon", 4, 1.4], ["mouse", 12, 0.5], ["terrier", 2, 2.0]],
+	[["raccoon", 4, 1.4], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0]],
 	[["mouse", 10, 0.5], ["robot", 1, 1.0], ["kitten", 8, 0.5]],
-	[["crow", 14, 0.5], ["raccoon", 6, 1.0], ["kitten", 12, 0.35]],
+	[["crow", 14, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["kitten", 12, 0.35]],
 	[["mouse", 26, 0.28], ["terrier", 5, 1.4], ["raccoon", 4, 1.0]],
-	[["terrier", 8, 1.2], ["crow", 16, 0.4], ["raccoon", 8, 0.8]],
-	[["kitten", 24, 0.25], ["raccoon", 10, 0.7], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
-	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["doppelganger", 1, 1.0], ["crow", 18, 0.35], ["raccoon", 8, 0.8]],
+	[["terrier", 8, 1.2], ["marmot", 8, 0.8], ["crow", 16, 0.4], ["raccoon", 8, 0.8]],
+	[["kitten", 24, 0.25], ["raccoon", 10, 0.7], ["marmot", 10, 0.6], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
+	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["doppelganger", 1, 1.0], ["marmot", 8, 0.7], ["crow", 18, 0.35], ["raccoon", 8, 0.8]],
 ]
 
 const VIGNETTE_SHADER := """
@@ -95,6 +95,7 @@ var upgrade_cycle := -1
 var shake := 0.0
 var hit_pulse := 0.0
 var last_sleep := Game.MAX_SLEEP
+var sheep_active := false
 
 var world: Node2D
 var fx: Node2D
@@ -159,6 +160,7 @@ func _ready() -> void:
 	hud.speed_pressed.connect(_toggle_speed)
 	hud.sound_pressed.connect(_toggle_sound)
 	hud.food_pressed.connect(_buy_food)
+	hud.sheep_pressed.connect(_buy_sheep)
 	hud.upgrades_pressed.connect(_next_upgrade)
 	hud.build_pressed.connect(_on_build)
 	hud.upgrade_pressed.connect(_on_upgrade)
@@ -298,6 +300,7 @@ func _on_setup_language(code: String) -> void:
 func _on_setup_play() -> void:
 	Game.show_setup = false
 	Game.reset()
+	_refresh_food()
 	hud.hide_setup()
 	hud.banner(L.t("BANNER_START"), Color(0.85, 0.8, 1.0), 40)
 
@@ -374,6 +377,8 @@ func _spawn(type_id: String) -> void:
 		c = _flight_curve()
 	e.setup(type_id, c, hp_mult, float(Game.diff()["speed"]))
 	world.add_child(e)
+	if type_id == "marmot":
+		e.emerge_at(curve.get_baked_length() * randf_range(0.12, 0.6))
 	match type_id:
 		"doppelganger":
 			Fx.float_text(Vector2(300, 100), L.t("IS_THAT_SPEEDY"), Color(1.6, 1.6, 0.6), 24, 40, 2.2)
@@ -423,6 +428,29 @@ func _food_available() -> bool:
 func _refresh_food() -> void:
 	if hud != null:
 		hud.set_food(_food_available(), Game.food_cost())
+		hud.set_sheep(_sheep_available(), Game.sheep_cost())
+
+
+## Schafe gibt es jederzeit (auch während einer Welle), aber immer nur eines aufs Mal.
+func _sheep_available() -> bool:
+	return not Game.over and not Game.show_setup and not sheep_active 		and Game.sleep < Game.MAX_SLEEP and Game.treats >= Game.sheep_cost()
+
+
+func _buy_sheep() -> void:
+	if not _sheep_available():
+		return
+	Game.spend(Game.sheep_cost())
+	Game.sheep_bought += 1
+	sheep_active = true
+	var sh := Sheep.new()
+	sh.z_index = 30
+	add_child(sh)
+	sh.start(speedy_pos, Game.sheep_bought)
+	sh.tree_exited.connect(func():
+		sheep_active = false
+		if is_inside_tree():
+			_refresh_food())
+	_refresh_food()
 
 
 func _buy_food() -> void:

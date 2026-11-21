@@ -11,6 +11,7 @@ signal shake_requested(amount: float)
 const MAX_SLEEP := 100.0
 const TOTAL_WAVES := 10
 const FOOD_SLEEP := 30.0
+const SHEEP_SLEEP := 20.0
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
@@ -25,6 +26,7 @@ var sleep := MAX_SLEEP
 var wave := 0
 var over := false
 var food_bought := 0
+var sheep_bought := 0
 var kills := 0
 var kill_points := 0
 
@@ -54,6 +56,7 @@ func reset() -> void:
 	wave = 0
 	over = false
 	food_bought = 0
+	sheep_bought = 0
 	kills = 0
 	kill_points = 0
 	Engine.time_scale = 1.0
@@ -101,6 +104,11 @@ func disturb(amount: float) -> void:
 ## Nassfutter wird mit jeder Dose teurer.
 func food_cost() -> int:
 	return 40 + food_bought * 30
+
+
+## Schafe gibt es auch während der Wellen, auch sie werden teurer.
+func sheep_cost() -> int:
+	return 50 + sheep_bought * 25
 
 
 ## Speedy schläft wieder tiefer (z.B. nach Nassfutter).

@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var e := n as Enemy
-		if e == null or e.dead or e.flying:
+		if e == null or e.dead or e.flying or e.burrowed:
 			continue
 		if e.position.distance_to(position) < e.radius + 12.0:
 			_trigger(e)
@@ -70,7 +70,7 @@ func _explode(mult: float) -> void:
 	var scared := false
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var e := n as Enemy
-		if e == null or e.dead or e.flying:
+		if e == null or e.dead or e.flying or e.burrowed:
 			continue
 		if e.position.distance_to(position) <= blast + e.radius:
 			if e.family == "cat":
