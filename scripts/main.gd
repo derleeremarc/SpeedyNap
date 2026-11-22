@@ -26,6 +26,10 @@ const WAVES := [
 	[["terrier", 10, 0.7], ["BOSS", 1, 1.0], ["crow", 24, 0.25], ["cow", 5, 2.0], ["BOSS", 1, 6.0],
 		["raccoon", 12, 0.5], ["duck", 10, 0.5], ["cloud", 2, 3.0], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
 ]
+## Kurzes Spiel: so viel vom Wert der übersprungenen Wellen gibt es als Bonus.
+## Voll ausgezahlt schwimmt man in Leckerlis (auch "Schwer" wird geschenkt); ganz ohne
+## reicht es nicht, denn die Gegner werden trotzdem so zäh wie in Welle 12.
+const SKIPPED_BONUS := 0.6
 ## Welche Vorlagen bei welcher Spiellänge gespielt werden
 const WAVE_PLANS := {
 	6: [0, 2, 4, 6, 8, 11],
@@ -638,11 +642,11 @@ func _flight_curve(end_offset: Vector2 = Vector2(-30, -20)) -> Curve2D:
 func _wave_done() -> void:
 	wave_active = false
 	var bonus := 20 + (template + 1) * 5
-	# Kurzes Spiel: Belohnungen der übersprungenen Vorlagen gibt es als Bonus dazu
+	# Kurzes Spiel: ein Teil der Belohnungen der übersprungenen Vorlagen kommt als Bonus dazu
 	if Game.wave < Game.total_waves():
 		var next_template: int = _plan()[Game.wave]
 		for skipped in range(template + 1, next_template):
-			bonus += _template_value(skipped)
+			bonus += int(_template_value(skipped) * SKIPPED_BONUS)
 	Game.add_treats(bonus)
 	if Game.wave >= Game.total_waves():
 		if Game.endless:
