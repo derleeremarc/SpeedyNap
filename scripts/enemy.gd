@@ -16,6 +16,9 @@ const TYPES := {
 	"mistress": {"name": "E_MISTRESS", "hp": 1600.0, "speed": 30.0, "reward": 150, "disturb": 70.0, "flying": false, "radius": 34.0, "boss": true},
 	"master": {"name": "E_MASTER", "hp": 2600.0, "speed": 20.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 36.0, "boss": true},
 	"doppelganger": {"name": "E_DOPPELGANGER", "hp": 2000.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
+	"chicken": {"name": "E_CHICKEN", "hp": 34.0, "speed": 85.0, "reward": 4, "disturb": 4.0, "flying": false, "radius": 13.0},
+	"duck": {"name": "E_DUCK", "hp": 48.0, "speed": 82.0, "reward": 5, "disturb": 5.0, "flying": true, "radius": 15.0},
+	"cloud": {"name": "E_CLOUD", "hp": 170.0, "speed": 55.0, "reward": 15, "disturb": 0.0, "flying": true, "radius": 30.0},
 	"cow": {"name": "E_COW", "hp": 320.0, "speed": 38.0, "reward": 16, "disturb": 14.0, "flying": false, "radius": 26.0},
 	"snail": {"name": "E_SNAIL", "hp": 85.0, "speed": 30.0, "reward": 7, "disturb": 5.0, "flying": false, "radius": 15.0},
 	"neighbor": {"name": "E_NEIGHBOR", "hp": 2300.0, "speed": 26.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 34.0, "boss": true},
@@ -42,6 +45,8 @@ const HEADS := {
 	"mistress": [[Vector2(13, -65), Vector2(18, 18)]],
 	"doppelganger": [[Vector2(27, -22), Vector2(21, 21)]],
 	"cow": [[Vector2(35, -24), Vector2(21, 21)]],
+	"chicken": [[Vector2(12, -14), Vector2(12, 12)]],
+	"duck": [[Vector2(16, -5), Vector2(12, 12)]],
 	"snail": [[Vector2(22, -15), Vector2(13, 14)]],
 	"neighbor": [[Vector2(10, -82), Vector2(17, 17)]],
 	"rasta": [[Vector2(10, -74), Vector2(18, 18)]],
@@ -98,6 +103,12 @@ var shell_cd := 0.0
 var slime_d := 0.0     ## Schnecke: Strecke seit dem letzten Schleimfleck
 var halo_t := 0.0      ## Zeugen Jehovas: Heiligenschein
 var waffles: Array = []   ## klebende Waffeln: {dps, t, a}
+var headless := false  ## Huhn: Kopf ab, flattert jetzt direkt zu Speedy
+var fall_t := 0.0      ## Ente: Absturz-Animation
+var crash_from := Vector2.ZERO
+var hovering := false  ## Gewitterwolke: steht über Speedy
+var zap_t := 0.0
+var zap_show := 0.0
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -169,7 +180,7 @@ func _sample(p: float) -> Vector2:
 	var normal := Vector2(-dir.y, dir.x)
 	var off := lateral
 	if flying:
-		off = sin(anim_t * 3.0) * 18.0
+		off = sin(anim_t * (9.0 if headless else 3.0)) * (28.0 if headless else 18.0)
 	elif type_id == "kitten":
 		off = sin(anim_t * 4.0) * 15.0  # verspieltes Zickzack
 	elif type_id == "kids":
@@ -225,6 +236,10 @@ func _process(delta: float) -> void:
 	halo_t = maxf(0.0, halo_t - delta)
 	var old := position
 	position = _sample(progress)
+	if fall_t > 0.0:
+		fall_t -= delta
+		var k := clampf(1.0 - fall_t / 0.45, 0.0, 1.0)
+		position = crash_from.lerp(position, k * k)
 	var dx := position.x - old.x
 	if absf(dx) > 0.05 and knock_t <= 0.0:
 		facing = signf(dx)
@@ -232,8 +247,15 @@ func _process(delta: float) -> void:
 	bark_t = maxf(0.0, bark_t - delta)
 	_ability(delta)
 	if progress >= path_length:
-		_reach_speedy()
-		return
+		if type_id == "cloud":
+			progress = path_length
+			if not hovering:
+				hovering = true
+				zap_t = 0.8
+				Fx.float_text(position + Vector2(0, -50), L.t("STORM"), Color(1.6, 1.6, 2.4), 20, 35, 1.6)
+		else:
+			_reach_speedy()
+			return
 	queue_redraw()
 
 
@@ -335,6 +357,19 @@ func _ability(delta: float) -> void:
 
 func _ability_new(delta: float) -> void:
 	match type_id:
+		"cloud":
+			zap_show = maxf(0.0, zap_show - delta)
+			if hovering and Game.speedy != null:
+				zap_t -= delta
+				if zap_t <= 0.0:
+					zap_t = randf_range(1.2, 1.6)
+					zap_show = 0.2
+					Game.disturb(1.8)
+					Game.speedy.flinch()
+					Sfx.play("explosion", -13.0, 0.5, 0.12, 0.25)
+					Fx.burst(Game.speedy.global_position + Vector2(-20, -20), Color(2.4, 2.4, 1.0), 12, 160.0, 0.35, 0.4)
+					if randf() < 0.3:
+						Fx.float_text(Game.speedy.global_position + Vector2(-20, -70), L.t("ZAP"), Color(2.6, 2.4, 0.8), 20, 30, 0.8)
 		"snail":
 			shell_cd = maxf(0.0, shell_cd - delta)
 			if shell_t > 0.0:
@@ -458,6 +493,46 @@ func take_damage(amount: float, do_flash: bool = true) -> void:
 		_die()
 	elif type_id == "cow" and not enraged and hp <= max_hp * 0.5:
 		_enrage()
+	elif type_id == "chicken" and not headless:
+		_lose_head()
+	elif type_id == "duck" and flying and hp < max_hp * 0.6:
+		_crash()
+
+
+## Huhn: Kopf weg - flattert jetzt kopflos und im Zickzack direkt zu Speedy (nur noch Luftziel).
+func _lose_head() -> void:
+	headless = true
+	flying = true
+	lateral = 0.0
+	speed *= 1.2
+	var c := Curve2D.new()
+	var end := position + Vector2(300, 0)
+	if Game.speedy != null:
+		end = Game.speedy.global_position + Vector2(-30, -20)
+	c.add_point(position, Vector2.ZERO, Vector2(randf_range(-120.0, 120.0), randf_range(-180.0, -60.0)))
+	c.add_point(end)
+	curve = c
+	path_length = c.get_baked_length()
+	progress = 0.0
+	Sfx.play("boing", -8.0, 1.6, 0.1, 0.2)
+	Fx.burst(position + Vector2(0, -14), Color(1.8, 1.8, 1.7), 14, 150.0, 0.4, 0.6, 120.0)
+	if randf() < 0.6:
+		Fx.float_text(position + Vector2(0, -34), L.t("HEADLESS"), Color(2.0, 1.8, 1.4), 16, 30, 0.9)
+
+
+## Ente: stürzt auf den Weg und watschelt von dort weiter (nur noch Bodenziel).
+func _crash() -> void:
+	flying = false
+	crash_from = position
+	fall_t = 0.45
+	pause_t = 1.2
+	curve = Game.path_curve
+	path_length = curve.get_baked_length()
+	progress = curve.get_closest_offset(position)
+	lateral = randf_range(-10.0, 10.0)
+	Sfx.play("bonk", -6.0, 1.3, 0.1, 0.2)
+	Fx.burst(position, Color(1.3, 1.1, 0.8), 10, 120.0, 0.35, 0.5, 200.0)
+	Fx.float_text(position + Vector2(0, -30), L.t("SPLAT"), Color(2.0, 1.6, 0.8), 16, 30, 0.9)
 
 
 ## Kuh: wütend mit roten Augen, ab jetzt doppelt so schnell.
@@ -624,9 +699,14 @@ func _draw() -> void:
 		"rasta": _draw_rasta()
 		"jehovah": _draw_jehovah()
 		"kids": _draw_kids()
+		"chicken": _draw_chicken()
+		"duck": _draw_duck()
+		"cloud": _draw_cloud()
 	if Game.space:
 		_draw_helmets()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if zap_show > 0.0:
+		_draw_bolt()
 	if burn_t > 0.0:
 		_draw_flames()
 	if not waffles.is_empty():
@@ -974,6 +1054,11 @@ func _draw_helmets() -> void:
 	if type_id == "snail" and shell_t > 0.0:
 		DrawUtil.helmet(self, Vector2(-2, -6), Vector2(18, 17))
 		return
+	if (type_id == "chicken" and headless) or type_id == "cloud":
+		return
+	if type_id == "duck" and not flying:
+		DrawUtil.helmet(self, Vector2(11, -15), Vector2(12, 12))
+		return
 	for h in HEADS.get(type_id, []):
 		DrawUtil.helmet(self, h[0], h[1])
 
@@ -1317,3 +1402,120 @@ func _kid_face(h: Vector2, screaming: bool) -> void:
 		draw_circle(h + Vector2(4, -1.5), 1.5, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
 		draw_arc(h + Vector2(4, 2), 3.0, 0.2, 2.6, 6, _c(Color(0.65, 0.2, 0.25)), 1.5, true)
 	_e(h + Vector2(-1, 2), Vector2(2.2, 1.5), Color(1.0, 0.55, 0.55, 0.7))
+
+
+## Huhn: weiss mit rotem Kamm. Kopflos flattert es wild.
+func _draw_chicken() -> void:
+	var run := anim_t * (20.0 if headless else 13.0)
+	var bob := absf(sin(run)) * 2.0
+	var white := Color(0.97, 0.95, 0.9)
+	var orange := Color(1.0, 0.6, 0.15)
+	var red := Color(0.9, 0.12, 0.12)
+	if flying:
+		draw_line(Vector2(-3, 5), Vector2(-7, 14), _c(orange), 2.5, true)
+		draw_line(Vector2(3, 5), Vector2(1, 14), _c(orange), 2.5, true)
+	else:
+		for i in 2:
+			var sw := sin(run + i * PI) * 5.0
+			draw_line(Vector2(-2 + i * 5, 4 - bob), Vector2(-2 + i * 5 + sw, 14), _c(orange), 2.5, true)
+	_poly([Vector2(-11, -4 - bob), Vector2(-20, -16 - bob), Vector2(-15, -2 - bob)], white.darkened(0.12))
+	_e(Vector2(0, -2 - bob), Vector2(13.5, 10.5), RIM)
+	_e(Vector2(0, -2 - bob), Vector2(12, 9), white)
+	var flap := (sin(anim_t * 32.0) * 0.5 + 0.5) if flying else 0.1
+	_poly([Vector2(-5, -4 - bob), Vector2(7, -4 - bob), Vector2(1, -5 - bob - 15.0 * flap), Vector2(-9, -5 - bob - 9.0 * flap)], white.darkened(0.08))
+	if headless:
+		_e(Vector2(9, -9 - bob), Vector2(4, 4.5), white)
+		_e(Vector2(9, -13 - bob), Vector2(3, 1.4), Color(0.95, 0.75, 0.6))
+		# Federn wirbeln um den fehlenden Kopf
+		for k in 3:
+			var a := anim_t * 7.0 + k * TAU / 3.0
+			_e(Vector2(9, -22) + Vector2(cos(a) * 8.0, sin(a) * 3.0), Vector2(3, 1.3), white, a)
+	else:
+		_e(Vector2(10, -12 - bob), Vector2(6.5, 7), white)
+		_poly([Vector2(7, -17 - bob), Vector2(9, -23 - bob), Vector2(11, -19 - bob), Vector2(13, -23 - bob), Vector2(15, -17 - bob)], red)
+		_poly([Vector2(15, -13 - bob), Vector2(21, -11 - bob), Vector2(15, -9 - bob)], Color(1.0, 0.8, 0.2))
+		_e(Vector2(15, -7 - bob), Vector2(2, 3), red)
+		draw_circle(Vector2(12, -13 - bob), 1.4, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
+
+
+## Ente (Stockente): fliegt mit Flügelschlag, nach dem Absturz watschelt sie benommen.
+func _draw_duck() -> void:
+	var brown := Color(0.55, 0.42, 0.3)
+	var green := Color(0.1, 0.5, 0.3)
+	var orange := Color(1.0, 0.6, 0.15)
+	if flying:
+		var flap := sin(anim_t * 16.0)
+		_poly([Vector2(-12, -2), Vector2(-20, -7), Vector2(-18, 2)], brown.darkened(0.25))
+		_e(Vector2.ZERO, Vector2(15.5, 8.5), RIM)
+		_e(Vector2.ZERO, Vector2(14, 7), brown)
+		_e(Vector2(2, 3), Vector2(9, 3), brown.lightened(0.3))
+		draw_line(Vector2(9, -3), Vector2(13, -5), _c(Color(0.95, 0.95, 0.95)), 2.0, true)
+		_e(Vector2(15, -5), Vector2(6.5, 5.5), green)
+		_poly([Vector2(20, -6), Vector2(28, -4), Vector2(20, -2)], orange)
+		draw_circle(Vector2(16, -7), 1.3, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
+		_poly([Vector2(-6, -2), Vector2(6, -2), Vector2(0, -2 - 18.0 * flap), Vector2(-10, -2 - 12.0 * flap)], brown.lightened(0.15))
+		draw_line(Vector2(-4, -2), Vector2(2, -2 - 8.0 * flap), _c(Color(0.3, 0.4, 0.95)), 2.0, true)
+		return
+	var sway := sin(anim_t * 9.0) * 0.18
+	draw_set_transform(Vector2.ZERO, sway * facing, Vector2(facing, 1.0))
+	var step := sin(anim_t * 9.0) * 3.0
+	_e(Vector2(-4 + step, 12), Vector2(5, 2.5), orange)
+	_e(Vector2(5 - step, 12), Vector2(5, 2.5), orange)
+	_poly([Vector2(-11, -4), Vector2(-19, -12), Vector2(-15, 0)], brown.darkened(0.25))
+	_e(Vector2(0, 0), Vector2(15, 11), RIM)
+	_e(Vector2(0, 0), Vector2(13.5, 9.5), brown)
+	_e(Vector2(-2, -2), Vector2(8, 5), brown.lightened(0.15))
+	draw_line(Vector2(8, -6), Vector2(10, -11), _c(green), 6.0, true)
+	draw_line(Vector2(7, -7), Vector2(11, -8), _c(Color(0.95, 0.95, 0.95)), 2.0, true)
+	var h := Vector2(11, -15)
+	_e(h, Vector2(6.5, 6), green)
+	_poly([h + Vector2(5, -1), h + Vector2(13, 1), h + Vector2(5, 3)], orange)
+	if pause_t > 0.0:
+		draw_line(h + Vector2(0, -3), h + Vector2(4, 1), _c(Color(0.05, 0.05, 0.05)), 1.5, true)
+		draw_line(h + Vector2(0, 1), h + Vector2(4, -3), _c(Color(0.05, 0.05, 0.05)), 1.5, true)
+		for k in 3:
+			var a := anim_t * 6.0 + k * TAU / 3.0
+			var c := h + Vector2(cos(a) * 11.0, -12.0 + sin(a) * 3.0)
+			draw_circle(c, 2.5, Color(2.4, 2.0, 0.5), true, -1.0, true)
+	else:
+		draw_circle(h + Vector2(2, -1), 1.3, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
+
+
+## Gewitterwolke: dunkle Wolke mit bösen Augen und Regen.
+func _draw_cloud() -> void:
+	var breath := sin(anim_t * 2.0) * 1.5
+	var puffs := [[Vector2(-22, 2), 14.0], [Vector2(-9, -9), 16.0], [Vector2(9, -11), 17.0], [Vector2(24, -1), 13.0],
+		[Vector2(4, 5), 16.0], [Vector2(-12, 7), 13.0], [Vector2(17, 7), 13.0]]
+	if hovering:
+		for k in 9:
+			var x := -26.0 + k * 6.5
+			var y := 14.0 + fmod(anim_t * 220.0 + k * 37.0, 70.0)
+			draw_line(Vector2(x, y), Vector2(x - 2, y + 9), Color(0.6, 0.8, 1.6, 0.55), 1.5, true)
+	for pf in puffs:
+		draw_circle(pf[0], pf[1] + breath + 1.5, _c(Color(0.22, 0.22, 0.3)), true, -1.0, true)
+	for pf in puffs:
+		draw_circle(pf[0], pf[1] + breath, _c(Color(0.36, 0.36, 0.46)), true, -1.0, true)
+	for pf in puffs:
+		draw_circle(pf[0] + Vector2(-2, -4), (pf[1] + breath) * 0.6, _c(Color(0.46, 0.46, 0.58)), true, -1.0, true)
+	if zap_show > 0.0:
+		draw_texture_rect(Fx.dot_texture(), Rect2(-40, -36, 80, 64), false, Color(2.4, 2.4, 3.0, 0.6))
+	var glow_c := Color(2.4, 2.3, 0.7)
+	_e(Vector2(4, -2), Vector2(3.2, 2.4), glow_c)
+	_e(Vector2(15, -2), Vector2(3.2, 2.4), glow_c)
+	draw_line(Vector2(0, -8), Vector2(7, -5), _c(Color(0.12, 0.12, 0.16)), 2.5, true)
+	draw_line(Vector2(19, -8), Vector2(12, -5), _c(Color(0.12, 0.12, 0.16)), 2.5, true)
+	draw_arc(Vector2(10, 7), 5.0, PI + 0.4, TAU - 0.4, 8, _c(Color(0.12, 0.12, 0.16)), 2.0, true)
+
+
+## Blitz von der Wolke zu Speedy.
+func _draw_bolt() -> void:
+	if Game.speedy == null:
+		return
+	var to := to_local(Game.speedy.global_position) + Vector2(-20, -20)
+	var pts := PackedVector2Array([Vector2(0, 12)])
+	for i in range(1, 6):
+		var p := Vector2(0, 12).lerp(to, i / 6.0)
+		pts.append(p + Vector2(randf_range(-14.0, 14.0), randf_range(-4.0, 4.0)))
+	pts.append(to)
+	draw_polyline(pts, Color(1.4, 1.5, 3.0, 0.45), 9.0, true)
+	draw_polyline(pts, Color(3.0, 3.0, 1.4), 3.0, true)

@@ -120,6 +120,9 @@ const S := {
 	"E_RASTA": ["Trailrunner-Rasta", "Rasta Trail Runner"],
 	"E_JEHOVAH": ["Zeugen Jehovas", "Jehovah's Witnesses"],
 	"E_KIDS": ["Nichte & Neffe", "Niece & Nephew"],
+	"E_CHICKEN": ["Huhn", "Chicken"],
+	"E_DUCK": ["Ente", "Duck"],
+	"E_CLOUD": ["Gewitterwolke", "Thundercloud"],
 	# --- Sprüche im Spiel
 	"WOOF": ["WAU!", "WOOF!"],
 	"WHISTLE": ["PFIFF!", "WHEEET!"],
@@ -156,6 +159,10 @@ const S := {
 	"KIDS_START": ["Wo ist Speedy?! Wir wollen ihn streicheln!", "Where's Speedy?! We want to pet him!"],
 	"KIDS_LEAVES": ["Ooooch... wir spielen draussen!", "Awww... we'll play outside!"],
 	"KIDS_SCREAM": ["AAAAAAH!!!", "AAAAAAH!!!"],
+	"HEADLESS": ["BOK?!", "BAWK?!"],
+	"SPLAT": ["PLUMPS!", "SPLAT!"],
+	"ZAP": ["ZACK!", "ZAP!"],
+	"STORM": ["Gewitter über Speedy!", "Storm over Speedy!"],
 }
 
 const A := {

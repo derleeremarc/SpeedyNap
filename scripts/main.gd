@@ -5,26 +5,26 @@ extends Node2D
 ## "BOSS" wird beim Start der Welle durch einen zufälligen Endgegner ersetzt.
 const WAVES := [
 	[["mouse", 8, 0.9]],
-	[["mouse", 10, 0.7], ["crow", 4, 1.0]],
+	[["mouse", 10, 0.7], ["chicken", 4, 0.8], ["crow", 4, 1.0]],
 	[["kitten", 10, 0.45], ["snail", 3, 1.5], ["crow", 6, 0.8], ["bees", 2, 2.0]],
-	[["mouse", 10, 0.5], ["BOSS", 1, 1.0], ["kitten", 8, 0.5]],
+	[["mouse", 10, 0.5], ["BOSS", 1, 1.0], ["duck", 3, 1.2], ["kitten", 8, 0.5]],
 	[["raccoon", 4, 1.4], ["snail", 3, 1.2], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0], ["cow", 1, 1.0]],
-	[["beaver", 3, 2.0], ["crow", 10, 0.6], ["cow", 1, 1.0], ["bees", 3, 1.5], ["kitten", 10, 0.4]],
+	[["beaver", 3, 2.0], ["crow", 10, 0.6], ["cloud", 1, 1.0], ["cow", 1, 1.0], ["bees", 3, 1.5], ["kitten", 10, 0.4]],
 	[["mouse", 12, 0.5], ["BOSS", 1, 1.0], ["raccoon", 4, 1.2], ["snail", 4, 1.0], ["marmot", 4, 1.2]],
-	[["crow", 14, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["cow", 2, 4.0], ["beaver", 4, 1.5], ["kitten", 12, 0.35]],
+	[["crow", 14, 0.5], ["chicken", 8, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["duck", 4, 1.0], ["cow", 2, 4.0], ["beaver", 4, 1.5], ["kitten", 12, 0.35]],
 	[["snail", 5, 0.8], ["mouse", 26, 0.28], ["terrier", 5, 1.4], ["cow", 2, 4.0], ["bees", 5, 1.0], ["raccoon", 4, 1.0]],
-	[["terrier", 4, 1.2], ["BOSS", 1, 1.0], ["beaver", 5, 1.4], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
-	[["kitten", 24, 0.25], ["raccoon", 10, 0.7], ["cow", 3, 3.5], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
+	[["terrier", 4, 1.2], ["BOSS", 1, 1.0], ["beaver", 5, 1.4], ["cloud", 1, 1.0], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
+	[["kitten", 24, 0.25], ["duck", 6, 0.8], ["raccoon", 10, 0.7], ["cow", 3, 3.5], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
 	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["BOSS", 1, 1.0], ["marmot", 8, 0.7], ["bees", 6, 0.9],
 		["crow", 18, 0.35], ["snail", 4, 0.8], ["raccoon", 8, 0.8], ["beaver", 4, 1.2]],
-	[["snail", 8, 0.6], ["mouse", 30, 0.22], ["cow", 3, 3.0], ["beaver", 6, 1.2], ["bees", 8, 0.7]],
+	[["snail", 8, 0.6], ["mouse", 30, 0.22], ["chicken", 12, 0.35], ["cloud", 2, 4.0], ["cow", 3, 3.0], ["beaver", 6, 1.2], ["bees", 8, 0.7]],
 	[["crow", 20, 0.3], ["BOSS", 1, 1.0], ["kitten", 20, 0.3], ["terrier", 8, 0.9], ["cow", 3, 3.0]],
-	[["marmot", 14, 0.5], ["raccoon", 12, 0.6], ["snail", 8, 0.6], ["beaver", 8, 1.0], ["cow", 4, 2.5], ["bees", 8, 0.7]],
+	[["marmot", 14, 0.5], ["duck", 8, 0.6], ["raccoon", 12, 0.6], ["snail", 8, 0.6], ["beaver", 8, 1.0], ["cow", 4, 2.5], ["bees", 8, 0.7]],
 	[["mouse", 30, 0.2], ["BOSS", 1, 1.0], ["terrier", 10, 0.8], ["crow", 20, 0.3], ["cow", 4, 2.5]],
-	[["kitten", 30, 0.2], ["snail", 10, 0.5], ["raccoon", 14, 0.5], ["cow", 5, 2.0], ["marmot", 14, 0.5],
+	[["kitten", 30, 0.2], ["cloud", 2, 4.0], ["chicken", 14, 0.3], ["snail", 10, 0.5], ["raccoon", 14, 0.5], ["cow", 5, 2.0], ["marmot", 14, 0.5],
 		["bees", 10, 0.6], ["beaver", 8, 0.9]],
 	[["terrier", 10, 0.7], ["BOSS", 1, 1.0], ["crow", 24, 0.25], ["cow", 5, 2.0], ["BOSS", 1, 6.0],
-		["raccoon", 12, 0.5], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
+		["raccoon", 12, 0.5], ["duck", 10, 0.5], ["cloud", 2, 3.0], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
 ]
 ## Welche Vorlagen bei welcher Spiellänge gespielt werden
 const WAVE_PLANS := {
@@ -122,7 +122,8 @@ var endless_shown := -1
 
 ## Endlos-Phase: Gewichtung der normalen Gegner und die möglichen Endgegner
 const ENDLESS_MIX := {"mouse": 3.0, "kitten": 3.0, "crow": 2.0, "raccoon": 2.0, "marmot": 2.0,
-	"terrier": 1.5, "beaver": 1.5, "bees": 1.5, "snail": 1.5, "cow": 0.8}
+	"terrier": 1.5, "beaver": 1.5, "bees": 1.5, "snail": 1.5, "cow": 0.8,
+	"chicken": 2.0, "duck": 1.5, "cloud": 0.35}
 var boss_bag: Array = []   ## gemischte Endgegner, damit sich keiner wiederholt, bevor alle dran waren
 var template := 0          ## Vorlage der aktuellen Welle
 
@@ -453,7 +454,9 @@ func _next_boss() -> String:
 func _spawn(type_id: String) -> void:
 	var e := Enemy.new()
 	var c := curve
-	if Enemy.TYPES[type_id]["flying"]:
+	if type_id == "cloud":
+		c = _flight_curve(Vector2(randf_range(-40.0, 30.0), -120.0))  # bleibt über Speedy stehen
+	elif Enemy.TYPES[type_id]["flying"]:
 		c = _flight_curve()
 	e.setup(type_id, c, hp_mult, float(Game.diff()["speed"]))
 	world.add_child(e)
@@ -540,7 +543,7 @@ func _endless_pick() -> String:
 	return "mouse"
 
 
-func _flight_curve() -> Curve2D:
+func _flight_curve(end_offset: Vector2 = Vector2(-30, -20)) -> Curve2D:
 	var start: Vector2
 	if randf() < 0.5:
 		start = Vector2(-60, randf_range(60, 680))
@@ -548,7 +551,7 @@ func _flight_curve() -> Curve2D:
 		start = Vector2(randf_range(100, 950), -60)
 	var c := Curve2D.new()
 	c.add_point(start, Vector2.ZERO, Vector2(randf_range(-150, 250), randf_range(-150, 200)))
-	c.add_point(speedy_pos + Vector2(-30, -20))
+	c.add_point(speedy_pos + end_offset)
 	return c
 
 
