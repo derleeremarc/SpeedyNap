@@ -24,7 +24,7 @@ const SHOTS := [
 	["06_bedroom_sheep", "bedroom", {0: ["yarn", 1], 2: ["cucumber", 1], 3: ["chili", 1], 4: ["laser", 1],
 		5: ["yarn", 0], 6: ["yarn", 2], 8: ["chili", 0], 9: ["laser", 1]}, 7, 470, "sheep",
 		[["mistress", 760.0, 300], ["cloud", 99999.0, 440]]],
-	["07_living_bricks", "living", {0: ["lego", 2], 1: ["yarn", 1], 2: ["lego", 1], 3: ["cucumber", 1], 5: ["lego", 2],
+	["07_living_bricks", "living", {0: ["bricks", 2], 1: ["yarn", 1], 2: ["bricks", 1], 3: ["cucumber", 1], 5: ["bricks", 2],
 		6: ["yarn", 2], 7: ["laser", 1], 9: ["chili", 0]}, 8, 520, "",
 		[["kids", 1150.0, 300], ["cow", 700.0, 380]]],
 	["08_score", "city", {1: ["yarn", 2], 3: ["chili", 2], 4: ["laser", 2], 6: ["chili", 1], 8: ["laser", 1]}, 12, 300, "score", []],
@@ -54,7 +54,7 @@ func _next() -> void:
 	Game.difficulty = 0
 	Game.endless = false
 	Game.wave_count = 12
-	Game.loadout = ["yarn", "cucumber", "laser", "waffle", "lego"]
+	Game.loadout = ["yarn", "cucumber", "laser", "waffle", "bricks"]
 	Game.highscores.fill(0)
 	Engine.time_scale = 1.0
 	if step == 0:

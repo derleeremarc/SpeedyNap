@@ -1,6 +1,6 @@
 class_name BrickField
 extends Node2D
-## Steine der Legokanone, die auf dem Boden liegen. Wer am Boden darüber läuft, tritt
+## Steine der Klötzlikanone, die auf dem Boden liegen. Wer am Boden darüber läuft, tritt
 ## auf jeden Stein genau einmal. Die Steine liegen in einem Raster, damit auch mit
 ## hunderten Steinen und Gegnern nicht jeder gegen jeden geprüft werden muss.
 

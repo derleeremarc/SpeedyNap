@@ -39,8 +39,8 @@ CLIPS = {
     "thunder_2": ("Gegner - Gewitterwolke (Regen und Donner).mp3", 10.8, 14.5, -14, False),
     "thunder_3": ("Gegner - Gewitterwolke (Regen und Donner).mp3", 27.8, 31.5, -14, False),
     "rain": ("Gegner - Gewitterwolke (Regen und Donner).mp3", 21.4, 27.6, -20, True),
-    "lego_1": ("Turm - Legokanone.mp3", 0.0, 1.38, -16, False),
-    "lego_2": ("Turm - Legokanone.mp3", 5.34, 7.04, -16, False),
+    "bricks_1": ("Turm - Klötzlikanone.mp3", 0.0, 1.38, -16, False),
+    "bricks_2": ("Turm - Klötzlikanone.mp3", 5.34, 7.04, -16, False),
     "upgrade_1": ("Turm - Upgrade auf Stufe 2.mp3", 0.18, 1.70, -15, False),
     "upgrade_2": ("Turm - Upgrade auf Stufe 3.mp3", 0.0, 2.25, -15, False),
 }

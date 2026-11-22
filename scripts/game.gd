@@ -21,9 +21,9 @@ const DIFFICULTIES := [
 	{"key": "HARD", "hp": 1.55, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0},
 ]
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle", "lego"]
+const ALL_TOWERS := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks"]
 const MAX_TOWER_TYPES := 5
-const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "lego"]
+const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "bricks"]
 
 var treats := 0
 var sleep := MAX_SLEEP
@@ -41,7 +41,7 @@ var highscores := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   ## je Schwierigkeit: 0-
 var endless := false       ## Endlosmodus gewählt
 var wave_count := 12       ## Anzahl Wellen (6, 12, 18), im Endlosmodus immer 12
 var loadout: Array = DEFAULT_LOADOUT.duplicate()   ## die gewählten Türme
-var bricks = null          ## liegende Steine der Legokanone (BrickField)
+var bricks = null          ## liegende Steine der Klötzlikanone (BrickField)
 var slime = null           ## Schleimspur der Schnecken (SlimeTrail)
 var space := false         ## Mond-Karte: Weltraumhauben für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
@@ -190,7 +190,7 @@ func load_settings() -> void:
 ## die bisherigen Türme bleiben, der neueste kommt zuerst dazu.
 func complete_loadout(saved: Array) -> Array:
 	var picked: Array = saved.duplicate()
-	for t in ["lego"] + DEFAULT_LOADOUT + ALL_TOWERS:
+	for t in ["bricks"] + DEFAULT_LOADOUT + ALL_TOWERS:
 		if picked.size() >= MAX_TOWER_TYPES:
 			break
 		if not picked.has(t):

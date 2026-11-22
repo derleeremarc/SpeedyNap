@@ -23,7 +23,7 @@ const SOUNDS := {
 	"upgrade_1": ["upgrade_1"],
 	"upgrade_2": ["upgrade_2"],
 	"swap": ["swap"],
-	"lego": ["lego_1", "lego_2"],
+	"bricks": ["bricks_1", "bricks_2"],
 	"chicken": ["chicken"],
 	"duck": ["duck"],
 	"thunder": ["thunder_1", "thunder_2", "thunder_3"],

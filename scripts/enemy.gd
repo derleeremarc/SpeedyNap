@@ -12,7 +12,7 @@ const TYPES := {
 	"bees": {"name": "E_BEES", "hp": 42.0, "speed": 95.0, "reward": 6, "disturb": 7.0, "flying": true, "radius": 20.0},
 	"beaver": {"name": "E_BEAVER", "hp": 120.0, "speed": 50.0, "reward": 10, "disturb": 9.0, "flying": false, "radius": 19.0},
 	"terrier": {"name": "E_TERRIER", "hp": 170.0, "speed": 52.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
-	"robot": {"name": "E_ROBOT", "hp": 1100.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
+	"robot": {"name": "E_ROBOT", "hp": 880.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
 	"mistress": {"name": "E_MISTRESS", "hp": 1600.0, "speed": 30.0, "reward": 150, "disturb": 70.0, "flying": false, "radius": 34.0, "boss": true},
 	"master": {"name": "E_MASTER", "hp": 2600.0, "speed": 20.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 36.0, "boss": true},
 	"doppelganger": {"name": "E_DOPPELGANGER", "hp": 2000.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
@@ -21,9 +21,9 @@ const TYPES := {
 	"cloud": {"name": "E_CLOUD", "hp": 170.0, "speed": 55.0, "reward": 15, "disturb": 0.0, "flying": true, "radius": 30.0},
 	"cow": {"name": "E_COW", "hp": 320.0, "speed": 38.0, "reward": 16, "disturb": 14.0, "flying": false, "radius": 26.0},
 	"snail": {"name": "E_SNAIL", "hp": 85.0, "speed": 30.0, "reward": 7, "disturb": 5.0, "flying": false, "radius": 15.0},
-	"neighbor": {"name": "E_NEIGHBOR", "hp": 2300.0, "speed": 26.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 34.0, "boss": true},
-	"rasta": {"name": "E_RASTA", "hp": 1300.0, "speed": 80.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 26.0, "boss": true},
-	"kids": {"name": "E_KIDS", "hp": 1900.0, "speed": 32.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 32.0, "boss": true},
+	"neighbor": {"name": "E_NEIGHBOR", "hp": 1840.0, "speed": 26.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 34.0, "boss": true},
+	"rasta": {"name": "E_RASTA", "hp": 1040.0, "speed": 80.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 26.0, "boss": true},
+	"kids": {"name": "E_KIDS", "hp": 1520.0, "speed": 32.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 32.0, "boss": true},
 	"witnesses": {"name": "E_WITNESSES", "hp": 2600.0, "speed": 24.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 40.0, "boss": true},
 }
 
@@ -485,7 +485,7 @@ func apply_burn(dps: float, duration: float) -> void:
 	burn_t = maxf(burn_t, duration)
 
 
-## Treffer der Legokanone, direkt oder durch liegende Steine.
+## Treffer der Klötzlikanone, direkt oder durch liegende Steine.
 ## Kinder nehmen davon nie Schaden: sie wollen spielen und werden langsamer.
 func hit_by_brick(amount: float) -> void:
 	if type_id != "kids":

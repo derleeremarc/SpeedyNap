@@ -5,7 +5,7 @@ extends Node2D
 ## "BOSS" wird beim Start der Welle durch einen zufälligen Endgegner ersetzt.
 const WAVES := [
 	[["mouse", 8, 0.9]],
-	[["mouse", 10, 0.7], ["chicken", 4, 0.8], ["crow", 4, 1.0]],
+	[["mouse", 10, 0.7], ["chicken", 2, 1.5], ["crow", 4, 1.0]],
 	[["kitten", 10, 0.45], ["snail", 3, 1.5], ["crow", 6, 0.8], ["bees", 2, 2.0]],
 	[["mouse", 10, 0.5], ["BOSS", 1, 1.0], ["duck", 3, 1.2], ["kitten", 8, 0.5]],
 	[["raccoon", 4, 1.4], ["snail", 3, 1.2], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0], ["cow", 1, 1.0]],

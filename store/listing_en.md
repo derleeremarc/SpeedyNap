@@ -23,7 +23,7 @@ Pick your five towers before every game:
 • Cucumber Catapult – lays explosive cucumbers on the path. Cats hate them!
 • Chili Flamethrower – all the way up to the Carolina Reaper Inferno
 • Laser Pointer – all the way up to the Disco Laser Inferno. Cats chase the dot!
-• Brick Gatling – fires in volleys and leaves painful bricks lying around. Kids just want to play with them
+• Brick Cannon – fires in volleys and leaves painful bricks lying around. Kids just want to play with them
 • Waffle Iron – hurls sticky waffles and loves bosses
 
 PESTS WITH THEIR OWN TRICKS

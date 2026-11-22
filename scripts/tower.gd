@@ -63,19 +63,19 @@ const TYPES := {
 			{"title": "T_WAFFLE_3", "cost": 260, "range": 330.0, "cooldown": 1.9, "hit": 40.0, "dps": 40.0, "time": 7.0, "shots": 2},
 		],
 	},
-	"lego": {
-		"name": "T_LEGO",
-		"desc": "T_LEGO_DESC",
+	"bricks": {
+		"name": "T_BRICKS",
+		"desc": "T_BRICKS_DESC",
 		"air": true, "ground": true,
 		"levels": [
-			{"title": "T_LEGO", "cost": 100, "range": 185.0, "salvo": 8, "pause": 2.0, "damage": 8.0, "lie_damage": 3.0, "life": 5.0},
-			{"title": "T_LEGO_2", "cost": 120, "range": 205.0, "salvo": 12, "pause": 1.8, "damage": 9.5, "lie_damage": 4.0, "life": 6.0},
-			{"title": "T_LEGO_3", "cost": 240, "range": 225.0, "salvo": 18, "pause": 1.5, "damage": 11.0, "lie_damage": 5.0, "life": 7.0},
+			{"title": "T_BRICKS", "cost": 100, "range": 185.0, "salvo": 8, "pause": 2.0, "damage": 8.0, "lie_damage": 3.0, "life": 5.0},
+			{"title": "T_BRICKS_2", "cost": 120, "range": 205.0, "salvo": 12, "pause": 1.8, "damage": 9.5, "lie_damage": 4.0, "life": 6.0},
+			{"title": "T_BRICKS_3", "cost": 240, "range": 225.0, "salvo": 18, "pause": 1.5, "damage": 11.0, "lie_damage": 5.0, "life": 7.0},
 		],
 	},
 }
 
-## So lange dauert eine Salve der Legokanone (passend zum Sound)
+## So lange dauert eine Salve der Klötzlikanone (passend zum Sound)
 const SALVO_TIME := 1.2
 
 const YARN_COLORS := [Color(1.0, 0.45, 0.65), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35), Color(0.6, 1.0, 0.5)]
@@ -110,7 +110,7 @@ var last_target_id := 0
 var flames: CPUParticles2D
 var stunned_t := 0.0   ## vom Biber-Schwanz betaeubt
 var firing := false
-var salvo_left := 0    ## Legokanone: Steine, die in dieser Salve noch kommen
+var salvo_left := 0    ## Klötzlikanone: Steine, die in dieser Salve noch kommen
 var barrel_spin := 0.0
 
 
@@ -200,7 +200,7 @@ func _process(delta: float) -> void:
 		"chili": _process_chili(delta, s)
 		"laser": _process_laser(delta, s)
 		"waffle": _process_waffle(delta, s)
-		"lego": _process_lego(delta, s)
+		"bricks": _process_bricks(delta, s)
 	queue_redraw()
 
 
@@ -365,8 +365,8 @@ func _process_waffle(delta: float, s: Dictionary) -> void:
 		aim = (tgt.global_position - global_position).angle()
 
 
-## Legokanone: schiesst in Salven, dazwischen eine Pause.
-func _process_lego(delta: float, s: Dictionary) -> void:
+## Klötzlikanone: schiesst in Salven, dazwischen eine Pause.
+func _process_bricks(delta: float, s: Dictionary) -> void:
 	cooldown -= delta
 	barrel_spin += delta * (26.0 if salvo_left > 0 else 1.0)
 	recoil = maxf(0.0, recoil - delta * 10.0)
@@ -385,7 +385,7 @@ func _process_lego(delta: float, s: Dictionary) -> void:
 		salvo_left = int(s["salvo"])
 		cooldown = 0.0
 		aim = to_target
-		Sfx.play("lego", -7.0, 1.0, 0.04, 0.35)
+		Sfx.play("bricks", -7.0, 1.0, 0.04, 0.35)
 	var gap := SALVO_TIME / float(s["salvo"])
 	while cooldown <= 0.0 and salvo_left > 0:
 		cooldown += gap
@@ -490,7 +490,7 @@ func _draw() -> void:
 		"chili": _draw_chili()
 		"laser": _draw_laser()
 		"waffle": _draw_waffle()
-		"lego": _draw_lego()
+		"bricks": _draw_bricks()
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
 		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
@@ -674,8 +674,8 @@ func _waffle_iron(o: Vector2, sc: float, idx: int) -> void:
 	draw_circle(o + Vector2(-r.x + 4 * sc, 6 * sc), 2.0 * sc, Color(0.4, 2.4, 0.6), true, -1.0, true)
 
 
-## Legokanone: Gatling aus Bausteinen, mit jeder Stufe mehr Läufe.
-func _draw_lego() -> void:
+## Klötzlikanone: Gatling aus Bausteinen, mit jeder Stufe mehr Läufe.
+func _draw_bricks() -> void:
 	var cols: Array = Brick.COLORS
 	# Sockel aus Steinen
 	for row in 2:

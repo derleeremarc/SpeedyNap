@@ -23,7 +23,7 @@ Wähle vor jedem Spiel deine fünf Türme:
 • Gurkenkatapult – legt explosive Gurken auf den Weg. Katzen hassen das!
 • Chili-Flammenwerfer – bis zum Carolina-Reaper-Inferno
 • Laserpointer – bis zum Disco-Laser-Inferno. Katzen jagen den Punkt!
-• Bauklotz-Gatling – feuert in Salven, die Steine bleiben schmerzhaft liegen. Kinder wollen nur damit spielen
+• Klötzlikanone – feuert in Salven, die Steine bleiben schmerzhaft liegen. Kinder wollen nur damit spielen
 • Waffeleisen – schleudert klebrige Waffeln und liebt Endgegner
 
 STÖRENFRIEDE MIT EIGENEN TRICKS
