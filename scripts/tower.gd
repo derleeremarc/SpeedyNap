@@ -110,6 +110,8 @@ var last_target_id := 0
 var flames: CPUParticles2D
 var stunned_t := 0.0   ## vom Biber-Schwanz betaeubt
 var firing := false
+var ko_time := 0.0     ## vom Biber k.o. gehauen: Sekunden seit dem Schlag
+var ko_dir := 0.0      ## in diese Richtung kippt er (0 = steht)
 var salvo_left := 0    ## Klötzlikanone: Steine, die in dieser Salve noch kommen
 var barrel_spin := 0.0
 
@@ -132,6 +134,34 @@ func setup(id: String) -> void:
 ## Turm kurzzeitig ausser Gefecht setzen (Biber-Schwanzschlag).
 func stun(duration: float) -> void:
 	stunned_t = maxf(stunned_t, duration)
+
+
+## Schwanzschlag: plattgedrückt, dann liegt der Turm k.o. schief, bis er sich aufrappelt.
+func knock_out(duration: float, dir: float) -> void:
+	stun(duration)
+	ko_time = 0.0
+	ko_dir = dir
+
+
+func _animate_ko(delta: float) -> void:
+	if ko_dir == 0.0:
+		return
+	if stunned_t <= 0.0:
+		ko_dir = 0.0
+		rotation = 0.0
+		scale = Vector2.ONE
+		self_modulate = Color.WHITE
+		return
+	ko_time += delta
+	var flat := maxf(0.0, 1.0 - ko_time / 0.28)
+	var tilt := 0.6 * clampf(ko_time / 0.2, 0.0, 1.0) + sin(ko_time * 16.0) * 0.2 * exp(-ko_time * 3.0)
+	if stunned_t < 0.35:
+		# rappelt sich auf, mit Überschwingen
+		var k := stunned_t / 0.35
+		tilt = 0.6 * k * cos((1.0 - k) * PI * 1.5)
+	rotation = tilt * ko_dir
+	scale = Vector2(1.0 + 0.4 * flat, 1.0 - 0.5 * flat)
+	self_modulate = Color(0.68, 0.66, 0.75)
 
 
 func info() -> Dictionary:
@@ -184,6 +214,7 @@ func _process(delta: float) -> void:
 	anim_t += delta
 	if stunned_t > 0.0:
 		stunned_t -= delta
+		_animate_ko(delta)
 		firing = false
 		if flames != null:
 			flames.emitting = false

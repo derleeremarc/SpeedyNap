@@ -181,7 +181,6 @@ func _ready() -> void:
 	speedy = Speedy.new()
 	speedy.position = speedy_pos
 	speedy.bed = map["bed"]
-	speedy.space = Game.space
 	add_child(speedy)
 
 	world = Node2D.new()

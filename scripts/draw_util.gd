@@ -1,6 +1,110 @@
 class_name DrawUtil
 ## Kleine Helfer zum Zeichnen von Formen per Code.
 
+const DISC_SIZE := 64
+const DISC_MARGIN := 2.0
+## Viereck, auf dem die Kreistextur liegt (etwas grösser als der Kreis, wegen des weichen Rands)
+const DISC_OUT := DISC_SIZE * 0.5 / (DISC_SIZE * 0.5 - DISC_MARGIN)
+const DISC_UV: PackedVector2Array = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+const DISC_QUAD: PackedVector2Array = [Vector2(-DISC_OUT, -DISC_OUT), Vector2(DISC_OUT, -DISC_OUT),
+	Vector2(DISC_OUT, DISC_OUT), Vector2(-DISC_OUT, DISC_OUT)]
+
+## UV in der Mitte der Kreistextur (volles Weiss) bzw. ein Schnitt quer durch die Mitte (Strich mit weichem Rand)
+const SOLID_UV: PackedVector2Array = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
+const LINE_UV: PackedVector2Array = [Vector2(0.5, 0), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0.5, 1)]
+
+static var _disc_tex: ImageTexture
+
+
+## Gefüllte Ellipse als Viereck mit Kreistextur: rund 30-mal schneller als ein Vieleck.
+## Für Figuren, die jedes Bild neu gezeichnet werden. Deren Knoten brauchen
+## texture_filter = LINEAR_WITH_MIPMAPS, damit auch kleine Punkte glatt bleiben.
+static func disc(ci: CanvasItem, c: Vector2, r: Vector2, col: Color, rot: float = 0.0) -> void:
+	ci.draw_primitive(Transform2D(rot, r, 0.0, c) * DISC_QUAD, PackedColorArray([col]), DISC_UV, _texture())
+
+
+static func _texture() -> ImageTexture:
+	if _disc_tex == null:
+		_disc_tex = _make_disc()
+	return _disc_tex
+
+
+static func dot(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	disc(ci, c, Vector2(r, r), col)
+
+
+## Gefülltes Vieleck; Dreiecke und gewölbte Vierecke gehen auf dem schnellen Weg.
+static func fill(ci: CanvasItem, pts: PackedVector2Array, col: Color) -> void:
+	# Alles als texturiertes Viereck: so landet eine ganze Figur in einem einzigen Zeichen-Stapel
+	var n := pts.size()
+	if n == 4:
+		# Vierecke immer ohne Triangulierung (schlagende Flügel dürfen sich überkreuzen):
+		# geteilt wird an einer einspringenden Ecke, falls es eine gibt
+		var area := (pts[2] - pts[0]).cross(pts[3] - pts[1])
+		var start := 0
+		for k in 4:
+			if (pts[k] - pts[(k + 3) % 4]).cross(pts[(k + 1) % 4] - pts[k]) * area < 0.0:
+				start = k
+				break
+		var q := PackedVector2Array([pts[start], pts[(start + 1) % 4], pts[(start + 2) % 4], pts[(start + 3) % 4]])
+		ci.draw_primitive(q, PackedColorArray([col]), SOLID_UV, _texture())
+		return
+	var turn := 0.0
+	for i in n:
+		var z := (pts[(i + 1) % n] - pts[i]).cross(pts[(i + 2) % n] - pts[(i + 1) % n])
+		if z * turn < 0.0:
+			ci.draw_colored_polygon(pts, col)   # eingebuchtet
+			return
+		if z != 0.0:
+			turn = z
+	var cols := PackedColorArray([col])
+	var i := 1
+	while i < n - 1:
+		var quad := PackedVector2Array([pts[0], pts[i], pts[i + 1], pts[mini(i + 2, n - 1)]])
+		ci.draw_primitive(quad, cols, SOLID_UV, _texture())
+		i += 2
+
+
+static func line(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, width: float = 1.5) -> void:
+	var side := (b - a).normalized().orthogonal() * (width * 0.5 * DISC_OUT + 0.15)
+	ci.draw_primitive(PackedVector2Array([a + side, b + side, b - side, a - side]), PackedColorArray([col]), LINE_UV, _texture())
+
+
+static func box(ci: CanvasItem, r: Rect2, col: Color) -> void:
+	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	ci.draw_primitive(pts, PackedColorArray([col]), SOLID_UV, _texture())
+
+
+## Linienzug aus einzelnen Strichen (viel schneller als draw_polyline), runde Gelenke.
+static func stroke(ci: CanvasItem, pts: PackedVector2Array, col: Color, width: float) -> void:
+	for i in pts.size() - 1:
+		line(ci, pts[i], pts[i + 1], col, width)
+	if width >= 3.0:
+		for i in range(1, pts.size() - 1):
+			dot(ci, pts[i], width * 0.5, col)
+
+
+## Bogen oder Kreislinie aus wenigen Strichen.
+static func arc(ci: CanvasItem, c: Vector2, r: float, from: float, to: float, steps: int, col: Color, width: float) -> void:
+	var n := clampi(steps - 1, 3, 14)
+	var last := c + Vector2.from_angle(from) * r
+	for i in n:
+		var p := c + Vector2.from_angle(lerpf(from, to, float(i + 1) / n)) * r
+		line(ci, last, p, col, width)
+		last = p
+
+
+static func _make_disc() -> ImageTexture:
+	var img := Image.create(DISC_SIZE, DISC_SIZE, false, Image.FORMAT_RGBA8)
+	var mid := DISC_SIZE * 0.5
+	var r := mid - DISC_MARGIN
+	for y in DISC_SIZE:
+		for x in DISC_SIZE:
+			var dist := Vector2(x + 0.5 - mid, y + 0.5 - mid).length()
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(r - dist + 0.5, 0.0, 1.0)))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
 
 static func ellipse(center: Vector2, radius: Vector2, rot: float = 0.0, segments: int = 28) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -18,11 +122,11 @@ static func closed(pts: PackedVector2Array) -> PackedVector2Array:
 
 
 ## Kopfbedeckung je nach Karte: Weltraumhaube auf dem Mond, Nikolausmütze an Weihnachten.
-static func headwear(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
 	if Game.space:
 		helmet(ci, c, r)
 	elif Game.xmas:
-		santa_hat(ci, c, r)
+		santa_hat(ci, c, r, swing)
 
 
 ## Rote Nikolausmütze auf einem Kopf (gleiche Mitte/Radien wie die Weltraumhaube),
@@ -36,29 +140,29 @@ static func santa_hat(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0
 	cone.append(Vector2(c.x - r.x * 0.05, band_y - r.y * 1.05))
 	cone.append(Vector2(c.x + r.x * 0.45, band_y - r.y * 0.8))
 	cone.append(Vector2(c.x + r.x * 0.8, band_y))
-	ci.draw_colored_polygon(cone, red)
+	fill(ci, cone, red)
 	# Zipfel nach hinten
 	var tip_base := Vector2(c.x - r.x * 0.3, band_y - r.y * 0.9)
 	var tip := tip_base + (Vector2(c.x - r.x * 1.15, band_y - r.y * 0.25) - tip_base).rotated(swing)
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(c.x - r.x * 0.55, band_y - r.y * 0.75),
+	fill(ci, PackedVector2Array([Vector2(c.x - r.x * 0.55, band_y - r.y * 0.75),
 		Vector2(c.x - r.x * 0.05, band_y - r.y * 1.05), tip]), red.darkened(0.12))
 	# weisser Rand und Bommel
-	ci.draw_colored_polygon(ellipse(Vector2(c.x, band_y), Vector2(r.x * 0.92, r.y * 0.2)), Color(0.96, 0.96, 1.0))
-	ci.draw_circle(tip, maxf(2.5, r.x * 0.2), Color(0.96, 0.96, 1.0), true, -1.0, true)
+	DrawUtil.disc(ci, Vector2(c.x, band_y), Vector2(r.x * 0.92, r.y * 0.2), Color(0.96, 0.96, 1.0))
+	DrawUtil.dot(ci, tip, maxf(2.5, r.x * 0.2), Color(0.96, 0.96, 1.0))
 
 
 ## Gläserne Weltraumhaube (Mond-Karte) um einen Kopf.
 static func helmet(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
-	ci.draw_colored_polygon(ellipse(c, r), Color(0.6, 0.85, 1.25, 0.16))
-	ci.draw_polyline(closed(ellipse(c, r)), Color(0.85, 0.95, 1.4, 0.8), 2.0, true)
+	DrawUtil.disc(ci, c, r, Color(0.6, 0.85, 1.25, 0.16))
+	stroke(ci, closed(ellipse(c, r, 0.0, 20)), Color(0.85, 0.95, 1.4, 0.8), 2.0)
 	var shine := PackedVector2Array()
 	for i in 8:
 		var a := lerpf(-2.7, -1.75, i / 7.0)
 		shine.append(c + Vector2(cos(a) * r.x * 0.72, sin(a) * r.y * 0.72))
-	ci.draw_polyline(shine, Color(1.8, 1.9, 2.2, 0.7), 2.5, true)
+	stroke(ci, shine, Color(1.8, 1.9, 2.2, 0.7), 2.5)
 	var collar_y := c.y + r.y * 0.82
 	var half := r.x * 0.58
-	ci.draw_line(Vector2(c.x - half, collar_y), Vector2(c.x + half, collar_y), Color(0.78, 0.8, 0.88), 3.5, true)
+	line(ci, Vector2(c.x - half, collar_y), Vector2(c.x + half, collar_y), Color(0.78, 0.8, 0.88), 3.5)
 	var top := c + Vector2(r.x * 0.45, -r.y * 0.9)
-	ci.draw_line(top, top + Vector2(3, -8), Color(0.75, 0.78, 0.85), 1.5, true)
-	ci.draw_circle(top + Vector2(3, -9), 2.2, Color(2.6, 0.5, 0.4), true, -1.0, true)
+	line(ci, top, top + Vector2(3, -8), Color(0.75, 0.78, 0.85), 1.5)
+	DrawUtil.dot(ci, top + Vector2(3, -9), 2.2, Color(2.6, 0.5, 0.4))

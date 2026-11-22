@@ -65,10 +65,10 @@ const HEADS := {
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0}
 
-## Figuren mit der neuen, weicheren Animation (Squash & Stretch, Treffer, Blinzeln, Abgang)
-const ANIMATED := ["mouse", "kitten", "reindeer", "santa"]
-## Bodenlinie je Figur (Zeichen-Koordinaten): um diesen Punkt wird gestaucht und gestreckt
-const GROUND_Y := {"mouse": 9.0, "kitten": 9.0, "reindeer": 14.0, "santa": 14.0}
+## Biber-Schwanzschlag: Dauer, Moment des Treffers, Beginn des Rücksprungs
+const SLAP_TIME := 1.1
+const SLAP_HIT := 0.55
+const SLAP_BACK := 0.8
 
 const BLACK := Color(0.06, 0.06, 0.08)
 const RIM := Color(0.34, 0.32, 0.46)
@@ -126,13 +126,23 @@ var rain_on := false
 var leap_t := 0.0      ## Rentier: im Sprung (fliegt kurz)
 var prep_t := 0.0      ## Rentier: geht vor dem Sprung in die Knie
 var land_t := 0.0      ## Rentier: federt nach der Landung
-# --- Animation (Pilot: Maus, Kätzchen, Rentier, Weihnachtsmann)
+# --- Animation (siehe EnemyMotion)
+var gait_t := 0.0      ## Schrittphase: steht bei Pause, langsamer beim Bremsen
+var act_t := 0.0       ## schwingt nach einer Aktion aus
+var hit_cd := 0.0      ## bei Dauerfeuer nicht dauernd zucken
+var slap_target: Node2D   ## Biber: diesen Turm haut er gerade k.o.
+var slap_facing := 1.0
+var slap_return := 1.0    ## dahin schaute er vor dem Schlag
+var slap_ready := false   ## Biber: ein Turm ist in Reichweite, Schwanz hebt sich
+var gone_style := ""   ## Abgang: welcher
+var gone_k := 0.0      ## Abgang: Fortschritt 0..1
+var base_xf := Transform2D.IDENTITY   ## Grundhaltung beim Zeichnen
+var head_xf: Array[Transform2D] = [Transform2D.IDENTITY, Transform2D.IDENTITY]   ## Köpfe, damit Mützen/Hauben mitgehen
 var hit_t := 0.0       ## Treffer: kurz zusammenzucken
 var blink_t := 0.0
 var blink_cd := 2.0
 var ear_t := 0.0       ## Kätzchen: Ohr zuckt
 var ear_cd := 3.0
-var head_off := Vector2.ZERO   ## Kopfbewegung, damit Mützen/Hauben mitgehen
 var spawn_mult := [1.0, 1.0]   ## Leben/Tempo-Faktor, für Begleiter (Rentiere des Weihnachtsmanns)
 var play_text_t := 0.0 ## Kinder: Zeit bis zum nächsten Spruch über die Bausteine
 
@@ -155,6 +165,8 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 	path_length = curve.get_baked_length()
 	lateral = 0.0 if (flying or boss) else randf_range(-12.0, 12.0)
 	anim_t = randf() * 10.0
+	gait_t = anim_t
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ability_t = randf_range(1.5, 3.0)
 	coat = KITTEN_COATS.pick_random()
 	position = _sample(0.0)
@@ -235,6 +247,8 @@ func _process(delta: float) -> void:
 		return
 	anim_t += delta
 	hit_t = maxf(0.0, hit_t - delta)
+	hit_cd = maxf(0.0, hit_cd - delta)
+	act_t = maxf(0.0, act_t - delta)
 	land_t = maxf(0.0, land_t - delta)
 	blink_t = maxf(0.0, blink_t - delta)
 	ear_t = maxf(0.0, ear_t - delta)
@@ -252,6 +266,8 @@ func _process(delta: float) -> void:
 			slow_factor = 1.0
 	if knock_t > 0.0:
 		knock_t -= delta
+		if knock_t <= 0.0:
+			land_t = EnemyMotion.LAND_TIME
 		progress = maxf(0.0, progress - knock_v * delta)
 	else:
 		var mult := 2.4 if burrowed else 1.0
@@ -272,6 +288,7 @@ func _process(delta: float) -> void:
 		# Auf der Schleimspur rutschen alle anderen Bodengegner schneller
 		if not flying and type_id != "snail" and Game.slime != null and Game.slime.is_slimy(progress):
 			mult *= SlimeTrail.BOOST
+		gait_t += delta * minf(2.6, slow_factor * mult * Game.disco_speed())
 		var step := speed * slow_factor * mult * Game.disco_speed() * delta
 		progress += step
 		if type_id == "snail" and Game.slime != null:
@@ -297,6 +314,8 @@ func _process(delta: float) -> void:
 	position = _sample(progress)
 	if fall_t > 0.0:
 		fall_t -= delta
+		if fall_t <= 0.0:
+			land_t = EnemyMotion.LAND_TIME
 		var k := clampf(1.0 - fall_t / 0.45, 0.0, 1.0)
 		position = crash_from.lerp(position, k * k)
 	var dx := position.x - old.x
@@ -304,7 +323,12 @@ func _process(delta: float) -> void:
 		facing = signf(dx)
 	flash = maxf(0.0, flash - delta)
 	bark_t = maxf(0.0, bark_t - delta)
+	var ability_before := ability_t
+	var zap_before := zap_t
 	_ability(delta)
+	# Ein neu gestarteter Countdown heisst: die Aktion ist eben passiert
+	if ability_t > ability_before or (hovering and zap_t > zap_before):
+		act_t = EnemyMotion.ACT_TIME
 	if progress >= path_length:
 		if type_id == "cloud":
 			progress = path_length
@@ -349,7 +373,7 @@ func _ability(delta: float) -> void:
 					ability_t = 1.3
 					Fx.burst(position, Color(0.5, 0.38, 0.25), 14, 120.0, 0.5, 0.5, 200.0)
 		"beaver":
-			slap_anim = maxf(0.0, slap_anim - delta)
+			_process_slap(delta)
 			ability_t -= delta
 			if ability_t <= 0.0 and pause_t <= 0.0:
 				ability_t = randf_range(4.0, 6.0)
@@ -359,16 +383,13 @@ func _ability(delta: float) -> void:
 				if randf() < 0.5:
 					Fx.float_text(position + Vector2(0, -40), L.t("GNAW"), Color(1.6, 1.3, 0.9), 15, 25, 0.9)
 			slap_t -= delta
+			slap_ready = slap_t < 0.5 and slap_anim <= 0.0 and _nearest_tower(120.0) != null
 			if slap_t <= 0.0:
 				slap_t = 0.5
 				var target := _nearest_tower(120.0)
 				if target != null:
 					slap_t = randf_range(5.5, 7.0)
-					slap_anim = 0.4
-					target.stun(3.0)
-					Sfx.play("bonk", -3.0, 1.0, 0.08, 0.2)
-					Fx.float_text(target.global_position + Vector2(0, -50), L.t("THWACK"), Color(2.2, 1.6, 0.6), 18, 30, 1.0)
-					Fx.ring(target.global_position, Color(2.0, 1.6, 0.6), 60.0, 0.35, 4.0)
+					_start_slap(target)
 		"master":
 			shout_anim = maxf(0.0, shout_anim - delta)
 			ability_t -= delta
@@ -383,7 +404,7 @@ func _ability(delta: float) -> void:
 					Game.disturb(3.0)
 					Game.speedy.flinch()
 		"mistress":
-			pedal += (14.0 if sprint_t > 0.0 else 6.0) * delta
+			pedal += (14.0 if sprint_t > 0.0 else 6.0) * delta * minf(1.0, slow_factor) * Game.disco_speed()
 			Sfx.bike_speed(1.5 if sprint_t > 0.0 else 1.0)
 			ability_t -= delta
 			if ability_t <= 0.0:
@@ -569,6 +590,72 @@ func _ability_new(delta: float) -> void:
 					Fx.float_text(target.global_position + Vector2(0, -50), L.t("READING"), Color(2.0, 2.0, 1.4), 16, 30, 1.6)
 
 
+# ---------------------------------------------------------------- Biber: Schwanzschlag
+
+## Springt mit dem Hintern voran zum Turm und haut ihn mit dem Schwanz k.o.
+## (nur gezeichnet versetzt - für Türme und Weg bleibt er, wo er ist).
+func _start_slap(target: Node2D) -> void:
+	slap_target = target
+	slap_anim = SLAP_TIME
+	slap_return = facing
+	slap_ready = false
+	# mit dem Rücken zum Turm
+	slap_facing = -1.0 if target.position.x >= position.x else 1.0
+	z_index = 2   # vor dem Turm
+
+
+func slap_elapsed() -> float:
+	return SLAP_TIME - slap_anim
+
+
+func _process_slap(delta: float) -> void:
+	if slap_anim <= 0.0:
+		return
+	var before := slap_elapsed()
+	slap_anim = maxf(0.0, slap_anim - delta)
+	if before < SLAP_HIT and slap_elapsed() >= SLAP_HIT:
+		_slap_hit()
+	if slap_anim <= 0.0:
+		slap_target = null
+		facing = slap_return
+		z_index = 0
+
+
+func _slap_hit() -> void:
+	if not is_instance_valid(slap_target):
+		return   # inzwischen verkauft
+	slap_target.knock_out(3.0, -slap_facing)
+	var top := slap_target.global_position + Vector2(0, -14)
+	Sfx.play("bonk", -1.0, 0.9, 0.05, 0.0)
+	Fx.float_text(top + Vector2(0, -80), L.t("THWACK"), Color(1.3, 0.95, 0.35), 24, 25, 1.0)
+	Fx.ring(top + Vector2(0, 14), Color(0.95, 0.75, 0.4, 0.8), 56.0, 0.3, 3.0)
+	Fx.burst(top + Vector2(0, 30), Color(0.7, 0.6, 0.48, 0.55), 8, 110.0, 0.45, 0.5)
+	Game.shake(0.18)
+
+
+## Versatz beim Schlag: x/y = am Boden, z = Sprunghöhe.
+func _slap_offset() -> Vector3:
+	if slap_anim <= 0.0 or not is_instance_valid(slap_target):
+		return Vector3.ZERO
+	var el := slap_elapsed()
+	# so steht er, dass der Schwanz mitten auf dem Turm landet
+	var spot := slap_target.position + Vector2(slap_facing * 76.0, -34.0) - position
+	var k := 1.0
+	var high := 0.0
+	if el < 0.22:
+		k = 0.0
+	elif el < SLAP_HIT:
+		var u := (el - 0.22) / (SLAP_HIT - 0.22)
+		k = minf(1.0, u * 1.2)
+		high = -sin(u * PI) * 42.0
+	elif el >= SLAP_BACK:
+		var u := (el - SLAP_BACK) / (SLAP_TIME - SLAP_BACK)
+		k = 1.0 - u
+		high = -sin(u * PI) * 26.0
+	var ground := spot * smoothstep(0.0, 1.0, k)
+	return Vector3(ground.x, ground.y, high)
+
+
 func _nearest_tower(max_dist: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := max_dist
@@ -591,6 +678,7 @@ func emerge_at(at_progress: float) -> void:
 
 
 func _pop_up() -> void:
+	act_t = EnemyMotion.ACT_TIME
 	burrowed = false
 	knock_t = 0.0
 	Sfx.play("marmot", -6.0, 1.0, 0.08, 0.5)
@@ -628,7 +716,9 @@ func take_damage(amount: float, do_flash: bool = true) -> void:
 	hp -= amount
 	if do_flash:
 		flash = 0.08
-		hit_t = 0.16
+		if hit_cd <= 0.0:
+			hit_t = EnemyMotion.HIT_TIME
+			hit_cd = 0.45 if boss else 0.26
 	if hp <= 0.0:
 		_die()
 	elif type_id == "cow" and not enraged and hp <= max_hp * 0.5:
@@ -642,6 +732,7 @@ func take_damage(amount: float, do_flash: bool = true) -> void:
 ## Huhn: Kopf weg - flattert jetzt kopflos und im Zickzack direkt zu Speedy (nur noch Luftziel).
 func _lose_head() -> void:
 	headless = true
+	act_t = EnemyMotion.ACT_TIME
 	flying = true
 	lateral = 0.0
 	speed *= 1.2
@@ -679,6 +770,7 @@ func _crash() -> void:
 ## Kuh: wütend mit roten Augen, ab jetzt doppelt so schnell.
 func _enrage() -> void:
 	enraged = true
+	act_t = EnemyMotion.ACT_TIME
 	Sfx.play("moo_angry", -2.0, 1.0, 0.06, 0.3)
 	Fx.float_text(position + Vector2(0, -60), L.t("MOO_ANGRY"), Color(2.4, 0.6, 0.4), 22, 40, 1.3)
 	Fx.ring(position, Color(2.4, 0.5, 0.3, 0.8), 90.0, 0.4, 4.0)
@@ -687,6 +779,7 @@ func _enrage() -> void:
 
 ## Schnecke: zieht sich kurz ins Häuschen zurück.
 func _hide_in_shell() -> void:
+	act_t = EnemyMotion.ACT_TIME
 	shell_t = 2.2
 	shell_cd = 7.0
 	Sfx.play("slime", -8.0, 1.3, 0.1, 0.3)
@@ -758,30 +851,56 @@ func _die() -> void:
 	_vanish()
 
 
-## Abgang: Pilot-Figuren purzeln davon (der Weihnachtsmann fliegt davon), die anderen verschwinden sofort.
+## Abgang: purzeln, abstürzen, flüchten ... je nach Figur (EnemyMotion.EXITS).
 func _vanish() -> void:
-	if not ANIMATED.has(type_id):
-		queue_free()
-		return
+	# der Abgang beginnt dort, wo die Figur gezeichnet ist (Biber mitten im Sprung)
+	var off := _slap_offset()
+	position += Vector2(off.x, off.y + off.z)
+	slap_anim = 0.0
+	slap_target = null
+	slap_ready = false
+	z_index = 0
 	flash = 0.0
 	hit_t = 0.0
+	act_t = 0.0
+	land_t = 0.0
+	burn_t = 0.0
+	zap_show = 0.0
+	waffles.clear()
+	burrowed = false
+	hovering = false
+	disguised = false
+	modulate = Color.WHITE
 	queue_redraw()   # ohne Lebensbalken
-	var start := position
-	var dir := -facing
-	var tw := create_tween()
-	if type_id == "santa":
-		tw.tween_method(func(k: float):
-			position = start + Vector2(sin(k * 10.0) * 16.0, -k * k * 460.0)
-			rotation = sin(k * 10.0) * 0.15
-			scale = Vector2.ONE * (1.0 - k * 0.5)
-			modulate.a = 1.0 - k * k, 0.0, 1.0, 1.5)
-	else:
-		tw.tween_method(func(k: float):
-			position = start + Vector2(dir * 46.0 * k, -sin(k * PI) * 38.0)
-			rotation = dir * k * TAU * 0.8
-			scale = Vector2.ONE * (1.0 - k * 0.55)
-			modulate.a = 1.0 - k * k * k, 0.0, 1.0, 0.5)
-	tw.tween_callback(queue_free)
+	EnemyMotion.exit(self)
+
+
+## Punkt auf dem eigenen Weg (für die Flucht beim Abgang).
+func path_position(at_progress: float) -> Vector2:
+	return _sample(at_progress)
+
+
+## 0..1: holt gerade zur nächsten Aktion aus.
+func wind_amount() -> float:
+	if dead or act_t > 0.0:
+		return 0.0
+	var left := ability_t
+	match type_id:
+		"cloud":
+			left = zap_t if hovering else 999.0
+		"marmot":
+			if burrowed:
+				return 0.0
+		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus":
+			pass
+		_:
+			return 0.0
+	return smoothstep(0.0, 1.0, 1.0 - clampf(left / EnemyMotion.WIND_TIME, 0.0, 1.0))
+
+
+## 1..0: schwingt nach der Aktion aus.
+func act_amount() -> float:
+	return act_t / EnemyMotion.ACT_TIME
 
 
 ## Dauerschleifen und Musik, die dieser Gegner mitgebracht hat, wieder abstellen.
@@ -831,29 +950,68 @@ func _c(c: Color) -> Color:
 
 
 func _e(center: Vector2, r: Vector2, col: Color, rot: float = 0.0) -> void:
-	draw_colored_polygon(DrawUtil.ellipse(center, r, rot), _c(col))
+	DrawUtil.disc(self, center, r, _c(col), rot)
 
 
 func _poly(pts: Array, col: Color) -> void:
-	draw_colored_polygon(PackedVector2Array(pts), _c(col))
+	DrawUtil.fill(self, PackedVector2Array(pts), _c(col))
+
+
+## Teil der Figur um einen Gelenkpunkt drehen/verschieben/skalieren (bis _body()).
+func _part(pivot: Vector2, rot: float, off: Vector2 = Vector2.ZERO, scl: Vector2 = Vector2.ONE, parent: Transform2D = Transform2D.IDENTITY) -> Transform2D:
+	var xf := parent * Transform2D(rot, scl, 0.0, pivot + off) * Transform2D(0.0, -pivot)
+	draw_set_transform_matrix(base_xf * xf)
+	return xf
+
+
+## Wie _part, aber für einen Kopf: Mütze und Haube gehen mit.
+func _head(pivot: Vector2, rot: float, off: Vector2 = Vector2.ZERO, index: int = 0, parent: Transform2D = Transform2D.IDENTITY) -> Transform2D:
+	head_xf[index] = _part(pivot, rot, off, Vector2.ONE, parent)
+	return head_xf[index]
+
+
+func _body() -> void:
+	draw_set_transform_matrix(base_xf)
+
+
+## Auge: blinzelt, kneift bei Treffern zu, besiegt ein X.
+func _eye(p: Vector2, r: float = 1.6, col: Color = BLACK) -> void:
+	var w := maxf(2.0, r * 1.3)
+	if dead and gone_style != "flee" and gone_style != "fly":
+		DrawUtil.line(self, p + Vector2(-w, -w), p + Vector2(w, w), _c(col), 1.4)
+		DrawUtil.line(self, p + Vector2(-w, w), p + Vector2(w, -w), _c(col), 1.4)
+	elif blink_t > 0.0 or hit_t > EnemyMotion.HIT_TIME * 0.6:
+		DrawUtil.line(self, p + Vector2(-w, 0), p + Vector2(w, 0), _c(col), 1.4)
+	else:
+		DrawUtil.dot(self, p, r, _c(col))
+
+
+## Bein mit Knie: schwingt im Schritt und hebt den Fuss beim Vorholen.
+func _leg(hip: Vector2, foot: Vector2, phase: float, stride: float, col: Color, width: float, bend: float = 2.0) -> Vector2:
+	var f := foot + Vector2(sin(phase) * stride, -maxf(0.0, cos(phase)) * stride * 0.8)
+	var knee := (hip + f) * 0.5 + Vector2(bend + maxf(0.0, cos(phase)) * 2.0, 0.0)
+	DrawUtil.line(self, hip, knee, _c(col), width)
+	DrawUtil.line(self, knee, f, _c(col), width)
+	DrawUtil.dot(self, knee, width * 0.5, _c(col))
+	return f
 
 
 func _draw() -> void:
-	var hop := 0.0
-	if knock_t > 0.0:
-		hop = -sin(knock_t / 0.35 * PI) * 18.0
-	elif type_id == "kitten":
-		hop = -absf(sin(anim_t * 10.0)) * 7.0
-	elif leap_t > 0.0:
-		hop = -sin((1.0 - leap_t / 1.1) * PI) * 46.0
 	if burrowed:
 		_draw_mound()
 		return
-	# Schatten
-	if flying:
-		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 36), Vector2(radius * 0.8, radius * 0.25)), Color(0, 0, 0, 0.22))
-	else:
-		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, radius * 0.7), Vector2(radius * 1.1, radius * 0.35)), Color(0, 0, 0, 0.3))
+	var slap := _slap_offset()
+	var shift := Vector2(slap.x, slap.y)
+	var hop := EnemyMotion.lift(self) + slap.z
+	if slap_anim > 0.0:
+		facing = slap_facing
+	# Schatten: wird kleiner, je höher die Figur ist
+	var near := clampf(1.0 + hop / 120.0, 0.6, 1.1)
+	if not dead:
+		if flying:
+			DrawUtil.disc(self, Vector2(0, 36), Vector2(radius * 0.8, radius * 0.25) * near, Color(0, 0, 0, 0.22))
+		else:
+			DrawUtil.disc(self, shift + Vector2(0, radius * 0.7), Vector2(radius * 1.1, radius * 0.35) * near, Color(0, 0, 0, 0.3))
 	var s: float = DRAW_SCALE.get(type_id, 1.0)
 	var tilt := 0.0
 	if Game.disco_level > 0.0:
@@ -861,14 +1019,10 @@ func _draw() -> void:
 		var beat := Sfx.dj_beat() + float(get_instance_id() % 4) * 0.5
 		hop -= absf(sin(beat * PI)) * (12.0 if boss else 8.0) * Game.disco_level
 		tilt = sin(beat * PI * 0.5) * 0.28 * Game.disco_level
-	var sq := Vector2.ONE
-	if ANIMATED.has(type_id):
-		sq = _squash()
-		var hk := hit_t / 0.16
-		sq *= Vector2(1.0 + 0.16 * hk, 1.0 - 0.16 * hk)
-		tilt += -0.16 * hk * facing + _rock()
-		hop += float(GROUND_Y.get(type_id, 0.0)) * s * (1.0 - sq.y)
-	draw_set_transform(Vector2(0, hop), tilt, Vector2(facing * sq.x, sq.y) * s)
+	base_xf = EnemyMotion.base(self, hop, shift, tilt, s)
+	head_xf[0] = Transform2D.IDENTITY
+	head_xf[1] = Transform2D.IDENTITY
+	_body()
 	match type_id:
 		"mouse": _draw_mouse()
 		"crow": _draw_crow()
@@ -897,21 +1051,22 @@ func _draw() -> void:
 		"cloud": _draw_cloud()
 	if Game.space or Game.xmas:
 		_draw_helmets()
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(shift + Vector2(0, hop), 0.0, Vector2.ONE)
 	if zap_show > 0.0:
 		_draw_bolt()
 	if burn_t > 0.0:
 		_draw_flames()
 	if not waffles.is_empty():
 		_draw_waffles(s)
+	draw_set_transform(shift, 0.0, Vector2.ONE)
 	if (hp < max_hp or boss) and not dead:
 		var w := radius * (3.4 if boss else 2.4)
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		if Game.space or Game.xmas:
 			y -= 10.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
-		draw_rect(Rect2(-w / 2.0 - 1, y - 1, w + 2, 7), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-w / 2.0, y, w * ratio, 5), Color(1.6, 0.3, 0.3).lerp(Color(0.4, 1.6, 0.5), ratio))
+		DrawUtil.box(self, Rect2(-w / 2.0 - 1, y - 1, w + 2, 7), Color(0, 0, 0, 0.6))
+		DrawUtil.box(self, Rect2(-w / 2.0, y, w * ratio, 5), Color(1.6, 0.3, 0.3).lerp(Color(0.4, 1.6, 0.5), ratio))
 		if boss:
 			draw_string(ThemeDB.fallback_font, Vector2(-100, y - 6), display_name, HORIZONTAL_ALIGNMENT_CENTER, 200, 15, Color(1.0, 0.85, 0.5))
 	if disguised:
@@ -919,15 +1074,15 @@ func _draw() -> void:
 
 
 func _draw_mouse() -> void:
-	var cyc := anim_t * 22.0
+	var cyc := gait_t * 22.0
 	var sniff := sin(anim_t * 31.0) * 0.8
-	head_off = Vector2(0, -absf(sin(cyc)) * 1.2)
-	var hd := head_off
+	var hd := Vector2(0, -absf(sin(cyc)) * 1.2)
+	head_xf[0] = Transform2D(0.0, hd)
 	# Schwanz: Welle läuft nach hinten, die Spitze schwingt stärker
 	var tail := PackedVector2Array()
 	for i in 9:
 		tail.append(Vector2(-12.0 - i * 3.6, 2.0 + sin(anim_t * 9.0 - i * 0.7) * (1.0 + i * 0.45)))
-	draw_polyline(tail, _c(Color(0.85, 0.55, 0.6)), 2.0, true)
+	DrawUtil.stroke(self, tail, _c(Color(0.85, 0.55, 0.6)), 2.0)
 	# Füsse trippeln abwechselnd
 	for k in 2:
 		var ph := cyc + k * PI
@@ -940,40 +1095,58 @@ func _draw_mouse() -> void:
 	var ear_rot := sin(cyc - 1.2) * 0.25
 	_e(Vector2(7, -10) + hd, Vector2(5.5, 5.5), Color(0.64, 0.64, 0.7), ear_rot)
 	_e(Vector2(7, -10) + hd, Vector2(3.5, 3.5), Color(0.95, 0.6, 0.68), ear_rot)
-	if blink_t > 0.0:
-		draw_line(Vector2(13.5, -5) + hd, Vector2(16.5, -5) + hd, _c(Color(0.02, 0.02, 0.02)), 1.2, true)
-	else:
-		_e(Vector2(15, -5) + hd, Vector2(1.7, 1.7), Color(0.02, 0.02, 0.02))
+	_eye(Vector2(15, -5) + hd, 1.7, Color(0.02, 0.02, 0.02))
 	# Schnüffelnase und zuckende Schnurrhaare
 	_e(Vector2(20 + sniff * 0.4, -2) + hd, Vector2(2.2, 2.0), Color(1.0, 0.55, 0.65))
 	for k in 2:
-		draw_line(Vector2(18, -1 + k * 2) + hd, Vector2(27, -3 + k * 5 + sniff) + hd, Color(0.9, 0.9, 0.9, 0.5), 1.0, true)
+		DrawUtil.line(self, Vector2(18, -1 + k * 2) + hd, Vector2(27, -3 + k * 5 + sniff) + hd, Color(0.9, 0.9, 0.9, 0.5), 1.0)
 
 
 func _draw_crow() -> void:
-	var flap := sin(anim_t * 14.0) * 0.5 + 0.5
+	var w := gait_t * 14.0
+	var flap := sin(w)
+	var tip := sin(w - 0.9)   # die Flügelspitze hinkt hinterher
+	var black := Color(0.09, 0.09, 0.12)
+	var caw := maxf(0.0, sin(anim_t * 3.0) - 0.75) * 4.0   # krächzt zwischendurch
+	# hinterer Flügel
+	_poly([Vector2(0, -4), Vector2(10, -4), Vector2(6, -8 - 12.0 * flap), Vector2(0, -8 - 18.0 * tip)], black)
+	# Schwanz steuert mit
+	_part(Vector2(-14, 0), sin(w - 1.6) * 0.3)
 	_poly([Vector2(-14, -2), Vector2(-30, -7), Vector2(-30, 7), Vector2(-14, 3)], Color(0.1, 0.1, 0.13))
+	_body()
+	# angezogene Füsschen baumeln
+	for x: float in [-5.0, 1.0]:
+		DrawUtil.line(self, Vector2(x, 6), Vector2(x - 5.0, 12.0 + sin(w - 2.0) * 2.0), _c(Color(0.3, 0.3, 0.33)), 1.6)
 	_e(Vector2.ZERO, Vector2(17.5, 10.5), RIM)
-	_e(Vector2.ZERO, Vector2(16, 9), Color(0.09, 0.09, 0.12))
+	_e(Vector2.ZERO, Vector2(16, 9), black)
+	# Kopf gleicht den Flügelschlag aus
+	_head(Vector2(9, -2), -sin(w) * 0.12 - caw * 0.12, Vector2(0, -cos(w) * 2.0))
 	_e(Vector2(14, -5), Vector2(9.5, 9.5), RIM)
-	_e(Vector2(14, -5), Vector2(8, 8), Color(0.09, 0.09, 0.12))
-	_poly([Vector2(20, -8), Vector2(31, -3), Vector2(20, -1)], Color(1.0, 0.65, 0.15))
-	_e(Vector2(16, -7), Vector2(2.2, 2.2), Color(1.8, 1.5, 0.3))
-	_poly([Vector2(-6, -3), Vector2(8, -3), Vector2(-2, -8 - 24 * flap), Vector2(-16, -6 - 16 * flap)], Color(0.18, 0.18, 0.24))
+	_e(Vector2(14, -5), Vector2(8, 8), black)
+	_poly([Vector2(20, -8), Vector2(31, -4 - caw * 2.0), Vector2(20, -4)], Color(1.0, 0.65, 0.15))
+	_poly([Vector2(20, -3.5), Vector2(29, -2 + caw * 3.0), Vector2(20, -1)], Color(0.85, 0.5, 0.1))
+	_eye(Vector2(16, -7), 2.2, Color(1.8, 1.5, 0.3))
+	_body()
+	# vorderer Flügel: Arm und nachziehende Schwungfedern
+	var joint_a := Vector2(4, -5 - 14.0 * flap)
+	var joint_b := Vector2(-9, -5 - 12.0 * flap)
+	var wing := Color(0.18, 0.18, 0.24)
+	_poly([Vector2(-6, -3), Vector2(8, -3), joint_a, joint_b], wing)
+	_poly([joint_a, joint_b, Vector2(-18, -7 - 24.0 * tip), Vector2(-8, -8 - 27.0 * tip)], wing)
 
 
 func _draw_kitten() -> void:
 	var light := coat.lightened(0.25)
-	var h := absf(sin(anim_t * 10.0))   # Höhe im Hüpfer (0 = am Boden)
-	head_off = Vector2(0, cos(anim_t * 10.0) * 1.3)   # Kopf federt etwas hinterher
-	var hd := head_off
+	var h := absf(sin(gait_t * 10.0))   # Höhe im Hüpfer (0 = am Boden)
+	var hd := Vector2(0, cos(gait_t * 10.0) * 1.3)   # Kopf federt etwas hinterher
+	head_xf[0] = Transform2D(0.0, hd)
 	# Schwanz: schwingt verzögert, die Spitze ringelt sich
 	var tail := PackedVector2Array()
 	for i in 7:
 		var t := i / 6.0
 		tail.append(Vector2(-10.0 - t * 7.0 + sin(anim_t * 5.0 - t * 2.2) * t * 4.0,
 			-2.0 - t * 15.0 + sin(anim_t * 6.0 - t * 1.8) * (1.0 + t * 3.0)))
-	draw_polyline(tail, _c(coat.darkened(0.2)), 4.0, true)
+	DrawUtil.stroke(self, tail, _c(coat.darkened(0.2)), 4.0)
 	# Pfoten: am Boden gestreckt, in der Luft angezogen
 	for x: float in [-6.0, 6.0]:
 		_e(Vector2(x + (1.5 if x > 0.0 else -1.5) * h, 8.0 - h * 3.0), Vector2(3, 2.5), coat.darkened(0.15))
@@ -997,8 +1170,8 @@ func _draw_kitten() -> void:
 	_poly(in2, Color(1.0, 0.6, 0.7))
 	# Grosse Kulleraugen, die blinzeln
 	for ex: float in [7.0, 14.0]:
-		if blink_t > 0.0:
-			draw_line(Vector2(ex - 2.5, -9) + hd, Vector2(ex + 2.5, -9) + hd, _c(Color(0.05, 0.05, 0.08)), 1.5, true)
+		if blink_t > 0.0 or hit_t > 0.1 or dead:
+			_eye(Vector2(ex, -9) + hd, 2.2, Color(0.05, 0.05, 0.08))
 		else:
 			_e(Vector2(ex, -9) + hd, Vector2(2.8, 3.2), Color(0.05, 0.05, 0.08))
 			_e(Vector2(ex + 0.8, -10.2) + hd, Vector2(1.0, 1.0), Color(2.0, 2.0, 2.0))
@@ -1006,38 +1179,44 @@ func _draw_kitten() -> void:
 
 
 func _draw_raccoon() -> void:
-	var bob := absf(sin(anim_t * 11.0)) * 2.0
+	var g := gait_t * 11.0
 	var grey := Color(0.48, 0.47, 0.5)
-	# Geringelter Schwanz
+	var mask := Color(0.1, 0.1, 0.12)
+	var paw := Color(0.18, 0.18, 0.2)
+	# Ringelschwanz: die Welle läuft bis zur Spitze
 	for i in 5:
-		var p := Vector2(-18.0 - i * 5.0, -6.0 - i * 3.0 + sin(anim_t * 5.0 + i * 0.6) * 2.0 - bob)
-		_e(p, Vector2(5, 5), grey if i % 2 == 0 else Color(0.15, 0.15, 0.17))
+		var wave := sin(g * 0.5 - i * 0.8) * (1.0 + i * 1.3)
+		_e(Vector2(-18.0 - i * 5.0, -6.0 - i * 3.0 + wave), Vector2(5, 5), grey if i % 2 == 0 else Color(0.15, 0.15, 0.17))
 	for i in 4:
 		var x: float = [-12.0, -5.0, 6.0, 13.0][i]
-		var swing := sin(anim_t * 11.0 + i * PI * 0.5) * 3.0
-		draw_line(Vector2(x, 4 - bob), Vector2(x + swing, 15), _c(Color(0.18, 0.18, 0.2)), 5.0, true)
-	_e(Vector2(0, -bob), Vector2(20.5, 13), RIM)
-	_e(Vector2(0, -bob), Vector2(19, 11.5), grey)
-	_e(Vector2(17, -11 - bob), Vector2(11, 9.5), RIM)
-	_e(Vector2(17, -11 - bob), Vector2(10, 8.5), Color(0.78, 0.77, 0.78))
-	_poly([Vector2(10, -17 - bob), Vector2(11, -26 - bob), Vector2(17, -19 - bob)], grey)
-	_poly([Vector2(19, -19 - bob), Vector2(24, -26 - bob), Vector2(25, -16 - bob)], grey)
-	# Die typische Räubermaske
-	_e(Vector2(18, -12 - bob), Vector2(9, 3.6), Color(0.1, 0.1, 0.12))
-	_e(Vector2(15, -12.5 - bob), Vector2(1.6, 1.6), Color(1.8, 1.6, 0.8))
-	_e(Vector2(22, -12.5 - bob), Vector2(1.6, 1.6), Color(1.8, 1.6, 0.8))
-	_e(Vector2(28, -8 - bob), Vector2(2.4, 2.0), Color(0.05, 0.05, 0.05))
+		_e(_leg(Vector2(x, 4), Vector2(x, 14), g + i * PI * 0.5, 4.5, paw, 4.5, 2.0 if i < 2 else -1.5), Vector2(3, 1.8), paw)
+	_e(Vector2.ZERO, Vector2(20.5, 13), RIM)
+	_e(Vector2.ZERO, Vector2(19, 11.5), grey)
+	# schaut sich verstohlen um
+	var peek := sin(anim_t * 1.6)
+	_head(Vector2(12, -5), sin(g - 1.0) * 0.1 + peek * 0.14, Vector2(0, sin(g * 2.0 - 1.0) * 1.2))
+	_e(Vector2(17, -11), Vector2(11, 9.5), RIM)
+	_e(Vector2(17, -11), Vector2(10, 8.5), Color(0.78, 0.77, 0.78))
+	var flick := sin(ear_t / 0.25 * PI) * 3.0
+	_poly([Vector2(10, -17), Vector2(11 - flick, -26 + flick), Vector2(17, -19)], grey)
+	_poly([Vector2(19, -19), Vector2(24 + sin(g - 2.0), -26), Vector2(25, -16)], grey)
+	# Die typische Räubermaske, die Augen huschen hin und her
+	_e(Vector2(18, -12), Vector2(9, 3.6), mask)
+	_eye(Vector2(15 + peek, -12.5), 1.6, Color(1.8, 1.6, 0.8))
+	_eye(Vector2(22 + peek, -12.5), 1.6, Color(1.8, 1.6, 0.8))
+	_e(Vector2(28, -8 + sin(anim_t * 24.0) * 0.6), Vector2(2.4, 2.0), Color(0.05, 0.05, 0.05))
+	_body()
 
 
 ## Wandernder Erdhügel, solange das Murmeltier unter der Erde gräbt.
 func _draw_mound() -> void:
 	var wob := sin(anim_t * 18.0) * 1.5
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 4), Vector2(22, 9)), Color(0, 0, 0, 0.3))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, wob * 0.3), Vector2(20, 10 + wob)), Color(0.36, 0.26, 0.17))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(-3, -3), Vector2(12, 5)), Color(0.48, 0.36, 0.24))
+	DrawUtil.disc(self, Vector2(0, 4), Vector2(22, 9), Color(0, 0, 0, 0.3))
+	DrawUtil.disc(self, Vector2(0, wob * 0.3), Vector2(20, 10 + wob), Color(0.36, 0.26, 0.17))
+	DrawUtil.disc(self, Vector2(-3, -3), Vector2(12, 5), Color(0.48, 0.36, 0.24))
 	for k in 4:
 		var a := anim_t * 6.0 + k * 1.7
-		draw_circle(Vector2(cos(a) * 16.0, -4.0 + sin(a * 1.3) * 5.0), 2.2, Color(0.42, 0.31, 0.2), true, -1.0, true)
+		DrawUtil.dot(self, Vector2(cos(a) * 16.0, -4.0 + sin(a * 1.3) * 5.0), 2.2, Color(0.42, 0.31, 0.2))
 
 
 func _draw_flames() -> void:
@@ -1050,110 +1229,192 @@ func _draw_flames() -> void:
 
 
 func _draw_marmot() -> void:
-	var bob := absf(sin(anim_t * 10.0)) * 2.0
+	var g := gait_t * 10.0
+	var wind := wind_amount()   # gleich gräbt es sich ein
 	var fur := Color(0.56, 0.43, 0.3)
 	var dark := Color(0.36, 0.26, 0.17)
+	var light := Color(0.72, 0.6, 0.45)
 	for i in 4:
 		var x: float = [-10.0, -4.0, 6.0, 12.0][i]
-		var swing := sin(anim_t * 10.0 + i * PI * 0.5) * 3.0
-		draw_line(Vector2(x, 4 - bob), Vector2(x + swing, 13), _c(dark), 5.0, true)
-	_e(Vector2(-17, -1 - bob), Vector2(6, 4), dark, 0.4)  # kurzer Schwanz
-	_e(Vector2(0, -bob), Vector2(18.5, 12.5), RIM)
-	_e(Vector2(0, -bob), Vector2(17, 11), fur)
-	_e(Vector2(3, 3 - bob), Vector2(10, 6), Color(0.72, 0.6, 0.45))  # heller Bauch
-	_e(Vector2(15, -8 - bob), Vector2(10.5, 9.5), RIM)
-	_e(Vector2(15, -8 - bob), Vector2(9.5, 8.5), fur)
-	_e(Vector2(10, -16 - bob), Vector2(3.2, 3), dark)  # Ohr
-	_e(Vector2(21, -6 - bob), Vector2(5.5, 4.5), Color(0.72, 0.6, 0.45))  # Schnauze
-	_e(Vector2(25, -7 - bob), Vector2(2.2, 1.8), Color(0.08, 0.06, 0.05))  # Nase
-	_e(Vector2(16, -11 - bob), Vector2(1.8, 1.8), Color(0.05, 0.04, 0.04))  # Auge
-	draw_rect(Rect2(21, -3 - bob, 3, 4), _c(Color(1.0, 0.98, 0.9)))  # Nagezähne
+		var ph := g + i * PI * 0.5 + (anim_t * 26.0 if i >= 2 else 0.0) * ceilf(wind)   # Vorderpfoten scharren
+		_leg(Vector2(x, 4), Vector2(x, 12.5), ph, 4.0, dark, 4.5, 1.5 if i < 2 else -1.0)
+	_e(Vector2(-17, -1), Vector2(6, 4), dark, 0.4 + sin(g - 1.0) * 0.5)  # wippender Stummelschwanz
+	_e(Vector2.ZERO, Vector2(18.5, 12.5), RIM)
+	_e(Vector2.ZERO, Vector2(17, 11), fur)
+	_e(Vector2(3, 3 + sin(g * 2.0 - 1.0)), Vector2(10, 6), light)  # heller Bauch wackelt nach
+	_head(Vector2(10, -4), sin(g - 1.0) * 0.1 + wind * 0.3 - act_amount() * 0.4, Vector2(0, sin(g * 2.0 - 1.2)))
+	_e(Vector2(15, -8), Vector2(10.5, 9.5), RIM)
+	_e(Vector2(15, -8), Vector2(9.5, 8.5), fur)
+	_e(Vector2(10, -16), Vector2(3.2, 3), dark, sin(ear_t / 0.25 * PI) * 0.8)  # Ohr
+	_e(Vector2(21, -6), Vector2(5.5, 4.5), light)  # Schnauze
+	_e(Vector2(25, -7), Vector2(2.2, 1.8), Color(0.08, 0.06, 0.05))  # Nase
+	_eye(Vector2(16, -11), 1.8, Color(0.05, 0.04, 0.04))
+	var chatter := maxf(0.0, sin(anim_t * 2.2)) * absf(sin(anim_t * 28.0)) * 1.5
+	DrawUtil.box(self, Rect2(21, -3, 3, 3 + chatter), _c(Color(1.0, 0.98, 0.9)))  # Nagezähne mümmeln
+	_body()
 
 
 func _draw_bees() -> void:
 	draw_texture_rect(Fx.dot_texture(), Rect2(-30, -26, 60, 48), false, Color(1.6, 1.3, 0.3, 0.18))
+	_body()
+	# der Schwarm stiebt bei Treffern auseinander, am Ende ganz
+	var scatter := 1.0 + hit_t / EnemyMotion.HIT_TIME * 0.5 + gone_k * 2.5
 	for i in 8:
 		var a := anim_t * 2.6 + i * TAU / 8.0 + sin(anim_t * 4.0 + i) * 0.6
-		var r := 11.0 + 7.0 * sin(anim_t * 1.7 + i * 1.3)
-		var p := Vector2(cos(a) * r, sin(a) * r * 0.7 - 4.0)
+		var r := (11.0 + 7.0 * sin(anim_t * 1.7 + i * 1.3)) * scatter
+		var trail := sin(gait_t * 3.0 - i * 0.7) * 5.0   # Nachzügler
+		var p := Vector2(cos(a) * r + trail, sin(a) * r * 0.7 - 4.0 + sin(anim_t * 19.0 + i) * 1.2)
+		var bank := cos(a) * 0.4   # legt sich in die Kurve
 		var flap := absf(sin(anim_t * 40.0 + i))
-		draw_colored_polygon(DrawUtil.ellipse(p + Vector2(-1, -3), Vector2(3, 2 + flap * 2), -0.5), Color(1.6, 1.7, 2.0, 0.55))
-		draw_colored_polygon(DrawUtil.ellipse(p, Vector2(4.5, 3)), _c(Color(1.0, 0.78, 0.1)))
-		draw_line(p + Vector2(-1, -2.6), p + Vector2(-1, 2.6), _c(Color(0.08, 0.06, 0.04)), 1.4)
-		draw_line(p + Vector2(1.6, -2.4), p + Vector2(1.6, 2.4), _c(Color(0.08, 0.06, 0.04)), 1.4)
-		draw_circle(p + Vector2(4, 0), 1.6, _c(Color(0.1, 0.08, 0.05)), true, -1.0, true)
+		DrawUtil.disc(self, p + Vector2(-1, -3), Vector2(3, 2 + flap * 2), Color(1.6, 1.7, 2.0, 0.55), -0.5 + bank)
+		DrawUtil.disc(self, p, Vector2(4.5, 3), _c(Color(1.0, 0.78, 0.1)), bank)
+		var along := Vector2.from_angle(bank)
+		var across := along.orthogonal() * 2.5
+		var dark := _c(Color(0.08, 0.06, 0.04))
+		DrawUtil.line(self, p - along + across, p - along - across, dark, 1.4)
+		DrawUtil.line(self, p + along * 1.6 + across, p + along * 1.6 - across, dark, 1.4)
+		DrawUtil.dot(self, p + along * 4.0, 1.6, _c(Color(0.1, 0.08, 0.05)))
 
 
 func _draw_beaver() -> void:
-	var bob := 0.0 if pause_t > 0.0 else absf(sin(anim_t * 9.0)) * 2.0
-	var fur := Color(0.46, 0.3, 0.17)
+	var slapping := slap_anim > 0.0
+	var el := slap_elapsed()
+	var gnawing := pause_t > 0.0 and not slapping
+	var g := gait_t * 9.0
+	var fur := Color(0.58, 0.38, 0.22)
 	var dark := Color(0.28, 0.19, 0.12)
-	# Paddelschwanz, beim Schlag hochgerissen
-	var tail_rot := -1.1 * (slap_anim / 0.4) if slap_anim > 0.0 else 0.15
-	draw_set_transform(Vector2(-18.0 * facing, 2 - bob), tail_rot * facing, Vector2(facing, 1.0))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(-12, 0), Vector2(14, 6)), _c(Color(0.2, 0.16, 0.13)))
-	for k in 3:
-		draw_line(Vector2(-22 + k * 7, -4), Vector2(-18 + k * 7, 4), _c(Color(0.3, 0.25, 0.2)), 1.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
+	# Paddelschwanz: hebt sich, sobald ein Turm in Reichweite ist, und saust dann von oben herunter
+	var root_p := Vector2(-17, 0)
+	var big := 1.0
+	var rot := 0.12 + sin(g - 1.2) * 0.22
+	var swoosh := 0.0
+	if slap_ready:
+		rot = 0.9 + sin(anim_t * 28.0) * 0.15
+		big = 1.2
+	if slapping:
+		var swing_from := SLAP_HIT - 0.12
+		if el < 0.22:
+			rot = lerpf(0.5, 2.2, el / 0.22) + sin(anim_t * 40.0) * 0.08
+			big = lerpf(1.2, 1.8, el / 0.22)
+		elif el < swing_from:
+			rot = 2.2
+			big = 1.8
+		elif el < SLAP_HIT:
+			var k := (el - swing_from) / 0.12
+			rot = lerpf(2.2, -0.2, k * k)
+			big = 1.9
+			swoosh = 1.0
+		elif el < SLAP_BACK:
+			var k := (el - SLAP_HIT) / (SLAP_BACK - SLAP_HIT)
+			rot = -0.2 + sin(k * PI * 3.0) * 0.25 * (1.0 - k)
+			big = 1.9
+			swoosh = maxf(0.0, 1.0 - k * 3.0)
+		else:
+			var k := (el - SLAP_BACK) / (SLAP_TIME - SLAP_BACK)
+			rot = lerpf(0.6, 0.12, k)
+			big = lerpf(1.9, 1.0, k)
 	for i in 4:
 		var x: float = [-10.0, -4.0, 7.0, 13.0][i]
-		var swing := 0.0 if pause_t > 0.0 else sin(anim_t * 9.0 + i * PI * 0.5) * 3.0
-		draw_line(Vector2(x, 4 - bob), Vector2(x + swing, 14), _c(dark), 5.0, true)
-	_e(Vector2(0, -bob), Vector2(21.5, 14), RIM)
-	_e(Vector2(0, -bob), Vector2(20, 12.5), fur)
-	_e(Vector2(18, -8 - bob), Vector2(10.5, 9.5), RIM)
-	_e(Vector2(18, -8 - bob), Vector2(9.5, 8.5), fur)
-	_e(Vector2(12, -16 - bob), Vector2(3, 2.6), dark)
-	_e(Vector2(24, -6 - bob), Vector2(5.5, 4.5), Color(0.55, 0.38, 0.24))
-	_e(Vector2(28, -8 - bob), Vector2(2.4, 2.0), Color(0.06, 0.05, 0.04))
-	_e(Vector2(19, -11 - bob), Vector2(1.8, 1.8), Color(0.05, 0.04, 0.04))
-	draw_rect(Rect2(24, -3 - bob, 4, 5), _c(Color(1.0, 0.62, 0.15)))
-	if pause_t > 0.0:
-		var wob := sin(anim_t * 30.0) * 1.0
-		draw_colored_polygon(DrawUtil.ellipse(Vector2(32, 2 + wob), Vector2(9, 5), 0.3), _c(Color(0.55, 0.38, 0.2)))
-		draw_colored_polygon(DrawUtil.ellipse(Vector2(39, 4 + wob), Vector2(2.5, 4), 0.3), _c(Color(0.85, 0.7, 0.45)))
+		if slapping:
+			DrawUtil.line(self, Vector2(x, 4), Vector2(x + (6.0 if i >= 2 else -4.0), 13), _c(dark), 4.5)
+		else:
+			_leg(Vector2(x, 4), Vector2(x, 13.5), 0.0 if gnawing else g + i * PI * 0.5, 0.0 if gnawing else 4.0, dark, 4.5)
+	_e(Vector2.ZERO, Vector2(21.5, 14), RIM)
+	_e(Vector2.ZERO, Vector2(20, 12.5), fur)
+	var nod := sin(anim_t * 26.0) * 0.14 + 0.15 if gnawing else sin(g - 1.0) * 0.09
+	if slapping:
+		nod = 0.25 if el < SLAP_HIT else -0.3
+	_head(Vector2(12, -4), nod)
+	_e(Vector2(18, -8), Vector2(10.5, 9.5), RIM)
+	_e(Vector2(18, -8), Vector2(9.5, 8.5), fur)
+	_e(Vector2(12, -16), Vector2(3, 2.6), dark, sin(ear_t / 0.25 * PI) * 0.8)
+	_e(Vector2(24, -6), Vector2(5.5, 4.5), Color(0.55, 0.38, 0.24))
+	_e(Vector2(28, -8), Vector2(2.4, 2.0), Color(0.06, 0.05, 0.04))
+	if slapping or slap_ready:
+		# kneift die Augen zusammen: jetzt gilt's
+		DrawUtil.line(self, Vector2(15, -14), Vector2(22, -11.5), _c(BLACK), 2.2)
+	_eye(Vector2(19, -10.5), 1.8, Color(0.05, 0.04, 0.04))
+	var chomp := absf(sin(anim_t * 26.0)) * 2.0 if gnawing else 0.0
+	DrawUtil.box(self, Rect2(24, -3, 4, 4 + chomp), _c(Color(1.0, 0.62, 0.15)))
+	_body()
+	if gnawing:
+		var wob := sin(anim_t * 30.0)
+		DrawUtil.disc(self, Vector2(32, 2 + wob), Vector2(9, 5), _c(Color(0.55, 0.38, 0.2)), 0.3)
+		DrawUtil.disc(self, Vector2(39, 4 + wob), Vector2(2.5, 4), _c(Color(0.85, 0.7, 0.45)), 0.3)
+	# Schwanz zuoberst, damit man den Schlag sieht
+	_part(root_p, rot, Vector2.ZERO, Vector2(big, big))
+	var paddle := Color(0.6, 0.44, 0.32)
+	_poly([Vector2(-14, -3), Vector2(-25, -5), Vector2(-25, 5), Vector2(-14, 3)], dark)
+	_e(Vector2(-32, 0), Vector2(14.5, 7.5), Color(0.13, 0.1, 0.08))
+	_e(Vector2(-32, 0), Vector2(13, 6.2), paddle)
+	for k in 4:
+		DrawUtil.line(self, Vector2(-42 + k * 6, -4), Vector2(-38 + k * 6, 4), _c(paddle.lightened(0.2)), 1.1)
+		DrawUtil.line(self, Vector2(-38 + k * 6, -4), Vector2(-42 + k * 6, 4), _c(paddle.lightened(0.2)), 1.1)
+	_body()
+	if swoosh > 0.0:
+		# Wischspur von oben auf den Turm
+		for k in 3:
+			var r := (24.0 + k * 10.0) * big * 0.8
+			DrawUtil.arc(self, root_p, r, PI + 1.7, PI + 0.1, 8, Color(0.95, 0.95, 1.0, swoosh * (0.6 - k * 0.15)), 3.5 - k * 0.7)
+		if el >= SLAP_HIT:
+			var hit_p := root_p + Vector2(-60, 12)
+			for k in 8:
+				var out := Vector2.from_angle(k * TAU / 8.0)
+				DrawUtil.line(self, hit_p + out * 10.0, hit_p + out * (18.0 + (k % 2) * 9.0), Color(1.3, 1.1, 0.4, swoosh), 3.5)
 
 
 ## Herrchen: glatzkoepfig, an Kruecken, linkes Bein im roten Gips.
 func _draw_master() -> void:
-	var step := sin(anim_t * 3.0)
+	var step := sin(gait_t * 3.0)
+	var wind := wind_amount()
+	var act := act_amount()
 	var bob := absf(step) * 3.0
 	var skin := Color(0.95, 0.78, 0.65)
 	var metal := Color(0.72, 0.74, 0.8)
 	var jeans := Color(0.22, 0.3, 0.5)
-	draw_line(Vector2(-2, -50 - bob), Vector2(-8 - step * 8.0, 22), _c(metal.darkened(0.3)), 3.5, true)
-	draw_line(Vector2(-2, -14 - bob), Vector2(-4 + step * 4.0, 18), _c(jeans.darkened(0.15)), 10.0, true)
+	DrawUtil.line(self, Vector2(-2, -50 - bob), Vector2(-8 - step * 8.0, 22), _c(metal.darkened(0.3)), 3.5)
+	DrawUtil.line(self, Vector2(-2, -14 - bob), Vector2(-4 + step * 4.0, 18), _c(jeans.darkened(0.15)), 10.0)
 	_e(Vector2(-2 + step * 4.0, 20), Vector2(8, 4), Color(0.12, 0.1, 0.1))
 	_e(Vector2(2, -36 - bob), Vector2(19.5, 25), RIM)
 	_e(Vector2(2, -36 - bob), Vector2(18, 23.5), Color(0.3, 0.52, 0.36))
-	_e(Vector2(6, -28 - bob), Vector2(12, 12), Color(0.34, 0.58, 0.4))
+	# der Bauch wippt nach und hebt sich beim Luftholen
+	_e(Vector2(6, -28 - bob + sin(gait_t * 6.0 - 1.2) * 1.5 - wind * 5.0), Vector2(12 + wind * 2.0, 12 + wind * 3.0), Color(0.34, 0.58, 0.4))
 	var lift := 5.0 + absf(step) * 3.0
-	draw_line(Vector2(6, -14 - bob), Vector2(10, 0 - lift * 0.5), _c(jeans), 11.0, true)
-	draw_line(Vector2(10, -2 - lift * 0.5), Vector2(13, 16 - lift), _c(Color(0.86, 0.12, 0.12)), 13.0, true)
-	draw_line(Vector2(7, 2 - lift * 0.5), Vector2(15, 4 - lift * 0.5), _c(Color(1.0, 0.35, 0.35)), 1.5, true)
-	draw_line(Vector2(8, 8 - lift * 0.6), Vector2(16, 10 - lift * 0.6), _c(Color(1.0, 0.35, 0.35)), 1.5, true)
+	DrawUtil.line(self, Vector2(6, -14 - bob), Vector2(10, 0 - lift * 0.5), _c(jeans), 11.0)
+	DrawUtil.line(self, Vector2(10, -2 - lift * 0.5), Vector2(13, 16 - lift), _c(Color(0.86, 0.12, 0.12)), 13.0)
+	DrawUtil.line(self, Vector2(7, 2 - lift * 0.5), Vector2(15, 4 - lift * 0.5), _c(Color(1.0, 0.35, 0.35)), 1.5)
+	DrawUtil.line(self, Vector2(8, 8 - lift * 0.6), Vector2(16, 10 - lift * 0.6), _c(Color(1.0, 0.35, 0.35)), 1.5)
 	for k in 3:
-		draw_circle(Vector2(16 + k * 2.5, 17 - lift), 1.8, _c(skin), true, -1.0, true)
+		DrawUtil.dot(self, Vector2(16 + k * 2.5, 17 - lift + sin(anim_t * 7.0 + k * 1.4) * 1.2), 1.8, _c(skin))   # die Zehen wackeln
 	var crutch_top := Vector2(10, -50 - bob)
 	var crutch_foot := Vector2(24 + step * 8.0, 22)
-	draw_line(crutch_top, crutch_foot, _c(metal), 4.0, true)
-	draw_line(crutch_top + Vector2(-6, 0), crutch_top + Vector2(6, 0), _c(Color(0.25, 0.25, 0.3)), 5.0, true)
+	# beim Schimpfen fuchtelt er mit der Krücke
+	var brandish := minf(1.0, act * 2.0)
+	crutch_foot = crutch_foot.lerp(Vector2(70, -42 + sin(anim_t * 18.0) * 9.0), brandish)
+	DrawUtil.line(self, crutch_top, crutch_foot, _c(metal), 4.0)
+	DrawUtil.line(self, crutch_top + Vector2(-6, 0), crutch_top + Vector2(6, 0), _c(Color(0.25, 0.25, 0.3)), 5.0)
 	var grip := crutch_top.lerp(crutch_foot, 0.38)
-	draw_line(Vector2(8, -52 - bob), grip, _c(skin.darkened(0.1)), 7.0, true)
-	draw_line(grip + Vector2(-4, 0), grip + Vector2(5, 0), _c(Color(0.2, 0.2, 0.25)), 4.0, true)
+	DrawUtil.line(self, Vector2(8, -52 - bob), grip, _c(skin.darkened(0.1)), 7.0)
+	DrawUtil.line(self, grip + Vector2(-4, 0), grip + Vector2(5, 0), _c(Color(0.2, 0.2, 0.25)), 4.0)
 	var head := Vector2(6, -72 - bob)
-	draw_circle(head, 15.0, _c(RIM), true, -1.0, true)
-	draw_circle(head, 13.5, _c(skin), true, -1.0, true)
+	_head(head + Vector2(-3, 12), sin(gait_t * 6.0 - 1.2) * 0.06 - wind * 0.22 + sin(anim_t * 28.0) * act * 0.1,
+		Vector2(act * 3.0, -bob * 0.2 + wind * 1.5))
+	if wind > 0.0:
+		# die Backen blasen sich auf und laufen rot an
+		_e(head + Vector2(9, 5), Vector2(5, 4.5) * wind, Color(1.0, 0.5, 0.45))
+	DrawUtil.dot(self, head, 15.0, _c(RIM))
+	DrawUtil.dot(self, head, 13.5, _c(skin))
 	_e(head + Vector2(-4, -8), Vector2(5, 3), Color(1.6, 1.5, 1.45), -0.4)
 	_e(head + Vector2(-11, 2), Vector2(3, 4.5), skin.darkened(0.1))
-	draw_arc(head + Vector2(-9, 4), 8.0, 1.6, 3.2, 8, _c(Color(0.45, 0.35, 0.3)), 3.0, true)
-	draw_line(head + Vector2(4, -4), head + Vector2(11, -2), _c(Color(0.3, 0.2, 0.15)), 2.5, true)
-	draw_circle(head + Vector2(8, 0), 1.8, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
+	DrawUtil.arc(self, head + Vector2(-9, 4), 8.0, 1.6, 3.2, 8, _c(Color(0.45, 0.35, 0.3)), 3.0)
+	DrawUtil.line(self, head + Vector2(4, -4), head + Vector2(11, -2), _c(Color(0.3, 0.2, 0.15)), 2.5)
+	_eye(head + Vector2(8, 0), 1.8, Color(0.1, 0.08, 0.08))
 	_e(head + Vector2(13, 3), Vector2(2.5, 3.5), skin.darkened(0.12))
 	if shout_anim > 0.0:
 		_e(head + Vector2(9, 9), Vector2(3.5, 3 + 2.0 * absf(sin(anim_t * 14.0))), Color(0.4, 0.08, 0.1))
 	else:
-		draw_line(head + Vector2(6, 9), head + Vector2(11, 8), _c(Color(0.4, 0.15, 0.12)), 2.0, true)
+		DrawUtil.line(self, head + Vector2(6, 9), head + Vector2(11, 8 + wind * 2.0), _c(Color(0.4, 0.15, 0.12)), 2.0)
+	_body()
 
 
 ## Frauchen: braune, mittellange Haare, strampelt auf dem Indoor-Bike.
@@ -1162,71 +1423,104 @@ func _draw_mistress() -> void:
 	var skin := Color(0.96, 0.8, 0.68)
 	var hair := Color(0.45, 0.27, 0.14)
 	var legs_col := Color(0.25, 0.18, 0.35)
-	var lean := 3.0 if sprint_t > 0.0 else 0.0
-	draw_line(Vector2(-30, 22), Vector2(32, 22), _c(frame), 6.0, true)
-	draw_line(Vector2(-22, 22), Vector2(-8, -20), _c(frame), 5.0, true)
-	draw_line(Vector2(-4, 4), Vector2(24, -28), _c(frame), 5.0, true)
-	draw_line(Vector2(24, 22), Vector2(24, 4), _c(frame), 5.0, true)
-	draw_circle(Vector2(24, 4), 13.0, _c(Color(0.3, 0.3, 0.36)), true, -1.0, true)
-	draw_circle(Vector2(24, 4), 9.0, _c(Color(0.62, 0.64, 0.7)), true, -1.0, true)
+	var sprinting := sprint_t > 0.0
+	var wind := wind_amount()
+	var act := act_amount()
+	var lean := (6.0 if sprinting else 0.0) - wind * 5.0
+	# im Wiegetritt geht sie aus dem Sattel
+	var rise := Vector2(0, -absf(sin(pedal)) * 2.0) + (Vector2(2, -5) if sprinting else Vector2.ZERO)
+	DrawUtil.line(self, Vector2(-30, 22), Vector2(32, 22), _c(frame), 6.0)
+	DrawUtil.line(self, Vector2(-22, 22), Vector2(-8, -20), _c(frame), 5.0)
+	DrawUtil.line(self, Vector2(-4, 4), Vector2(24, -28), _c(frame), 5.0)
+	DrawUtil.line(self, Vector2(24, 22), Vector2(24, 4), _c(frame), 5.0)
+	DrawUtil.dot(self, Vector2(24, 4), 13.0, _c(Color(0.3, 0.3, 0.36)))
+	DrawUtil.dot(self, Vector2(24, 4), 9.0, _c(Color(0.62, 0.64, 0.7)))
 	for k in 3:
 		var a := pedal * 2.0 + k * TAU / 3.0
-		draw_line(Vector2(24, 4), Vector2(24, 4) + Vector2.from_angle(a) * 9.0, _c(Color(0.25, 0.25, 0.3)), 2.0, true)
-	draw_rect(Rect2(-16, -24, 18, 5), _c(Color(0.12, 0.12, 0.14)))
-	draw_line(Vector2(22, -30), Vector2(32, -32), _c(Color(0.12, 0.12, 0.14)), 4.0, true)
+		DrawUtil.line(self, Vector2(24, 4), Vector2(24, 4) + Vector2.from_angle(a) * 9.0, _c(Color(0.25, 0.25, 0.3)), 2.0)
+	DrawUtil.box(self, Rect2(-16, -24, 18, 5), _c(Color(0.12, 0.12, 0.14)))
+	DrawUtil.line(self, Vector2(22, -30), Vector2(32, -32), _c(Color(0.12, 0.12, 0.14)), 4.0)
 	var crank := Vector2(-2, 6)
-	var hip := Vector2(-6, -26)
+	var hip := Vector2(-6, -26) + rise
 	for side in [0.0, PI]:
 		var pedal_pos: Vector2 = crank + Vector2.from_angle(pedal + side) * 9.0
 		var mid: Vector2 = (hip + pedal_pos) / 2.0
 		var knee: Vector2 = mid + (pedal_pos - hip).normalized().orthogonal() * -12.0
 		var shade: float = 1.0 if side == 0.0 else 0.75
 		var lc := Color(legs_col.r * shade, legs_col.g * shade, legs_col.b * shade)
-		draw_line(hip, knee, _c(lc), 8.0, true)
-		draw_line(knee, pedal_pos, _c(lc), 7.0, true)
+		DrawUtil.line(self, hip, knee, _c(lc), 8.0)
+		DrawUtil.line(self, knee, pedal_pos, _c(lc), 7.0)
 		_e(pedal_pos + Vector2(3, 1), Vector2(6, 3), Color(0.95 * shade, 0.95 * shade, 1.0 * shade))
-	var shoulder := Vector2(10 + lean, -52)
-	draw_line(hip, shoulder, _c(Color(0.92, 0.35, 0.55)), 16.0, true)
-	draw_line(shoulder, Vector2(24, -32), _c(skin), 5.5, true)
-	var head := Vector2(16 + lean, -66)
-	var sway := sin(pedal * 2.0) * 1.5
-	draw_colored_polygon(PackedVector2Array([head + Vector2(-13, -6), head + Vector2(2, -13), head + Vector2(6, -6),
-		head + Vector2(-2, 2), head + Vector2(-6 + sway, 15), head + Vector2(-15 + sway, 14)]), _c(hair))
-	draw_circle(head, 10.5, _c(skin), true, -1.0, true)
-	draw_colored_polygon(PackedVector2Array([head + Vector2(-11, -2), head + Vector2(-6, -11), head + Vector2(6, -11),
+	var shoulder := Vector2(10 + lean, -52 + (3.0 if sprinting else 0.0)) + rise + Vector2(sin(pedal) * 1.5, 0)
+	DrawUtil.line(self, hip, shoulder, _c(Color(0.92, 0.35, 0.55)), 16.0)
+	DrawUtil.line(self, shoulder, Vector2(24, -32), _c(skin), 5.5)
+	var head := Vector2(16 + lean, -66 + (4.0 if sprinting else 0.0)) + rise
+	_head(head + Vector2(-3, 10), sin(pedal * 2.0 - 1.0) * 0.09 - wind * 0.15 + act * 0.1)
+	# die Haare wehen im Sprint waagrecht
+	var sway := sin(pedal * 2.0 - 1.6) * 3.0 - (9.0 if sprinting else 0.0)
+	var fly := -7.0 + sin(anim_t * 20.0) * 2.0 if sprinting else 0.0
+	if sprinting:
+		for k in 3:
+			var d := fmod(anim_t * 2.2 + k / 3.0, 1.0)
+			_e(head + Vector2(-12 - d * 20.0, -10 - sin(d * PI) * 9.0 + d * 8.0), Vector2(1.6, 2.4), Color(0.6, 1.0, 1.6, 1.0 - d), 0.6)
+	DrawUtil.fill(self, PackedVector2Array([head + Vector2(-13, -6), head + Vector2(2, -13), head + Vector2(6, -6),
+		head + Vector2(-2, 2), head + Vector2(-6 + sway, 15 + fly), head + Vector2(-15 + sway, 14 + fly)]), _c(hair))
+	DrawUtil.dot(self, head, 10.5, _c(skin))
+	DrawUtil.fill(self, PackedVector2Array([head + Vector2(-11, -2), head + Vector2(-6, -11), head + Vector2(6, -11),
 		head + Vector2(10, -5), head + Vector2(0, -6)]), _c(hair))
-	draw_line(head + Vector2(-9, -6), head + Vector2(9, -7), _c(Color(0.95, 0.3, 0.5)), 2.5, true)
-	draw_circle(head + Vector2(5, 0), 1.6, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
-	draw_line(head + Vector2(4, 5), head + Vector2(8, 5), _c(Color(0.6, 0.2, 0.25)), 1.8, true)
+	DrawUtil.line(self, head + Vector2(-9, -6), head + Vector2(9, -7), _c(Color(0.95, 0.3, 0.5)), 2.5)
+	_eye(head + Vector2(5, 0), 1.6, Color(0.1, 0.08, 0.08))
+	if sprinting:
+		_e(head + Vector2(6, 5.5), Vector2(2.2, 1.5 + absf(sin(pedal)) * 1.2), Color(0.6, 0.2, 0.25))   # schnauft
+	else:
+		DrawUtil.line(self, head + Vector2(4, 5), head + Vector2(8, 5), _c(Color(0.6, 0.2, 0.25)), 1.8)
+	_body()
 
 
 func _draw_terrier() -> void:
-	var bob := absf(sin(anim_t * 12.0)) * 3.0
-	var leg_col := Color(0.9, 0.88, 0.82)
-	var legs := [-15.0, -8.0, 8.0, 15.0]
-	for i in legs.size():
-		var x: float = legs[i]
-		var swing := sin(anim_t * 12.0 + i * PI * 0.5) * 4.0
-		draw_line(Vector2(x, 4 - bob), Vector2(x + swing, 18), _c(leg_col), 5.0, true)
-	var wag := sin(anim_t * 20.0) * 5.0
-	draw_line(Vector2(-20, -8 - bob), Vector2(-28 + wag, -24 - bob), _c(Color(0.95, 0.93, 0.88)), 4.0, true)
-	_e(Vector2(0, -bob), Vector2(23.5, 14.5), RIM)
-	_e(Vector2(0, -bob), Vector2(22, 13), Color(0.95, 0.93, 0.88))
-	_e(Vector2(-7, -6 - bob), Vector2(9, 7), Color(0.6, 0.38, 0.2))
-	_e(Vector2(20, -14 - bob), Vector2(12.5, 12.5), RIM)
-	_e(Vector2(20, -14 - bob), Vector2(11, 11), Color(0.95, 0.93, 0.88))
-	_poly([Vector2(13, -22 - bob), Vector2(17, -34 - bob), Vector2(24, -23 - bob)], Color(0.6, 0.38, 0.2))
-	_e(Vector2(30, -11 - bob), Vector2(8, 5.5), Color(0.98, 0.96, 0.92))
-	_e(Vector2(37, -12 - bob), Vector2(3, 3), Color(0.05, 0.05, 0.05))
-	_e(Vector2(23, -17 - bob), Vector2(2.2, 2.2), Color(0.05, 0.05, 0.05))
-	if bark_t > 0.0:
-		_poly([Vector2(26, -8 - bob), Vector2(37, -7 - bob), Vector2(30, -1 - bob)], Color(0.7, 0.1, 0.15))
+	var g := gait_t * 12.0
+	var wind := wind_amount()
+	var act := act_amount()
+	var white := Color(0.95, 0.93, 0.88)
+	var patch := Color(0.6, 0.38, 0.2)
+	for i in 4:
+		var x: float = [-15.0, -8.0, 8.0, 15.0][i]
+		var foot := Vector2(x + (wind * 7.0 if i >= 2 else 0.0), 17.5)
+		_leg(Vector2(x, 4), foot, g + i * PI * 0.5, 5.0 * (1.0 - wind), Color(0.9, 0.88, 0.82), 4.5, 2.5 if i < 2 else -2.0)
+	# wedelt, vor dem Bellen steht der Schwanz steif
+	var wag := sin(anim_t * (20.0 + act * 14.0)) * (1.0 - wind)
+	var tail := PackedVector2Array([Vector2(-20, -8), Vector2(-24 + wag * 2.0, -17), Vector2(-28 + wag * 6.5, -25)])
+	DrawUtil.stroke(self, tail, _c(white), 4.0)
+	_e(Vector2.ZERO, Vector2(23.5, 14.5), RIM)
+	_e(Vector2.ZERO, Vector2(22, 13), white)
+	_e(Vector2(-7, -6), Vector2(9, 7), patch)
+	var barking := bark_t > 0.0
+	_head(Vector2(14, -8), sin(g - 1.0) * 0.09 + wind * 0.3 - (0.4 if barking else 0.0), Vector2(-wind * 4.0 + (5.0 if barking else 0.0), 0))
+	_e(Vector2(20, -14), Vector2(12.5, 12.5), RIM)
+	_e(Vector2(20, -14), Vector2(11, 11), white)
+	# Schlappohr fliegt nach
+	var flop := sin(g * 2.0 - 1.6) * 3.5 + act * 5.0
+	_poly([Vector2(13, -22), Vector2(17 - flop, -34 + absf(flop) * 0.6), Vector2(24, -23)], patch)
+	if barking:
+		_poly([Vector2(26, -8), Vector2(37, -7), Vector2(30, 0)], Color(0.7, 0.1, 0.15))
+	else:
+		# hechelt
+		var pant := absf(sin(anim_t * 9.0)) * 3.0
+		_e(Vector2(29, -5 + pant * 0.5), Vector2(2.6, 2.0 + pant), Color(0.95, 0.4, 0.5))
+	_e(Vector2(30, -11 - (2.0 if barking else 0.0)), Vector2(8, 5.5), Color(0.98, 0.96, 0.92))
+	_e(Vector2(37, -12 - (2.0 if barking else 0.0)), Vector2(3, 3), Color(0.05, 0.05, 0.05))
+	if wind > 0.2:
+		DrawUtil.line(self, Vector2(19, -22), Vector2(27, -19), _c(BLACK), 1.8)
+	_eye(Vector2(23, -17), 2.2, Color(0.05, 0.05, 0.05))
+	_body()
 
 
 ## Postbote auf dem dreirädrigen Elektro-Töffli: hinten die Paketkiste, vorne der Briefkorb.
 func _draw_postman() -> void:
 	var stopped := pause_t > 0.0
-	var bump := 0.0 if stopped else absf(sin(anim_t * 9.0)) * 1.2
+	var act := act_amount()
+	var g := gait_t * 9.0
+	var bump := 0.0 if stopped else absf(sin(g)) * 1.6
 	var yellow := Color(1.0, 0.8, 0.12)
 	var dark := Color(0.16, 0.16, 0.2)
 	# Räder: hinten zwei (leicht versetzt), vorne eines
@@ -1234,8 +1528,8 @@ func _draw_postman() -> void:
 		_e(w, Vector2(9, 9), dark)
 		_e(w, Vector2(4, 4), Color(0.6, 0.6, 0.66))
 		if not stopped:
-			var a := anim_t * 14.0
-			draw_line(w + Vector2.from_angle(a) * 7.0, w - Vector2.from_angle(a) * 7.0, _c(Color(0.45, 0.45, 0.5)), 1.5, true)
+			var a := gait_t * 14.0
+			DrawUtil.line(self, w + Vector2.from_angle(a) * 7.0, w - Vector2.from_angle(a) * 7.0, _c(Color(0.45, 0.45, 0.5)), 1.5)
 	var b := Vector2(0, -bump)
 	# Trittbrett / Rahmen
 	_poly([b + Vector2(-34, -2), b + Vector2(22, -2), b + Vector2(26, 4), b + Vector2(-34, 4)], Color(0.85, 0.66, 0.08))
@@ -1244,59 +1538,67 @@ func _draw_postman() -> void:
 	_poly([b + Vector2(-40, -34), b + Vector2(-12, -34), b + Vector2(-12, -30), b + Vector2(-40, -30)], Color(0.82, 0.62, 0.06))
 	# Briefsymbol auf der Kiste
 	_poly([b + Vector2(-34, -24), b + Vector2(-18, -24), b + Vector2(-18, -13), b + Vector2(-34, -13)], Color(0.97, 0.97, 1.0))
-	draw_polyline(PackedVector2Array([b + Vector2(-34, -24), b + Vector2(-26, -17), b + Vector2(-18, -24)]), _c(Color(0.3, 0.3, 0.4)), 1.5, true)
+	DrawUtil.stroke(self, PackedVector2Array([b + Vector2(-34, -24), b + Vector2(-26, -17), b + Vector2(-18, -24)]), _c(Color(0.3, 0.3, 0.4)), 1.5)
 	# Lenksäule und Lenker
-	draw_line(b + Vector2(22, -2), b + Vector2(16, -40), _c(dark), 3.5, true)
-	draw_line(b + Vector2(12, -41), b + Vector2(21, -43), _c(dark), 3.0, true)
+	DrawUtil.line(self, b + Vector2(22, -2), b + Vector2(16, -40), _c(dark), 3.5)
+	DrawUtil.line(self, b + Vector2(12, -41), b + Vector2(21, -43), _c(dark), 3.0)
 	# Briefkorb vorne mit Briefen
 	_poly([b + Vector2(20, -24), b + Vector2(36, -24), b + Vector2(34, -10), b + Vector2(22, -10)], Color(0.3, 0.3, 0.36))
 	for i in 3:
-		_poly([b + Vector2(22 + i * 4, -30 + i), b + Vector2(30 + i * 4, -31 + i), b + Vector2(31 + i * 4, -22), b + Vector2(23 + i * 4, -22)],
+		var flutter := sin(g * 2.0 - 1.0 - i * 1.3) * 2.0 - act * sin(act * PI) * 6.0
+		_poly([b + Vector2(22 + i * 4, -30 + i + flutter), b + Vector2(30 + i * 4, -31 + i + flutter * 1.6), b + Vector2(31 + i * 4, -22), b + Vector2(23 + i * 4, -22)],
 			[Color(0.97, 0.97, 1.0), Color(0.95, 0.9, 0.75), Color(0.8, 0.9, 1.0)][i])
 	# Scheinwerfer
 	_e(b + Vector2(24, -34), Vector2(3.5, 3), Color(2.4, 2.2, 1.4))
 	# Sitz
 	_poly([b + Vector2(-12, -18), b + Vector2(2, -18), b + Vector2(2, -14), b + Vector2(-12, -14)], dark)
 	# --- Postbote
-	var p := b + Vector2(-4, 0)
+	# der Fahrer federt verzögert nach und hebt beim Klingeln vom Sitz ab
+	var p := b + Vector2(-4 - wind_amount() * 3.0, -absf(sin(g - 0.9)) * (0.0 if stopped else 1.8) - sin(act * PI) * 4.0)
 	var skin := Color(0.96, 0.78, 0.62)
 	# Beine (dunkelblaue Hose) aufs Trittbrett
-	draw_line(p + Vector2(-2, -16), p + Vector2(10, -16), _c(Color(0.15, 0.2, 0.38)), 7.0, true)
-	draw_line(p + Vector2(10, -16), p + Vector2(10, -3), _c(Color(0.15, 0.2, 0.38)), 6.0, true)
+	DrawUtil.line(self, p + Vector2(-2, -16), p + Vector2(10, -16), _c(Color(0.15, 0.2, 0.38)), 7.0)
+	DrawUtil.line(self, p + Vector2(10, -16), p + Vector2(10, -3), _c(Color(0.15, 0.2, 0.38)), 6.0)
 	_e(p + Vector2(13, -2), Vector2(5, 2.5), BLACK)
 	# Oberkörper: gelbe Jacke mit Leuchtstreifen
 	_poly([p + Vector2(-8, -18), p + Vector2(6, -18), p + Vector2(8, -42), p + Vector2(-6, -44)], yellow)
-	draw_line(p + Vector2(-7, -28), p + Vector2(7, -28), _c(Color(1.9, 1.9, 1.9)), 2.5, true)
+	DrawUtil.line(self, p + Vector2(-7, -28), p + Vector2(7, -28), _c(Color(1.9, 1.9, 1.9)), 2.5)
 	# Umhängetasche
-	draw_line(p + Vector2(-5, -43), p + Vector2(6, -22), _c(Color(0.4, 0.26, 0.14)), 2.5, true)
-	_poly([p + Vector2(-12, -26), p + Vector2(-2, -26), p + Vector2(-2, -16), p + Vector2(-12, -16)], Color(0.45, 0.3, 0.16))
+	DrawUtil.line(self, p + Vector2(-5, -43), p + Vector2(6, -22), _c(Color(0.4, 0.26, 0.14)), 2.5)
+	var bag := Vector2(sin(g - 1.6) * 1.8, 0)
+	_poly([p + Vector2(-12, -26), p + Vector2(-2, -26), p + Vector2(-2, -16) + bag, p + Vector2(-12, -16) + bag], Color(0.45, 0.3, 0.16))
 	# Arm: beim Fahren am Lenker, beim Klingeln mit Paket in die Höhe
 	if stopped:
-		var hand := p + Vector2(24, -64)
-		draw_line(p + Vector2(4, -40), hand, _c(yellow.darkened(0.1)), 5.5, true)
+		# schnellt hoch und winkt mit dem Paket
+		var up := ease(clampf((1.0 - act) * 4.0, 0.0, 1.0), 0.4)
+		var hand := p + Vector2(18, -38).lerp(Vector2(24 + sin(anim_t * 14.0) * 3.0, -64), up)
+		DrawUtil.line(self, p + Vector2(4, -40), hand, _c(yellow.darkened(0.1)), 5.5)
 		_poly([hand + Vector2(-10, -20), hand + Vector2(12, -20), hand + Vector2(12, 0), hand + Vector2(-10, 0)], Color(0.72, 0.5, 0.28))
 		_poly([hand + Vector2(-10, -20), hand + Vector2(12, -20), hand + Vector2(12, -16), hand + Vector2(-10, -16)], Color(0.6, 0.4, 0.2))
-		draw_line(hand + Vector2(1, -20), hand + Vector2(1, 0), _c(Color(0.95, 0.85, 0.55)), 2.0, true)
+		DrawUtil.line(self, hand + Vector2(1, -20), hand + Vector2(1, 0), _c(Color(0.95, 0.85, 0.55)), 2.0)
 		_e(hand + Vector2(-2, 1), Vector2(3, 3), skin)
 	else:
-		draw_line(p + Vector2(4, -40), b + Vector2(17, -41), _c(yellow.darkened(0.1)), 5.5, true)
+		DrawUtil.line(self, p + Vector2(4, -40), b + Vector2(17, -41), _c(yellow.darkened(0.1)), 5.5)
 		_e(b + Vector2(17, -41), Vector2(3, 3), skin)
 	# Kopf mit Helm und Schnauz
 	var h := p + Vector2(4, -52)
+	var nod := -0.14 + sin(anim_t * 14.0) * 0.07 if stopped else sin(g - 1.3) * 0.08 + wind_amount() * 0.15
+	_head(h + Vector2(-2, 9), nod)
 	_e(h, Vector2(9, 10), skin)
 	_e(h + Vector2(7, 1), Vector2(2.5, 2.2), Color(0.9, 0.62, 0.5))
-	_e(h + Vector2(4, -2), Vector2(1.6, 1.6), BLACK)
+	_eye(h + Vector2(4, -2))
 	_poly([h + Vector2(1, 4), h + Vector2(10, 3), h + Vector2(8, 6), h + Vector2(2, 6)], Color(0.35, 0.22, 0.14))
 	if stopped:
-		_e(h + Vector2(6, 7.5), Vector2(2.5, 2), Color(0.4, 0.1, 0.12))
+		_e(h + Vector2(6, 7.5), Vector2(2.5, 1.2 + absf(sin(anim_t * 14.0)) * 1.6), Color(0.4, 0.1, 0.12))
 	# Helm
 	var dome := PackedVector2Array()
 	for i in 13:
 		var a := lerpf(PI, TAU, i / 12.0)
 		dome.append(h + Vector2(cos(a) * 11.0, sin(a) * 10.0 - 3.0))
-	draw_colored_polygon(dome, _c(Color(0.95, 0.95, 0.98)))
-	draw_line(h + Vector2(-11, -3), h + Vector2(14, -3), _c(Color(0.25, 0.25, 0.3)), 2.5, true)
-	draw_line(h + Vector2(-3, -12), h + Vector2(3, -12.5), _c(yellow), 3.0, true)
+	DrawUtil.fill(self, dome, _c(Color(0.95, 0.95, 0.98)))
+	DrawUtil.line(self, h + Vector2(-11, -3), h + Vector2(14, -3), _c(Color(0.25, 0.25, 0.3)), 2.5)
+	DrawUtil.line(self, h + Vector2(-3, -12), h + Vector2(3, -12.5), _c(yellow), 3.0)
+	_body()
 
 
 # ---------------------------------------------------------------- Weihnachtsgegner
@@ -1307,9 +1609,9 @@ func _draw_reindeer() -> void:
 	var fur := Color(0.55, 0.36, 0.2)
 	var dark := Color(0.36, 0.22, 0.12)
 	var leaping := leap_t > 0.0
-	var g := anim_t * 11.0
-	head_off = Vector2(0, sin(g + PI) * 1.6) if not leaping else Vector2.ZERO
-	var hd := head_off
+	var g := gait_t * 11.0
+	var hd := Vector2(0, sin(g + PI) * 1.6) if not leaping else Vector2.ZERO
+	head_xf[0] = Transform2D(0.0, hd)
 	# Beine: Galopp (vorne und hinten versetzt), beim Sprung weit gestreckt
 	for i in 4:
 		var x: float = [-13.0, -7.0, 8.0, 14.0][i]
@@ -1323,7 +1625,7 @@ func _draw_reindeer() -> void:
 			var ph := g + (0.0 if front else PI * 0.6) + (i % 2) * 0.5
 			foot = Vector2(x + sin(ph) * 7.0, 14.0 - maxf(0.0, cos(ph)) * 4.0)
 		var knee := (Vector2(x, -4) + foot) / 2.0 + Vector2(-2.0 if front else 2.0, 0)
-		draw_polyline(PackedVector2Array([Vector2(x, -4), knee, foot]), _c(dark), 3.5, true)
+		DrawUtil.stroke(self, PackedVector2Array([Vector2(x, -4), knee, foot]), _c(dark), 3.5)
 		_e(foot, Vector2(2.5, 1.6), BLACK)
 	# Körper, Bauch, wippender Schwanz
 	_e(Vector2(0, -10), Vector2(20, 11), fur)
@@ -1334,20 +1636,17 @@ func _draw_reindeer() -> void:
 	_e(Vector2(21, -26) + hd, Vector2(8, 6.5), fur, 0.2)
 	_e(Vector2(28, -22) + hd, Vector2(5, 4), Color(0.75, 0.6, 0.45), 0.2)
 	_e(Vector2(32, -22) + hd, Vector2(2.4, 2.2), BLACK)
-	if blink_t > 0.0:
-		draw_line(Vector2(19.5, -28) + hd, Vector2(22.5, -28) + hd, _c(BLACK), 1.2, true)
-	else:
-		_e(Vector2(21, -28) + hd, Vector2(1.6, 1.6), BLACK)
+	_eye(Vector2(21, -28) + hd)
 	_e(Vector2(15, -31) + hd, Vector2(4, 2), dark, -0.6 + sin(g - 1.0) * 0.3)
 	# Geweih
 	var ac := _c(Color(0.78, 0.66, 0.46))
-	draw_polyline(PackedVector2Array([Vector2(18, -31) + hd, Vector2(15, -40) + hd, Vector2(10, -48) + hd]), ac, 2.5, true)
-	draw_line(Vector2(15, -40) + hd, Vector2(20, -46) + hd, ac, 2.0, true)
-	draw_line(Vector2(12, -45) + hd, Vector2(7, -44) + hd, ac, 2.0, true)
-	draw_polyline(PackedVector2Array([Vector2(22, -31) + hd, Vector2(23, -41) + hd, Vector2(20, -50) + hd]), ac, 2.5, true)
-	draw_line(Vector2(23, -41) + hd, Vector2(28, -46) + hd, ac, 2.0, true)
+	DrawUtil.stroke(self, PackedVector2Array([Vector2(18, -31) + hd, Vector2(15, -40) + hd, Vector2(10, -48) + hd]), ac, 2.5)
+	DrawUtil.line(self, Vector2(15, -40) + hd, Vector2(20, -46) + hd, ac, 2.0)
+	DrawUtil.line(self, Vector2(12, -45) + hd, Vector2(7, -44) + hd, ac, 2.0)
+	DrawUtil.stroke(self, PackedVector2Array([Vector2(22, -31) + hd, Vector2(23, -41) + hd, Vector2(20, -50) + hd]), ac, 2.5)
+	DrawUtil.line(self, Vector2(23, -41) + hd, Vector2(28, -46) + hd, ac, 2.0)
 	# rotes Halsband mit bimmelndem Glöckchen
-	draw_line(Vector2(12, -19) + hd * 0.5, Vector2(19, -14) + hd * 0.5, _c(Color(0.85, 0.1, 0.12)), 3.0, true)
+	DrawUtil.line(self, Vector2(12, -19) + hd * 0.5, Vector2(19, -14) + hd * 0.5, _c(Color(0.85, 0.1, 0.12)), 3.0)
 	var bell := Vector2(16, -13) + hd * 0.5 + Vector2(sin(g - 1.4) * 1.8, absf(sin(g - 1.4)) * 1.2)
 	_e(bell, Vector2(3, 3), Color(2.0, 1.6, 0.4))
 
@@ -1358,16 +1657,17 @@ func _draw_santa() -> void:
 	var red := Color(0.82, 0.08, 0.1)
 	var fur := Color(0.96, 0.96, 1.0)
 	var skin := Color(0.98, 0.78, 0.66)
-	var w := anim_t * 5.0
+	var w := gait_t * 5.0
 	var walk := sin(w)
 	var waving := shout_anim > 0.0
-	var laugh := clampf(shout_anim / 1.4, 0.0, 1.0) if shout_anim < 1.2 else 0.0
+	var laugh := clampf(shout_anim / 1.4, 0.0, 1.0)
+	var inhale := wind_amount()
 	var shake := sin(anim_t * 38.0) * 2.5 * laugh
 	# Stiefel: abwechselnd anheben
 	for side: float in [-1.0, 1.0]:
 		var lift := maxf(0.0, sin(w * side)) * 4.0
 		var f := Vector2(side * 9.0 + walk * side * 4.0, 12.0 - lift)
-		draw_line(Vector2(side * 8, -10), f, _c(red.darkened(0.2)), 9.0, true)
+		DrawUtil.line(self, Vector2(side * 8, -10), f, _c(red.darkened(0.2)), 9.0)
 		_e(f + Vector2(3, 2), Vector2(8, 4), BLACK)
 	# Sack hinten: hüpft verzögert mit
 	var sack_y := -absf(sin(w - 0.7)) * 3.0
@@ -1376,17 +1676,17 @@ func _draw_santa() -> void:
 	_e(Vector2(-14, -68 + sack_y), Vector2(6, 4), Color(0.45, 0.32, 0.18))
 	_poly([Vector2(-26, -60 + sack_y), Vector2(-18, -66 + sack_y), Vector2(-14, -60 + sack_y), Vector2(-22, -56 + sack_y)], Color(0.2, 0.55, 0.3))
 	# Mantel mit wippendem Bauch
-	var belly := Vector2(22 + shake * 0.4, 26 + sin(w * 2.0 - 0.8) * 1.2 + shake)
+	var belly := Vector2(22 + shake * 0.4 + inhale * 4.0, 26 + sin(w * 2.0 - 0.8) * 1.2 + shake)
 	_e(Vector2(0, -32), belly, red)
 	_e(Vector2(0, -8), Vector2(22, 5), fur)
-	draw_line(Vector2(4, -56), Vector2(4, -8), _c(fur), 5.0, true)
-	draw_rect(Rect2(-21, -33 + shake * 0.5, 42, 7), _c(BLACK))
-	draw_rect(Rect2(-2, -34 + shake * 0.5, 10, 9), _c(Color(2.0, 1.6, 0.4)))
-	draw_rect(Rect2(1, -31 + shake * 0.5, 4, 3), _c(BLACK))
+	DrawUtil.line(self, Vector2(4, -56), Vector2(4, -8), _c(fur), 5.0)
+	DrawUtil.box(self, Rect2(-21, -33 + shake * 0.5, 42, 7), _c(BLACK))
+	DrawUtil.box(self, Rect2(-2, -34 + shake * 0.5, 10, 9), _c(Color(2.0, 1.6, 0.4)))
+	DrawUtil.box(self, Rect2(1, -31 + shake * 0.5, 4, 3), _c(BLACK))
 	# Arme: einer hält den Sack, einer winkt beim "Ho ho ho" (sonst schwingt er mit)
-	draw_line(Vector2(-12, -50), Vector2(-16, -64 + sack_y), _c(red), 7.0, true)
+	DrawUtil.line(self, Vector2(-12, -50), Vector2(-16, -64 + sack_y), _c(red), 7.0)
 	var hand := Vector2(26, -78 + sin(anim_t * 14.0) * 4.0) if waving else Vector2(22 + walk * -3.0, -30)
-	draw_line(Vector2(14, -50), hand, _c(red), 7.0, true)
+	DrawUtil.line(self, Vector2(14, -50), hand, _c(red), 7.0)
 	_e(hand, Vector2(4.5, 4.5), Color(0.15, 0.15, 0.15))
 	# Kopf mit Bart, der verzögert schwingt
 	var h := Vector2(4, -66 + absf(sin(w)) * -1.5 + shake * 0.3)
@@ -1396,7 +1696,7 @@ func _draw_santa() -> void:
 	_e(h + Vector2(5, 3), Vector2(6, 2.5), fur)
 	_e(h + Vector2(8, 0), Vector2(2.6, 2.2), Color(0.95, 0.5, 0.5))
 	if blink_t > 0.0 or laugh > 0.0:
-		draw_arc(h + Vector2(5, -2), 2.0, PI + 0.3, TAU - 0.3, 6, _c(BLACK), 1.4, true)   # Lachfältchen
+		DrawUtil.arc(self, h + Vector2(5, -2), 2.0, PI + 0.3, TAU - 0.3, 6, _c(BLACK), 1.4)   # Lachfältchen
 	else:
 		_e(h + Vector2(5, -3), Vector2(1.6, 1.6), BLACK)
 	_e(h + Vector2(1, 0), Vector2(2.5, 1.5), Color(1.0, 0.6, 0.6, 0.7))
@@ -1409,168 +1709,168 @@ func _draw_santa() -> void:
 func _draw_krampus() -> void:
 	var fur := Color(0.4, 0.27, 0.19)
 	var fur2 := Color(0.55, 0.4, 0.28)
-	var walk := sin(anim_t * 4.0)
+	var g := gait_t * 4.0
+	var walk := sin(g)
+	var wind := wind_amount()
+	var act := act_amount()
 	var roaring := shout_anim > 0.0
 	# Bocksbeine mit Hufen
 	for side: float in [-1.0, 1.0]:
-		var knee := Vector2(side * 9.0 + 6.0, -2)
-		var hoof := Vector2(side * 9.0 + walk * side * 5.0, 13)
-		draw_polyline(PackedVector2Array([Vector2(side * 8, -18), knee, hoof]), _c(fur), 8.0, true)
+		var raised := 0.0 if pause_t > 0.0 else maxf(0.0, cos(g) * side) * 6.0
+		var knee := Vector2(side * 9.0 + 6.0 + raised * 0.6, -2 - raised * 0.5)
+		var hoof := Vector2(side * 9.0 + walk * side * 5.0, 13 - raised)
+		DrawUtil.stroke(self, PackedVector2Array([Vector2(side * 8, -18), knee, hoof]), _c(fur), 8.0)
 		_e(hoof + Vector2(1, 1), Vector2(5, 3), BLACK)
 	# Kraxe (Korb) auf dem Rücken
+	_part(Vector2(-14, -70), sin(g - 1.2) * 0.1 + wind * 0.12 - act * 0.15, Vector2(0, -absf(sin(g - 0.8)) * 2.0))
 	_poly([Vector2(-34, -78), Vector2(-14, -78), Vector2(-14, -32), Vector2(-34, -32)], Color(0.5, 0.36, 0.2))
 	for y in range(-74, -32, 8):
-		draw_line(Vector2(-34, y), Vector2(-14, y), _c(Color(0.38, 0.26, 0.14)), 1.5, true)
-	# zotteliger Körper
+		DrawUtil.line(self, Vector2(-34, y), Vector2(-14, y), _c(Color(0.38, 0.26, 0.14)), 1.5)
+	_body()
+	# zotteliger Körper, das Fell bebt beim Brüllen
+	var quake := sin(anim_t * 45.0) * act * 1.5
 	for p: Vector2 in [Vector2(-8, -24), Vector2(8, -24), Vector2(-10, -42), Vector2(10, -42), Vector2(0, -56), Vector2(-8, -62), Vector2(10, -60)]:
 		_e(p, Vector2(15.5, 14.5), Color(0.2, 0.12, 0.08))
 	for p: Vector2 in [Vector2(-8, -24), Vector2(8, -24), Vector2(-10, -42), Vector2(10, -42), Vector2(0, -56), Vector2(-8, -62), Vector2(10, -60)]:
-		_e(p, Vector2(14, 13), fur)
+		_e(p, Vector2(14 + quake, 13 - quake), fur)
 	for p: Vector2 in [Vector2(-4, -30), Vector2(6, -48), Vector2(-6, -52)]:
-		_e(p, Vector2(6, 9), fur2)
+		_e(p + Vector2(sin(g - 1.0 + p.y * 0.1) * 1.5, 0), Vector2(6, 9), fur2)
 	# Kette quer über die Brust
 	for i in 7:
-		var c := Vector2(-14 + i * 5, -60 + i * 6)
-		draw_arc(c, 2.6, 0.0, TAU, 8, _c(Color(0.65, 0.65, 0.7)), 1.6, true)
-	_e(Vector2(2, -16), Vector2(4, 4), Color(1.6, 1.3, 0.4))   # Glocke am Gürtel
+		var sag := sin(i / 6.0 * PI)   # die Kette schlenkert in der Mitte am meisten
+		var c := Vector2(-14 + i * 5, -60 + i * 6) + Vector2(sin(g * 2.0 - 1.3 - i * 0.3) * (3.0 + act * 4.0), absf(cos(g - 1.0)) * 2.0) * sag
+		DrawUtil.arc(self, c, 2.6, 0.0, TAU, 8, _c(Color(0.65, 0.65, 0.7)), 1.6)
+	_e(Vector2(2 + sin(g * 2.0 - 1.7) * 4.0, -16), Vector2(4, 4), Color(1.6, 1.3, 0.4))   # Glocke am Gürtel
 	# Arm mit Rute (beim Brüllen erhoben)
-	var hand := Vector2(26, -96) if roaring else Vector2(26, -44)
-	draw_line(Vector2(10, -56), hand, _c(fur), 8.0, true)
+	# holt weit über den Kopf aus und drischt im Moment der Wirkung nach unten
+	var hand := Vector2(26 + walk * 2.0, -44).lerp(Vector2(10, -104), wind)
+	var rod := lerpf(-0.3, -2.2, wind)
+	var struck := minf(1.0, act * 2.5)
+	hand = hand.lerp(Vector2(38, -20), struck)
+	rod = lerpf(rod, 0.65 + sin(act * 30.0) * 0.12, struck)
+	DrawUtil.line(self, Vector2(10, -56), hand, _c(fur), 8.0)
 	_e(hand, Vector2(5, 5), Color(0.18, 0.1, 0.08))
 	for k in 5:
-		var a := -1.2 + k * 0.12 + (0.0 if roaring else 0.9)
-		draw_line(hand, hand + Vector2.from_angle(a) * 34.0, _c(Color(0.5, 0.36, 0.22)), 1.6, true)
+		var a := rod + (k - 2) * 0.12 + sin(anim_t * 9.0 + k) * 0.03
+		DrawUtil.line(self, hand, hand + Vector2.from_angle(a) * 34.0, _c(Color(0.5, 0.36, 0.22)), 1.6)
+	if act > 0.65:
+		DrawUtil.arc(self, Vector2(10, -56), 64.0, -1.9, 0.7, 9, Color(1.0, 0.85, 0.65, (act - 0.65) * 1.5), 4.0)   # Wischspur
 	# Kopf
 	var h := Vector2(6, -76)
+	_head(h + Vector2(-2, 10), sin(g * 2.0 - 1.1) * 0.06 - wind * 0.3 + (sin(anim_t * 26.0) * 0.12 if roaring else 0.0))
 	_e(h, Vector2(13, 13), fur)
 	_e(h + Vector2(4, 3), Vector2(9, 8), Color(0.55, 0.2, 0.15))
 	# Hörner
 	var horn := _c(Color(0.85, 0.8, 0.7))
-	draw_polyline(PackedVector2Array([h + Vector2(-6, -9), h + Vector2(-14, -20), h + Vector2(-12, -30), h + Vector2(-4, -34)]), horn, 4.5, true)
-	draw_polyline(PackedVector2Array([h + Vector2(6, -10), h + Vector2(12, -22), h + Vector2(20, -28), h + Vector2(26, -26)]), horn, 4.5, true)
+	DrawUtil.stroke(self, PackedVector2Array([h + Vector2(-6, -9), h + Vector2(-14, -20), h + Vector2(-12, -30), h + Vector2(-4, -34)]), horn, 4.5)
+	DrawUtil.stroke(self, PackedVector2Array([h + Vector2(6, -10), h + Vector2(12, -22), h + Vector2(20, -28), h + Vector2(26, -26)]), horn, 4.5)
 	# glühende Augen
-	_e(h + Vector2(1, -2), Vector2(2.6, 2), Color(2.6, 2.0, 0.3))
-	_e(h + Vector2(9, -2), Vector2(2.6, 2), Color(2.6, 2.0, 0.3))
+	for ex: float in [1.0, 9.0]:
+		if blink_t > 0.0:
+			_eye(h + Vector2(ex, -2), 2.2, Color(2.6, 2.0, 0.3))
+		else:
+			_e(h + Vector2(ex, -2), Vector2(2.6, 2 + wind), Color(2.6, 2.0, 0.3))
 	# Maul mit langer Zunge
 	_poly([h + Vector2(0, 6), h + Vector2(12, 6), h + Vector2(10, 10), h + Vector2(2, 10)], Color(0.15, 0.03, 0.03))
-	var tongue := 14.0 if roaring else 8.0
-	_poly([h + Vector2(5, 8), h + Vector2(9, 8), h + Vector2(10, 8 + tongue), h + Vector2(6, 10 + tongue)], Color(0.9, 0.25, 0.35))
+	var tongue := 15.0 if roaring else 8.0 - wind * 5.0
+	var lick := sin(anim_t * (22.0 if roaring else 7.0) - 1.0) * (4.0 if roaring else 2.0)
+	_poly([h + Vector2(5, 8), h + Vector2(9, 8), h + Vector2(10 + lick, 8 + tongue), h + Vector2(6 + lick, 10 + tongue)], Color(0.9, 0.25, 0.35))
 	for x: float in [2.0, 10.0]:
 		_poly([h + Vector2(x, 6), h + Vector2(x + 2, 6), h + Vector2(x + 1, 9)], Color(0.95, 0.95, 0.9))
-
-
-## Stauchen/Strecken je Figur (x = Breite, y = Höhe; 1 = normal).
-func _squash() -> Vector2:
-	match type_id:
-		"mouse":
-			var m := sin(anim_t * 22.0) * 0.05
-			return Vector2(1.0 + m, 1.0 - m)
-		"kitten":
-			# am Boden gestaucht, in der Luft gestreckt
-			var y := 0.88 + absf(sin(anim_t * 10.0)) * 0.22
-			return Vector2(1.0 + (1.0 - y) * 0.8, y)
-		"reindeer":
-			if prep_t > 0.0:
-				var k := 1.0 - prep_t / 0.22
-				return Vector2(1.0 + 0.14 * k, 1.0 - 0.18 * k)
-			if leap_t > 0.0:
-				var k := 1.0 - leap_t / 1.1
-				var st := 0.12 * (1.0 - k)
-				return Vector2(1.0 - st * 0.6, 1.0 + st)
-			if land_t > 0.0:
-				var k := land_t / 0.22
-				return Vector2(1.0 + 0.14 * k, 1.0 - 0.16 * k)
-			var g := sin(anim_t * 22.0) * 0.03
-			return Vector2(1.0 - g, 1.0 + g)
-		"santa":
-			var b := absf(sin(anim_t * 5.0)) * 0.03
-			if shout_anim >= 1.2:
-				return Vector2(1.06, 0.94)   # holt Luft
-			return Vector2(1.0 + b * 0.5, 1.0 - b)
-	return Vector2.ONE
-
-
-## Kippen je Figur (Bogenmass).
-func _rock() -> float:
-	match type_id:
-		"reindeer":
-			if leap_t > 0.0:
-				return lerpf(-0.28, 0.22, 1.0 - leap_t / 1.1) * facing
-			return sin(anim_t * 11.0) * 0.06 * facing
-		"santa":
-			if shout_anim >= 1.2:
-				return -0.14 * facing   # lehnt sich zurück
-			return sin(anim_t * 5.0) * 0.05
-	return 0.0
+	_body()
 
 
 func _draw_robot() -> void:
-	var vib := sin(anim_t * 50.0) * 0.8
+	var wind := wind_amount()
+	var act := act_amount()
+	var vib := sin(anim_t * 50.0) * (0.8 + wind * 1.8)
 	# Seitenbürste vorne
 	var brush_c := Vector2(30, 8)
 	for k in 3:
-		var a := anim_t * 18.0 + k * TAU / 3.0
-		draw_line(brush_c, brush_c + Vector2.from_angle(a) * 13.0, _c(Color(0.75, 0.72, 0.6)), 2.0, true)
+		var a := gait_t * 18.0 + anim_t * 4.0 + k * TAU / 3.0 + act * 8.0
+		DrawUtil.line(self, brush_c, brush_c + Vector2.from_angle(a) * 13.0, _c(Color(0.75, 0.72, 0.6)), 2.0)
 	_e(Vector2(0, 4 + vib), Vector2(34, 19), RIM)
 	_e(Vector2(0, 4 + vib), Vector2(32, 17), Color(0.22, 0.22, 0.27))
 	_e(Vector2(0, -2 + vib), Vector2(30, 14), Color(0.42, 0.43, 0.5))
 	_e(Vector2(0, -3 + vib), Vector2(24, 10), Color(0.32, 0.33, 0.4))
 	# Leuchtender LED-Ring
-	var pulse := 0.6 + 0.4 * sin(anim_t * 5.0)
-	draw_arc(Vector2(0, -4 + vib), 9.0, 0.0, TAU, 24, _c(Color(0.4 * pulse * 3.0, 1.2 * pulse * 2.0, 2.4 * pulse)), 2.5, true)
+	var pulse := 0.6 + 0.4 * sin(anim_t * (5.0 + 20.0 * ceilf(wind))) + act * 0.5
+	DrawUtil.arc(self, Vector2(0, -4 + vib), 9.0, 0.0, TAU, 24, _c(Color(0.4 * pulse * 3.0, 1.2 * pulse * 2.0, 2.4 * pulse)), 2.5)
 	_e(Vector2(0, -4 + vib), Vector2(5, 3.5), Color(0.5, 0.5, 0.58))
 	# Böse rote Sensor-Augen
-	_e(Vector2(20, -3 + vib), Vector2(3, 1.6), Color(2.6, 0.35, 0.3))
-	_e(Vector2(26, -2 + vib), Vector2(2.4, 1.4), Color(2.6, 0.35, 0.3))
-	draw_arc(Vector2(0, 4 + vib), 33.0, -0.5, 0.9, 12, _c(Color(0.45, 0.45, 0.5)), 3.0, true)
+	var scan := sin(anim_t * 2.4) * 3.0 * (1.0 - wind)   # die Sensoren suchen Speedy
+	for i in 2:
+		var at := Vector2(20 + i * 6 + scan, -3 + i + vib - absf(scan) * 0.2)
+		if blink_t > 0.0:
+			_eye(at, 2.0, Color(2.6, 0.35, 0.3))
+		else:
+			_e(at, Vector2(3 - i * 0.6, 1.6 + wind * 1.2), Color(2.6, 0.35, 0.3))
+	if gone_style == "break":
+		# Teile fliegen weg
+		for k in 5:
+			var out := Vector2.from_angle(k * TAU / 5.0 - 0.4) * (30.0 + gone_k * 70.0)
+			_e(out, Vector2(5, 3), Color(0.55, 0.57, 0.65), gone_k * 12.0 + k)
+	DrawUtil.arc(self, Vector2(0, 4 + vib), 33.0, -0.5, 0.9, 12, _c(Color(0.45, 0.45, 0.5)), 3.0)
 
 
 func _draw_cat() -> void:
-	var leg_t := anim_t * 7.0
+	var leg_t := gait_t * 7.0
+	var sly := wind_amount()
 	for i in 4:
 		var x: float = [-20.0, -10.0, 12.0, 22.0][i]
-		var swing := sin(leg_t + i * PI * 0.5) * 5.0
-		draw_line(Vector2(x, 4), Vector2(x + swing, 22), _c(BLACK), 7.0, true)
+		_leg(Vector2(x, 4), Vector2(x, 21.5), leg_t + i * PI * 0.5, 5.5, BLACK, 6.5, 3.0 if i < 2 else -2.5)
 	var tail := PackedVector2Array()
 	for i in 9:
 		var t := i / 8.0
-		tail.append(Vector2(-26.0 - t * 14.0 + sin(anim_t * 3.0 + t * 3.0) * 6.0 * t, -4.0 - t * 36.0))
-	draw_polyline(tail, _c(RIM), 11.0, true)
-	draw_polyline(tail, _c(BLACK), 8.0, true)
+		tail.append(Vector2(-26.0 - t * 14.0 + sin(anim_t * 3.0 - t * 3.5) * 9.0 * t, -4.0 - t * 36.0 + sin(anim_t * 3.0 - t * 2.0) * 3.0 * t))
+	DrawUtil.stroke(self, tail, _c(RIM), 11.0)
+	DrawUtil.stroke(self, tail, _c(BLACK), 8.0)
 	_e(Vector2.ZERO, Vector2(30, 16), RIM)
 	_e(Vector2.ZERO, Vector2(28, 14), BLACK)
+	# die Schultern rollen beim Schleichen
+	_e(Vector2(15, -8 + sin(leg_t) * 2.0), Vector2(11, 9), BLACK)
+	_head(Vector2(20, -6), sin(leg_t - 1.0) * 0.07 + sly * 0.2 - act_amount() * 0.15, Vector2(0, sly * 3.0))
 	_e(Vector2(26, -14), Vector2(14.5, 14.5), RIM)
 	_e(Vector2(26, -14), Vector2(13, 13), BLACK)
-	_poly([Vector2(16, -22), Vector2(18, -39), Vector2(28, -26)], BLACK)
+	var flick := sin(ear_t / 0.25 * PI) * 5.0
+	_poly([Vector2(16, -22), Vector2(18 - flick, -39 + flick * 0.5), Vector2(28, -26)], BLACK)
 	_poly([Vector2(27, -26), Vector2(36, -39), Vector2(38, -21)], BLACK)
 	_poly([Vector2(19, -25), Vector2(20, -34), Vector2(25, -27)], Color(0.55, 0.3, 0.35))
 	_poly([Vector2(31, -26), Vector2(35, -34), Vector2(36, -24)], Color(0.55, 0.3, 0.35))
-	_e(Vector2(22, -15), Vector2(3.4, 2.6), Color(1.4, 1.9, 0.35))
-	_e(Vector2(32, -15), Vector2(3.4, 2.6), Color(1.4, 1.9, 0.35))
-	_e(Vector2(22, -15), Vector2(1.0, 2.4), BLACK)
-	_e(Vector2(32, -15), Vector2(1.0, 2.4), BLACK)
+	for ex: float in [22.0, 32.0]:
+		if blink_t > 0.0:
+			_eye(Vector2(ex, -15), 2.5, Color(1.4, 1.9, 0.35))
+		else:
+			var open := 1.0 - sly * 0.6   # verschlagene Schlitzaugen
+			_e(Vector2(ex, -15), Vector2(3.4, 2.6 * open), Color(1.4, 1.9, 0.35))
+			_e(Vector2(ex, -15), Vector2(1.0, 2.4 * open), BLACK)
 	# Das einzige Unterscheidungsmerkmal: das rote Halsband mit Glöckchen
-	draw_line(Vector2(17, -3), Vector2(35, -3), _c(Color(0.85, 0.12, 0.15)), 4.0, true)
-	_e(Vector2(27, 1), Vector2(3.5, 3.5), Color(1.8, 1.4, 0.3))
+	DrawUtil.line(self, Vector2(17, -3), Vector2(35, -3), _c(Color(0.85, 0.12, 0.15)), 4.0)
+	_e(Vector2(27 + sin(leg_t * 2.0 - 1.5) * 2.0, 1), Vector2(3.5, 3.5), Color(1.8, 1.4, 0.3))
+	_body()
 
 
 # ---------------------------------------------------------------- Weltraumhauben & Waffeln
 
 func _draw_helmets() -> void:
 	if type_id == "snail" and shell_t > 0.0:
+		_body()
 		DrawUtil.headwear(self, Vector2(-2, -6), Vector2(18, 17))
 		return
 	if type_id == "chicken" and headless:
 		return
 	if type_id == "cloud":
 		if Game.xmas:
-			DrawUtil.santa_hat(self, Vector2(6, -14), Vector2(26, 24))
+			draw_set_transform_matrix(base_xf * head_xf[0])
+			DrawUtil.santa_hat(self, Vector2(6, -14), Vector2(26, 24), sin(anim_t * 2.5) * 0.3)
 		return
+	var heads: Array = HEADS.get(type_id, [])
 	if type_id == "duck" and not flying:
-		DrawUtil.headwear(self, Vector2(11, -15), Vector2(12, 12))
-		return
-	for h in HEADS.get(type_id, []):
-		DrawUtil.headwear(self, h[0] + head_off, h[1])
+		heads = [[Vector2(11, -15), Vector2(12, 12)]]
+	for i in heads.size():
+		draw_set_transform_matrix(base_xf * head_xf[i])
+		# der Zipfel schwingt den Schritten hinterher
+		DrawUtil.headwear(self, heads[i][0], heads[i][1], sin(gait_t * 9.0 - 1.3 + i) * 0.18 + hit_t * 1.2)
 
 
 func _draw_waffles(s: float) -> void:
@@ -1586,8 +1886,7 @@ func _draw_waffles(s: float) -> void:
 
 ## Kuh: schwarz-weiss gefleckt mit Glocke. Wütend: rote Glühaugen und Dampf.
 func _draw_cow() -> void:
-	var spd := 15.0 if enraged else 7.0
-	var bob := absf(sin(anim_t * spd)) * 2.0
+	var g := gait_t * 7.0
 	var white := Color(0.95, 0.94, 0.9)
 	if enraged:
 		white = white.lerp(Color(1.0, 0.75, 0.72), 0.3)
@@ -1595,69 +1894,87 @@ func _draw_cow() -> void:
 	var pink := Color(0.98, 0.68, 0.72)
 	for i in 4:
 		var x: float = [-21.0, -13.0, 13.0, 21.0][i]
-		var swing := sin(anim_t * spd + i * PI * 0.5) * 4.0
-		draw_line(Vector2(x, 4 - bob), Vector2(x + swing, 21), _c(white.darkened(0.12)), 6.0, true)
-		draw_line(Vector2(x + swing, 20), Vector2(x + swing, 25), _c(black), 6.5, true)
+		var foot := _leg(Vector2(x, 2), Vector2(x, 21), g + i * PI * 0.5, 5.0, white.darkened(0.12), 5.5, 2.0 if i < 2 else -1.5)
+		DrawUtil.line(self, foot, foot + Vector2(0, 4), _c(black), 6.5)
+	# Schwanz peitscht, die Quaste hinkt hinterher
+	var swish := 8.0 if enraged else 2.0 + maxf(0.0, sin(anim_t * 1.3)) * 6.0
 	var tail := PackedVector2Array()
 	for i in 7:
 		var t := i / 6.0
-		tail.append(Vector2(-31.0 - t * 6.0 + sin(anim_t * 4.0 + t * 2.0) * 4.0 * t, -12.0 - bob + t * 22.0))
-	draw_polyline(tail, _c(white.darkened(0.15)), 3.0, true)
-	_e(tail[tail.size() - 1] + Vector2(0, 3), Vector2(3.5, 5), black)
-	_e(Vector2(-2, 7 - bob), Vector2(8, 5), pink)
-	_e(Vector2(0, -8 - bob), Vector2(33.5, 19.5), RIM)
-	_e(Vector2(0, -8 - bob), Vector2(32, 18), white)
-	_e(Vector2(-14, -14 - bob), Vector2(10, 7), black, 0.3)
-	_e(Vector2(7, -3 - bob), Vector2(8, 6.5), black, -0.2)
-	_e(Vector2(-23, 0 - bob), Vector2(5, 4), black)
-	_e(Vector2(17, -17 - bob), Vector2(6, 4), black)
-	var h := Vector2(36, -18 - bob)
+		tail.append(Vector2(-31.0 - t * 7.0 + sin(anim_t * 6.0 - t * 2.5) * swish * t, -12.0 + t * 22.0))
+	DrawUtil.stroke(self, tail, _c(white.darkened(0.15)), 3.0)
+	_e(tail[tail.size() - 1] + Vector2(0, 3), Vector2(3.5, 5), black, sin(anim_t * 6.0 - 3.0) * 0.5)
+	_e(Vector2(-2 + sin(g - 1.4) * 2.0, 7 + absf(sin(g - 1.4)) * 1.5), Vector2(8, 5), pink)   # Euter wackelt nach
+	_e(Vector2(0, -8), Vector2(33.5, 19.5), RIM)
+	_e(Vector2(0, -8), Vector2(32, 18), white)
+	_e(Vector2(-14, -14), Vector2(10, 7), black, 0.3)
+	_e(Vector2(7, -3), Vector2(8, 6.5), black, -0.2)
+	_e(Vector2(-23, 0), Vector2(5, 4), black)
+	_e(Vector2(17, -17), Vector2(6, 4), black)
+	var h := Vector2(36, -18)
+	var nod := sin(g * 2.0 - 1.0) * 0.07
+	var push := Vector2.ZERO
 	if enraged:
-		h += Vector2(4, 4)  # Kopf gesenkt, Hörner voran
+		# Kopf gesenkt, Hörner voran, schüttelt sich
+		nod = 0.22 + sin(anim_t * 16.0) * 0.07 - act_amount() * 0.5
+		push = Vector2(4, 4)
+	_head(Vector2(26, -14), nod, push)
 	var horn := Color(0.95, 0.9, 0.72)
 	_poly([h + Vector2(-7, -9), h + Vector2(-13, -22), h + Vector2(-2, -11)], horn)
 	_poly([h + Vector2(3, -11), h + Vector2(8, -24), h + Vector2(9, -9)], horn)
-	_e(h + Vector2(-13, -5), Vector2(7, 3.5), white.darkened(0.08), -0.5)
+	var ear_rot := -0.5 + sin(g - 1.8) * 0.3 + sin(ear_t / 0.25 * PI) * 0.8
+	_e(h + Vector2(-13, -5), Vector2(7, 3.5), white.darkened(0.08), ear_rot)
 	_e(h, Vector2(13.5, 12.5), RIM)
 	_e(h, Vector2(12, 11), white)
 	_e(h + Vector2(-3, -5), Vector2(6, 5), black)
-	_e(h + Vector2(8, 5), Vector2(9, 7), pink)
-	_e(h + Vector2(5, 5), Vector2(1.5, 2), pink.darkened(0.45))
-	_e(h + Vector2(11, 5), Vector2(1.5, 2), pink.darkened(0.45))
+	var chew := Vector2.ZERO if enraged else Vector2(sin(anim_t * 5.0) * 1.8, absf(cos(anim_t * 5.0)))
+	_e(h + Vector2(8, 5) + chew, Vector2(9, 7), pink)   # käut wieder
+	_e(h + Vector2(5, 5) + chew, Vector2(1.5, 2), pink.darkened(0.45))
+	_e(h + Vector2(11, 5) + chew, Vector2(1.5, 2), pink.darkened(0.45))
 	var eye := h + Vector2(2, -3)
 	if enraged:
 		draw_texture_rect(Fx.dot_texture(), Rect2(eye - Vector2(9, 9), Vector2(18, 18)), false, Color(2.5, 0.3, 0.2, 0.6))
 		_e(eye, Vector2(3.2, 2.6), Color(3.2, 0.3, 0.2))
-		draw_line(eye + Vector2(-4, -6), eye + Vector2(4, -3), _c(black), 2.5, true)
+		DrawUtil.line(self, eye + Vector2(-4, -6), eye + Vector2(4, -3), _c(black), 2.5)
 		var puff := fmod(anim_t * 3.0, 1.0)
 		for k in 2:
-			draw_circle(h + Vector2(14 + puff * 12.0, 4 - puff * 8.0 + k * 4.0), 2.5 + puff * 4.0, Color(1.6, 1.6, 1.7, 0.5 * (1.0 - puff)), true, -1.0, true)
+			DrawUtil.dot(self, h + Vector2(14 + puff * 12.0, 4 - puff * 8.0 + k * 4.0), 2.5 + puff * 4.0, Color(1.6, 1.6, 1.7, 0.5 * (1.0 - puff)))
+	elif blink_t > 0.0 or hit_t > 0.1 or dead:
+		_eye(eye, 2.6, black)
 	else:
 		_e(eye, Vector2(2.8, 3.0), Color(1, 1, 1))
 		_e(eye + Vector2(0.6, 0.3), Vector2(1.6, 2.0), black)
-	draw_line(h + Vector2(-8, 7), h + Vector2(-5, 12), _c(Color(0.45, 0.28, 0.15)), 3.0, true)
-	_e(h + Vector2(-5, 15), Vector2(3.5, 4), Color(1.8, 1.4, 0.4))
+	# die Glocke pendelt
+	var bell := sin(g * 2.0 - 1.8) * (6.0 if enraged else 3.0)
+	DrawUtil.line(self, h + Vector2(-8, 7), h + Vector2(-5 + bell * 0.5, 12), _c(Color(0.45, 0.28, 0.15)), 3.0)
+	_e(h + Vector2(-5 + bell, 15), Vector2(3.5, 4), Color(1.8, 1.4, 0.4), -bell * 0.1)
+	_body()
 
 
 ## Schnecke: Spiralhäuschen und Fühleraugen. Im Häuschen nur das Gehäuse.
 func _draw_snail() -> void:
-	var stretch := 1.0 + 0.08 * sin(anim_t * 3.0)
+	var w := gait_t * 5.0
+	var stretch := 1.0 + 0.13 * sin(w)
 	var body := Color(0.74, 0.66, 0.5)
 	var shell_c := Vector2(-2, -8)
 	if shell_t > 0.0:
-		shell_c = Vector2(-2, -4) + Vector2(sin(anim_t * 30.0) * 0.8, 0)
+		shell_c = Vector2(-2, -4) + Vector2(sin(anim_t * 30.0) * (0.8 + act_amount() * 3.0), 0)
 	else:
 		_e(Vector2(4 * stretch, 6), Vector2(21 * stretch, 6.5), body.darkened(0.25))
 		_e(Vector2(4 * stretch, 5), Vector2(20 * stretch, 5.5), body)
-		var head := Vector2(22 * stretch, -10)
-		draw_line(Vector2(15 * stretch, 4), head + Vector2(0, 3), _c(body), 9.0, true)
+		var head := Vector2(22 * stretch, -10 + cos(w) * 1.5)
+		head_xf[0] = Transform2D(0.0, head - Vector2(22, -10))
+		shell_c += Vector2(sin(w - 1.5) * 3.5, -maxf(0.0, sin(w - 1.5)) * 2.0)   # das Haus wird nachgezogen
+		DrawUtil.line(self, Vector2(15 * stretch, 4), head + Vector2(0, 3), _c(body), 9.0)
 		_e(head, Vector2(6.5, 5.5), body)
 		for k in 2:
-			var tip := head + Vector2(-3 + k * 7, -15 + sin(anim_t * 2.5 + k) * 1.5)
-			draw_line(head + Vector2(-1 + k * 3, -3), tip, _c(body.darkened(0.1)), 2.2, true)
-			draw_circle(tip, 2.6, _c(Color(0.12, 0.1, 0.1)), true, -1.0, true)
-			draw_circle(tip + Vector2(0.7, -0.8), 0.9, Color(1.8, 1.8, 1.8), true, -1.0, true)
-		draw_arc(head + Vector2(3, 1), 2.5, 0.2, 2.2, 6, _c(Color(0.35, 0.22, 0.2)), 1.3, true)
+			# Fühler schwingen nach und fahren beim Blinzeln ein
+			var long := 5.0 if blink_t > 0.0 or hit_t > 0.0 else 15.0
+			var tip := head + Vector2(-3 + k * 7 - cos(w - 1.0 - k) * 3.5, -long + sin(anim_t * 2.5 + k) * 1.5)
+			DrawUtil.line(self, head + Vector2(-1 + k * 3, -3), tip, _c(body.darkened(0.1)), 2.2)
+			DrawUtil.dot(self, tip, 2.6, _c(Color(0.12, 0.1, 0.1)))
+			DrawUtil.dot(self, tip + Vector2(0.7, -0.8), 0.9, Color(1.8, 1.8, 1.8))
+		DrawUtil.arc(self, head + Vector2(3, 1), 2.5, 0.2, 2.2, 6, _c(Color(0.35, 0.22, 0.2)), 1.3)
 	_e(shell_c, Vector2(16, 15), RIM)
 	_e(shell_c, Vector2(15, 14), Color(0.5, 0.27, 0.12))
 	_e(shell_c + Vector2(0, -1), Vector2(13, 12), Color(0.85, 0.5, 0.22))
@@ -1666,13 +1983,16 @@ func _draw_snail() -> void:
 		var t := i / 29.0
 		var a := t * TAU * 2.2
 		spiral.append(shell_c + Vector2(cos(a) * 11.0 * (1.0 - t), sin(a) * 10.0 * (1.0 - t)))
-	draw_polyline(spiral, _c(Color(0.45, 0.22, 0.1)), 2.0, true)
+	DrawUtil.stroke(self, spiral, _c(Color(0.45, 0.22, 0.1)), 2.0)
 	_e(shell_c + Vector2(-5, -7), Vector2(4, 2), Color(1.2, 1.0, 0.8, 0.6))
 
 
 ## Nachbar: schlaksiger Rentner mit Mütze, Brille, Schnauz, Socken in Sandalen - und Rasenmäher.
 func _draw_neighbor() -> void:
-	var step := sin(anim_t * 4.0)
+	var g := gait_t * 4.0
+	var step := sin(g)
+	var wind := wind_amount()
+	var act := act_amount()
 	var bob := absf(step) * 2.0
 	var skin := Color(0.95, 0.78, 0.66)
 	var trousers := Color(0.48, 0.4, 0.3)
@@ -1680,272 +2000,348 @@ func _draw_neighbor() -> void:
 	var vib := sin(anim_t * 60.0) * 0.8
 	# Rasenmäher vorne
 	var m := Vector2(46, 10 + vib)
-	draw_circle(m + Vector2(-15, 10), 6.0, _c(Color(0.12, 0.12, 0.14)), true, -1.0, true)
-	draw_circle(m + Vector2(16, 10), 6.0, _c(Color(0.12, 0.12, 0.14)), true, -1.0, true)
+	# vor dem Aufjaulen zieht er den Mäher zurück, dann stösst er ihn vor
+	var shove := Vector2(sin(g - 0.8) * 1.5 - wind * 7.0 + act * 7.0, -sin(act * PI) * 6.0 * absf(sin(anim_t * 20.0)))
+	m += shove
+	DrawUtil.dot(self, m + Vector2(-15, 10), 6.0, _c(Color(0.12, 0.12, 0.14)))
+	DrawUtil.dot(self, m + Vector2(16, 10), 6.0, _c(Color(0.12, 0.12, 0.14)))
 	_poly([m + Vector2(-21, 8), m + Vector2(23, 8), m + Vector2(19, -6), m + Vector2(-17, -6)], Color(0.8, 0.16, 0.12))
 	_e(m + Vector2(0, -6), Vector2(15, 5), Color(0.95, 0.28, 0.2))
-	draw_rect(Rect2(m + Vector2(-6, -17), Vector2(14, 10)), _c(Color(0.25, 0.25, 0.28)))
-	draw_rect(Rect2(m + Vector2(-34, -12), Vector2(13, 18)), _c(Color(0.2, 0.48, 0.25)))
-	var hands := Vector2(18, -44 - bob)
-	draw_line(m + Vector2(-17, -4), hands, _c(Color(0.25, 0.25, 0.28)), 3.0, true)
-	draw_line(hands + Vector2(-2, -4), hands + Vector2(2, 4), _c(Color(0.15, 0.15, 0.17)), 4.0, true)
+	DrawUtil.box(self, Rect2(m + Vector2(-6, -17), Vector2(14, 10)), _c(Color(0.25, 0.25, 0.28)))
+	var puff := 1.0 + sin(anim_t * 7.0) * 0.1 + act * 0.35   # der Grassack pumpt
+	DrawUtil.box(self, Rect2(m + Vector2(-21 - 13 * puff, 6 - 18 * puff), Vector2(13, 18) * puff), _c(Color(0.2, 0.48, 0.25)))
+	var hands := Vector2(18 + shove.x * 0.6, -44 - bob)
+	DrawUtil.line(self, m + Vector2(-17, -4), hands, _c(Color(0.25, 0.25, 0.28)), 3.0)
+	DrawUtil.line(self, hands + Vector2(-2, -4), hands + Vector2(2, 4), _c(Color(0.15, 0.15, 0.17)), 4.0)
 	# Lange dünne Beine
 	var hip := Vector2(0, -34 - bob)
 	for side in [-1.0, 1.0]:
-		var foot := Vector2(side * step * 10.0, 20)
+		var raised := maxf(0.0, cos(g) * side) * 7.0
+		var foot := Vector2(side * step * 10.0, 20.0 - raised)
 		var shade := 1.0 if side > 0.0 else 0.8
-		draw_line(hip, foot + Vector2(0, -6), _c(Color(trousers.r * shade, trousers.g * shade, trousers.b * shade)), 6.0, true)
-		draw_line(foot + Vector2(0, -7), foot + Vector2(0, -1), _c(Color(0.97, 0.97, 0.97)), 5.0, true)
+		var knee := (hip + foot) * 0.5 + Vector2(3.0 + raised, 0)   # staksige Knie
+		var cloth := _c(Color(trousers.r * shade, trousers.g * shade, trousers.b * shade))
+		DrawUtil.line(self, hip, knee, cloth, 6.0)
+		DrawUtil.line(self, knee, foot + Vector2(0, -6), cloth, 6.0)
+		DrawUtil.dot(self, knee, 3.0, cloth)
+		DrawUtil.line(self, foot + Vector2(0, -7), foot + Vector2(0, -1), _c(Color(0.97, 0.97, 0.97)), 5.0)
 		_e(foot + Vector2(3, 1), Vector2(7, 2.8), Color(0.45, 0.3, 0.18))
 	# Oberkörper leicht vorgebeugt
 	var shoulder := Vector2(7, -64 - bob)
-	draw_line(hip, shoulder, _c(shirt), 14.0, true)
+	DrawUtil.line(self, hip, shoulder, _c(shirt), 14.0)
 	_e(Vector2(4, -42 - bob), Vector2(8, 7), shirt.darkened(0.05))
-	draw_line(hip + Vector2(-6, 0), hip + Vector2(7, 0), _c(Color(0.3, 0.2, 0.12)), 3.0, true)
-	draw_line(shoulder, hands, _c(skin), 4.5, true)
-	draw_line(shoulder + Vector2(-4, 2), hands + Vector2(-3, 2), _c(skin.darkened(0.1)), 4.0, true)
+	DrawUtil.line(self, hip + Vector2(-6, 0), hip + Vector2(7, 0), _c(Color(0.3, 0.2, 0.12)), 3.0)
+	# beim Schimpfen schüttelt er die Faust
+	var fist := hands.lerp(Vector2(38 + sin(anim_t * 22.0) * 5.0, -76), minf(1.0, act * 2.0))
+	DrawUtil.line(self, shoulder, fist, _c(skin), 4.5)
+	DrawUtil.dot(self, fist, 3.5, _c(skin))
+	DrawUtil.line(self, shoulder + Vector2(-4, 2), hands + Vector2(-3, 2), _c(skin.darkened(0.1)), 4.0)
 	var head := Vector2(10, -80 - bob)
-	draw_line(shoulder, head + Vector2(-1, 6), _c(skin), 5.0, true)
-	draw_circle(head, 11.5, _c(RIM), true, -1.0, true)
-	draw_circle(head, 10.0, _c(skin), true, -1.0, true)
+	_head(shoulder + Vector2(1, -6), sin(g * 2.0 - 1.2) * 0.07 - wind * 0.2 + sin(anim_t * 24.0) * act * 0.12, Vector2(act * 3.0, 0))
+	DrawUtil.line(self, shoulder, head + Vector2(-1, 6), _c(skin), 5.0)
+	DrawUtil.dot(self, head, 11.5, _c(RIM))
+	DrawUtil.dot(self, head, 10.0, _c(skin))
 	_e(head + Vector2(-9, 1), Vector2(3, 4.5), skin.darkened(0.1))
 	# Schiebermütze
 	_poly([head + Vector2(-11, -2), head + Vector2(-8, -12), head + Vector2(6, -13), head + Vector2(12, -6), head + Vector2(17, -4), head + Vector2(10, -2)],
 		Color(0.55, 0.48, 0.38))
-	draw_line(head + Vector2(-9, -4), head + Vector2(12, -4), _c(Color(0.4, 0.34, 0.26)), 1.5, true)
+	DrawUtil.line(self, head + Vector2(-9, -4), head + Vector2(12, -4), _c(Color(0.4, 0.34, 0.26)), 1.5)
 	# Brille, Schnauz
-	draw_arc(head + Vector2(5, 0), 3.2, 0.0, TAU, 12, _c(Color(0.2, 0.2, 0.22)), 1.3, true)
-	draw_line(head + Vector2(8, 0), head + Vector2(11, 0), _c(Color(0.2, 0.2, 0.22)), 1.3, true)
-	draw_circle(head + Vector2(5, 0), 1.2, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
-	_e(head + Vector2(8, 5.5), Vector2(4.5, 2), Color(0.82, 0.82, 0.85))
-	draw_line(head + Vector2(6, 8.5), head + Vector2(10, 8), _c(Color(0.5, 0.2, 0.2)), 1.5, true)
+	DrawUtil.arc(self, head + Vector2(5, 0), 3.2, 0.0, TAU, 12, _c(Color(0.2, 0.2, 0.22)), 1.3)
+	DrawUtil.line(self, head + Vector2(8, 0), head + Vector2(11, 0), _c(Color(0.2, 0.2, 0.22)), 1.3)
+	_eye(head + Vector2(5, 0), 1.3, Color(0.1, 0.08, 0.08))
+	if act > 0.0:
+		_e(head + Vector2(8, 8.5), Vector2(2.6, 1.0 + absf(sin(anim_t * 18.0)) * 2.0), Color(0.45, 0.12, 0.12))
+	else:
+		DrawUtil.line(self, head + Vector2(6, 8.5), head + Vector2(10, 8), _c(Color(0.5, 0.2, 0.2)), 1.5)
+	_e(head + Vector2(8, 5.5), Vector2(4.5, 2), Color(0.82, 0.82, 0.85), sin(anim_t * 13.0) * (0.08 + wind * 0.4))   # der Schnauz zuckt
+	_body()
 
 
 ## Trailrunner: gelbes Shirt, Rastalocken, Bart, Laufweste und Neon-Schuhe.
 func _draw_rasta() -> void:
-	var run := anim_t * 13.0
+	var run := gait_t * 13.0
+	var act := act_amount()
+	var wind := wind_amount()
+	var cheer := minf(1.0, act * 2.2)
 	var bob := absf(sin(run)) * 4.0
 	var skin := Color(0.8, 0.6, 0.45)
 	var hair := Color(0.3, 0.2, 0.12)
 	var shirt := Color(1.0, 0.85, 0.12)
 	var hip := Vector2(-2, -30 - bob)
-	var shoulder := Vector2(9, -60 - bob)
+	var shoulder := Vector2(9 + sin(run) * 1.5 - wind * 4.0, -60 - bob + absf(sin(run - 0.7)) * 1.2)
 	# hinterer Arm
-	var arm_b := shoulder + Vector2(-sin(run) * 13.0, 14)
-	draw_line(shoulder, arm_b, _c(skin.darkened(0.2)), 5.0, true)
-	draw_line(arm_b, arm_b + Vector2(8, -6), _c(skin.darkened(0.2)), 4.5, true)
+	var arm_b := (shoulder + Vector2(-sin(run) * 13.0, 14)).lerp(shoulder + Vector2(-17, -8), cheer)
+	var hand_b := (arm_b + Vector2(8, -6)).lerp(arm_b + Vector2(-4 + sin(anim_t * 18.0) * 5.0, -19), cheer)
+	DrawUtil.line(self, shoulder, arm_b, _c(skin.darkened(0.2)), 5.0)
+	DrawUtil.line(self, arm_b, hand_b, _c(skin.darkened(0.2)), 4.5)
 	for side in [PI, 0.0]:
 		var ph: float = run + side
 		var shade := 1.0 if side == 0.0 else 0.75
 		var foot := Vector2(sin(ph) * 18.0, 20.0 - maxf(0.0, cos(ph)) * 9.0)
 		var knee := (hip + foot) / 2.0 + Vector2(7, -2)
 		var lc := Color(skin.r * shade, skin.g * shade, skin.b * shade)
-		draw_line(hip, knee, _c(lc), 6.5, true)
-		draw_line(knee, foot, _c(lc), 5.5, true)
+		DrawUtil.line(self, hip, knee, _c(lc), 6.5)
+		DrawUtil.line(self, knee, foot, _c(lc), 5.5)
 		_e(foot + Vector2(4, 0), Vector2(7, 3.5), Color(0.3 * shade, 1.7 * shade, 1.0 * shade))
-	draw_line(hip + Vector2(-2, -4), hip + Vector2(3, 7), _c(Color(0.12, 0.12, 0.16)), 14.0, true)
-	draw_line(hip, shoulder, _c(shirt), 16.0, true)
-	draw_line(hip + Vector2(1, -8), shoulder + Vector2(-4, 3), _c(Color(0.2, 0.4, 0.9)), 3.0, true)
-	draw_line(hip + Vector2(6, -8), shoulder + Vector2(2, 3), _c(Color(0.2, 0.4, 0.9)), 3.0, true)
-	var head := Vector2(12, -74 - bob)
+	DrawUtil.line(self, hip + Vector2(-2, -4), hip + Vector2(3, 7), _c(Color(0.12, 0.12, 0.16)), 14.0)
+	DrawUtil.line(self, hip, shoulder, _c(shirt), 16.0)
+	DrawUtil.line(self, hip + Vector2(1, -8), shoulder + Vector2(-4, 3), _c(Color(0.2, 0.4, 0.9)), 3.0)
+	DrawUtil.line(self, hip + Vector2(6, -8), shoulder + Vector2(2, 3), _c(Color(0.2, 0.4, 0.9)), 3.0)
+	var head := Vector2(12 - wind * 5.0, -74 - bob)
+	_head(shoulder + Vector2(1, -6), sin(run * 2.0 - 1.1) * 0.07 - wind * 0.15 - cheer * 0.15)
 	# Rastalocken fliegen nach hinten
 	for k in 7:
 		var start := head + Vector2(-5, -8 + k * 2.6)
 		var pts := PackedVector2Array()
 		for j in 6:
-			var wave := sin(anim_t * 10.0 + k * 0.9 + j * 0.7) * 2.5 * j / 5.0
-			pts.append(start + Vector2(-j * 5.5, j * 3.6 + wave))
-		draw_polyline(pts, _c(hair), 3.6, true)
-	draw_line(shoulder, head + Vector2(-1, 6), _c(skin), 6.0, true)
-	draw_circle(head, 10.5, _c(skin), true, -1.0, true)
+			# die Locken fliegen jedem Schritt hinterher
+			var wave := sin(run * 2.0 - 1.0 - j * 0.8 + k * 0.35) * (3.5 + act * 4.0) * j / 5.0
+			pts.append(start + Vector2(-j * 5.5, j * (3.6 - act * 4.0) + wave))
+		DrawUtil.stroke(self, pts, _c(hair), 3.6)
+	DrawUtil.line(self, shoulder, head + Vector2(-1, 6), _c(skin), 6.0)
+	DrawUtil.dot(self, head, 10.5, _c(skin))
 	_poly([head + Vector2(-10, 2), head + Vector2(-9, -8), head + Vector2(0, -12), head + Vector2(9, -8), head + Vector2(8, -4), head + Vector2(-2, -6)], hair)
 	# Stirnband rot-gelb-grün
 	for k in 3:
-		draw_line(head + Vector2(-9, -5 + k * 1.6), head + Vector2(9, -6 + k * 1.6),
-			_c([Color(0.9, 0.15, 0.1), Color(1.0, 0.85, 0.1), Color(0.1, 0.6, 0.2)][k]), 1.6, true)
+		DrawUtil.line(self, head + Vector2(-9, -5 + k * 1.6), head + Vector2(9, -6 + k * 1.6), _c([Color(0.9, 0.15, 0.1), Color(1.0, 0.85, 0.1), Color(0.1, 0.6, 0.2)][k]), 1.6)
 	_poly([head + Vector2(-5, 3), head + Vector2(10, 3), head + Vector2(9, 11), head + Vector2(2, 15), head + Vector2(-5, 9)], hair)
-	draw_circle(head + Vector2(5, -1), 1.5, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
-	draw_line(head + Vector2(4, 6), head + Vector2(9, 5), _c(Color(1.6, 1.6, 1.6)), 2.0, true)
+	_eye(head + Vector2(5, -1), 1.5, Color(0.1, 0.08, 0.08))
+	if act > 0.0:
+		_e(head + Vector2(6.5, 6), Vector2(3.0, 1.5 + act * 2.0), Color(0.4, 0.08, 0.1))
+	DrawUtil.line(self, head + Vector2(4, 6 - act * 2.0), head + Vector2(9, 5 - act * 2.0), _c(Color(1.6, 1.6, 1.6)), 2.0)
+	_body()
 	# vorderer Arm
-	var arm_f := shoulder + Vector2(sin(run) * 13.0, 14)
-	draw_line(shoulder, arm_f, _c(skin), 5.0, true)
-	draw_line(arm_f, arm_f + Vector2(8, -6), _c(skin), 4.5, true)
+	var arm_f := (shoulder + Vector2(sin(run) * 13.0, 14)).lerp(shoulder + Vector2(19, -8), cheer)
+	var hand_f := (arm_f + Vector2(8, -6)).lerp(arm_f + Vector2(4 + sin(anim_t * 18.0 + 1.0) * 5.0, -20), cheer)
+	DrawUtil.line(self, shoulder, arm_f, _c(skin), 5.0)
+	DrawUtil.line(self, arm_f, hand_f, _c(skin), 4.5)
 
 
 ## Zeugen: sie im klassischen Kleid, er im Kurzarmhemd mit Krawatte, dazu ein Trolley voller Zeitschriften.
 func _draw_witnesses() -> void:
-	var step := sin(anim_t * 4.0) if pause_t <= 0.0 else 0.0
+	var g := gait_t * 4.0
+	var moving := 1.0 if pause_t <= 0.0 else 0.0
+	var step := sin(g) * moving
+	var wind := wind_amount()
+	var act := act_amount()
+	var proclaim := minf(1.0, act * 2.2)
 	var bob := absf(step) * 2.0
 	var skin := Color(0.95, 0.8, 0.68)
 	# Trolley
-	var tr := Vector2(40, 0)
+	var tr := Vector2(40, sin(g * 4.0) * 1.0 * moving - sin(act * PI) * 4.0)   # der Trolley holpert
 	var metal := Color(0.55, 0.57, 0.62)
-	draw_circle(tr + Vector2(-5, 18), 5.0, _c(Color(0.12, 0.12, 0.14)), true, -1.0, true)
-	draw_circle(tr + Vector2(10, 18), 5.0, _c(Color(0.12, 0.12, 0.14)), true, -1.0, true)
-	draw_line(tr + Vector2(-8, 16), tr + Vector2(-13, -38), _c(metal), 3.0, true)
-	draw_rect(Rect2(tr + Vector2(-8, -30), Vector2(23, 44)), _c(Color(0.32, 0.32, 0.38)))
+	DrawUtil.dot(self, tr + Vector2(-5, 18), 5.0, _c(Color(0.12, 0.12, 0.14)))
+	DrawUtil.dot(self, tr + Vector2(10, 18), 5.0, _c(Color(0.12, 0.12, 0.14)))
+	DrawUtil.line(self, tr + Vector2(-8, 16), tr + Vector2(-13, -38), _c(metal), 3.0)
+	DrawUtil.box(self, Rect2(tr + Vector2(-8, -30), Vector2(23, 44)), _c(Color(0.32, 0.32, 0.38)))
 	var covers := [Color(0.95, 0.82, 0.3), Color(0.45, 0.72, 0.95), Color(0.95, 0.55, 0.45)]
 	for i in 3:
-		var r := Rect2(tr + Vector2(-6, -28 + i * 14), Vector2(19, 12))
-		draw_rect(r, _c(covers[i]))
-		draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(15, 3)), _c(Color(1, 1, 1, 0.9)))
+		var r := Rect2(tr + Vector2(-6 + sin(g * 4.0 - 1.0 - i) * moving, -28 + i * 14), Vector2(19, 12))
+		DrawUtil.box(self, r, _c(covers[i]))
+		DrawUtil.box(self, Rect2(r.position + Vector2(2, 2), Vector2(15, 3)), _c(Color(1, 1, 1, 0.9)))
 	# Frau (hinten)
 	var w := Vector2(-22, 0)
 	for side in [-1.0, 1.0]:
-		var f := w + Vector2(side * 4.0 + side * step * 5.0, 19)
-		draw_line(w + Vector2(side * 4.0, 4), f, _c(skin.darkened(0.05)), 4.0, true)
+		var f := w + Vector2(side * 4.0 + side * step * 5.0, 19 - maxf(0.0, cos(g) * side) * 4.0 * moving)
+		DrawUtil.line(self, w + Vector2(side * 4.0, 4), f, _c(skin.darkened(0.05)), 4.0)
 		_e(f + Vector2(2, 1), Vector2(5, 2.5), Color(0.15, 0.1, 0.12))
-	_poly([w + Vector2(-8, -60 - bob), w + Vector2(8, -60 - bob), w + Vector2(15, 7), w + Vector2(-15, 7)], Color(0.28, 0.34, 0.6))
-	draw_line(w + Vector2(-9, -42 - bob), w + Vector2(9, -42 - bob), _c(Color(0.2, 0.24, 0.45)), 3.0, true)
+	_poly([w + Vector2(-8, -60 - bob), w + Vector2(8, -60 - bob), w + Vector2(15 + sin(g - 1.2) * 3.0, 7 - absf(step) * 2.0), w + Vector2(-15 + sin(g - 1.6) * 3.0, 7)], Color(0.28, 0.34, 0.6))
+	DrawUtil.line(self, w + Vector2(-9, -42 - bob), w + Vector2(9, -42 - bob), _c(Color(0.2, 0.24, 0.45)), 3.0)
 	_poly([w + Vector2(-6, -61 - bob), w + Vector2(6, -61 - bob), w + Vector2(0, -54 - bob)], Color(0.97, 0.97, 0.97))
-	draw_line(w + Vector2(6, -57 - bob), w + Vector2(12, -36 - bob), _c(skin), 4.0, true)
-	draw_rect(Rect2(w + Vector2(8, -38 - bob), Vector2(12, 10)), _c(Color(0.5, 0.3, 0.18)))
+	var w_hand := (w + Vector2(12, -36 - bob)).lerp(w + Vector2(-13, -90 + sin(anim_t * 12.0) * 3.0), proclaim)
+	DrawUtil.line(self, w + Vector2(lerpf(6.0, -6.0, proclaim), -57 - bob), w_hand, _c(skin), 4.0)
+	var purse := w + Vector2(8 + sin(g * 2.0 - 1.4) * 2.5 * moving, -38 - bob)
+	DrawUtil.box(self, Rect2(purse, Vector2(12, 10)), _c(Color(0.5, 0.3, 0.18)))
 	var wh := w + Vector2(1, -72 - bob)
-	draw_line(w + Vector2(0, -60 - bob), wh + Vector2(0, 6), _c(skin), 4.5, true)
-	draw_circle(wh + Vector2(-6, -6), 6.0, _c(Color(0.55, 0.45, 0.38)), true, -1.0, true)
-	draw_circle(wh, 10.0, _c(skin), true, -1.0, true)
+	_head(w + Vector2(0, -62 - bob), sin(g * 2.0 - 1.4) * 0.07 * moving - wind * 0.22 - proclaim * 0.2, Vector2.ZERO, 1)
+	DrawUtil.line(self, w + Vector2(0, -60 - bob), wh + Vector2(0, 6), _c(skin), 4.5)
+	DrawUtil.dot(self, wh + Vector2(-6, -6), 6.0, _c(Color(0.55, 0.45, 0.38)))
+	DrawUtil.dot(self, wh, 10.0, _c(skin))
 	_poly([wh + Vector2(-10, 2), wh + Vector2(-9, -7), wh + Vector2(0, -11), wh + Vector2(9, -6), wh + Vector2(2, -5)], Color(0.55, 0.45, 0.38))
-	draw_circle(wh + Vector2(5, -1), 1.4, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
-	draw_arc(wh + Vector2(5, 4), 3.0, 0.3, 2.6, 6, _c(Color(0.7, 0.25, 0.3)), 1.4, true)
+	_eye(wh + Vector2(5, -1), 1.4, Color(0.1, 0.08, 0.08))
+	DrawUtil.arc(self, wh + Vector2(5, 4), 3.0, 0.3, 2.6, 6, _c(Color(0.7, 0.25, 0.3)), 1.4)
+	_body()
 	# Mann (vorne, zieht den Trolley)
 	var m := Vector2(8, 0)
 	var mhip := m + Vector2(0, -28 - bob)
 	for side in [-1.0, 1.0]:
-		var f := m + Vector2(side * step * 9.0, 20)
+		var f := m + Vector2(side * step * 9.0, 20 - maxf(0.0, cos(g) * side) * 5.0 * moving)
 		var shade := 1.0 if side > 0.0 else 0.8
-		draw_line(mhip, f, _c(Color(0.35 * shade, 0.36 * shade, 0.4 * shade)), 7.0, true)
+		DrawUtil.line(self, mhip, f, _c(Color(0.35 * shade, 0.36 * shade, 0.4 * shade)), 7.0)
 		_e(f + Vector2(3, 1), Vector2(6, 2.6), Color(0.08, 0.08, 0.1))
 	var msh := m + Vector2(2, -60 - bob)
-	draw_line(mhip, msh, _c(Color(0.96, 0.96, 0.98)), 18.0, true)
-	_poly([msh + Vector2(-1, 2), msh + Vector2(3, 2), msh + Vector2(3, 20), msh + Vector2(1, 24), msh + Vector2(-1, 20)], Color(0.2, 0.25, 0.6))
+	DrawUtil.line(self, mhip, msh, _c(Color(0.96, 0.96, 0.98)), 18.0)
+	var tie := Vector2(sin(g * 2.0 - 1.5) * 2.5 * moving + act * 5.0, 0)
+	_poly([msh + Vector2(-1, 2), msh + Vector2(3, 2), msh + Vector2(3, 20) + tie, msh + Vector2(1, 24) + tie, msh + Vector2(-1, 20) + tie], Color(0.2, 0.25, 0.6))
 	_e(msh + Vector2(7, 5), Vector2(5, 4), Color(0.96, 0.96, 0.98))
-	draw_line(msh + Vector2(8, 7), tr + Vector2(-13, -38), _c(skin), 4.5, true)
-	draw_line(msh + Vector2(-5, 6), msh + Vector2(-9, 18), _c(skin), 4.5, true)
-	draw_rect(Rect2(msh + Vector2(-15, 14), Vector2(10, 13)), _c(covers[0]))
+	DrawUtil.line(self, msh + Vector2(8, 7), tr + Vector2(-13, -38), _c(skin), 4.5)
+	# reckt die Zeitschrift in die Höhe
+	var m_hand := (msh + Vector2(-9 - step * 2.0, 18 + wind * 4.0)).lerp(msh + Vector2(-18 + sin(anim_t * 12.0) * 3.0, -34), proclaim)
+	DrawUtil.line(self, msh + Vector2(-5, 6), m_hand, _c(skin), 4.5)
+	DrawUtil.box(self, Rect2(m_hand + Vector2(-6, -4 - proclaim * 8.0), Vector2(10, 13) * (1.0 + proclaim * 0.4)), _c(covers[0]))
 	var mh := msh + Vector2(1, -14)
-	draw_line(msh, mh + Vector2(0, 6), _c(skin), 5.0, true)
-	draw_circle(mh, 10.5, _c(skin), true, -1.0, true)
+	_head(msh + Vector2(0, -4), sin(g * 2.0 - 1.0) * 0.07 * moving - wind * 0.22 - proclaim * 0.18)
+	DrawUtil.line(self, msh, mh + Vector2(0, 6), _c(skin), 5.0)
+	DrawUtil.dot(self, mh, 10.5, _c(skin))
 	_poly([mh + Vector2(-10, 0), mh + Vector2(-9, -8), mh + Vector2(2, -12), mh + Vector2(10, -6), mh + Vector2(9, -4), mh + Vector2(-2, -7)], Color(0.3, 0.22, 0.15))
-	draw_circle(mh + Vector2(5, -1), 1.5, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
+	_eye(mh + Vector2(5, -1), 1.5, Color(0.1, 0.08, 0.08))
 	if halo_t > 0.0:
 		_e(mh + Vector2(5, 6), Vector2(2.5, 2.5), Color(0.45, 0.1, 0.12))
 	else:
-		draw_arc(mh + Vector2(5, 4), 3.0, 0.3, 2.6, 6, _c(Color(0.5, 0.2, 0.2)), 1.4, true)
-	# Heiligenschein
+		DrawUtil.arc(self, mh + Vector2(5, 4), 3.0, 0.3, 2.6, 6, _c(Color(0.5, 0.2, 0.2)), 1.4)
+	_body()
+	# Heiligenschein: schwebt leicht
 	if halo_t > 0.0:
 		var a := clampf(halo_t, 0.0, 1.0)
 		for hc in [mh, wh]:
-			var c: Vector2 = hc + Vector2(0, -17)
+			var c: Vector2 = hc + Vector2(0, -17 + sin(anim_t * 5.0 + hc.x) * 1.5)
 			draw_texture_rect(Fx.dot_texture(), Rect2(c - Vector2(22, 12), Vector2(44, 24)), false, Color(2.0, 1.7, 0.7, 0.3 * a))
-			draw_polyline(DrawUtil.closed(DrawUtil.ellipse(c, Vector2(11, 3.5))), Color(3.0, 2.6, 0.9, a), 3.0, true)
+			DrawUtil.stroke(self, DrawUtil.closed(DrawUtil.ellipse(c, Vector2(11, 3.5))), Color(3.0, 2.6, 0.9, a), 3.0)
 
 
 ## Nichte (5) und Neffe (7): beide blond, er mit Plüschteddy. Hüpfen herum und schreien.
 func _draw_kids() -> void:
-	var spd := 16.0 if sprint_t > 0.0 else 9.0
-	var hop := absf(sin(anim_t * spd)) * 5.0
-	var hop2 := absf(sin(anim_t * spd + 1.3)) * 5.0
+	# die Schrittphase läuft beim Rennen von selbst schneller
+	var run := gait_t * 8.0
+	var bounce := absf(sin(run))
+	var bounce2 := absf(sin(run + 1.3))
+	var hop := bounce * 6.0
+	var hop2 := bounce2 * 6.0
+	var wind := wind_amount()
+	var yell := clampf(shout_anim * 2.0, 0.0, 1.0)
+	var quiver := sin(anim_t * 30.0) * yell
 	var skin := Color(0.98, 0.83, 0.71)
 	var blond := Color(1.0, 0.85, 0.42)
 	var blond_dark := Color(0.85, 0.66, 0.28)
 	var screaming := shout_anim > 0.0
 	# Nichte (5): hinten, kleiner, rosa Kleid, zwei Zöpfe
 	var g := Vector2(-18, -hop2)
+	# jedes Kind staucht und streckt sich für sich
+	var sy2 := 0.9 + bounce2 * 0.16
+	var girl := _part(g + Vector2(0, 18), 0.0, Vector2.ZERO, Vector2(2.0 - sy2, sy2))
 	for side in [-1.0, 1.0]:
-		var sw: float = sin(anim_t * spd + (0.0 if side < 0.0 else PI)) * 4.0
-		draw_line(g + Vector2(side * 3.0, -10), g + Vector2(side * 3.0 + sw, 17), _c(skin), 3.5, true)
+		var sw: float = sin(run + (0.0 if side < 0.0 else PI)) * 4.0
+		DrawUtil.line(self, g + Vector2(side * 3.0, -10), g + Vector2(side * 3.0 + sw, 17), _c(skin), 3.5)
 		_e(g + Vector2(side * 3.0 + sw + 1.5, 18), Vector2(4, 2.2), Color(1.0, 0.45, 0.65))
 	_poly([g + Vector2(-5, -33), g + Vector2(5, -33), g + Vector2(11, -8), g + Vector2(-11, -8)], Color(1.0, 0.5, 0.72))
 	for d in [Vector2(-4, -18), Vector2(3, -13), Vector2(5, -24), Vector2(-6, -11)]:
-		draw_circle(g + d, 1.4, _c(Color(1.0, 0.95, 0.97)), true, -1.0, true)
+		DrawUtil.dot(self, g + d, 1.4, _c(Color(1.0, 0.95, 0.97)))
 	var wave := sin(anim_t * 12.0) * 5.0
-	draw_line(g + Vector2(4, -30), g + Vector2(12, -40 + wave), _c(skin), 3.2, true)
-	draw_line(g + Vector2(-4, -30), g + Vector2(-11, -38 - wave), _c(skin), 3.2, true)
+	var up := yell * 16.0 - wind * 14.0   # ausholen, dann Arme in die Luft
+	DrawUtil.line(self, g + Vector2(4, -30), g + Vector2(12, -40 + wave - up), _c(skin), 3.2)
+	DrawUtil.line(self, g + Vector2(-4, -30), g + Vector2(-11, -38 - wave - up), _c(skin), 3.2)
 	var gh := g + Vector2(0, -44)
+	_head(gh + Vector2(0, 8), sin(run + 1.0) * 0.12 - wind * 0.3 + quiver * 0.15, Vector2.ZERO, 1, girl)
 	for side in [-1.0, 1.0]:
-		draw_circle(gh + Vector2(side * 11.0, 1), 4.2, _c(blond), true, -1.0, true)
-		draw_circle(gh + Vector2(side * 9.0, -3), 1.8, _c(Color(0.95, 0.2, 0.3)), true, -1.0, true)
-	draw_circle(gh, 9.5, _c(skin), true, -1.0, true)
+		# die Zöpfe fliegen nach
+		var braid := sin(run * 2.0 - 1.4 + side) * 3.0
+		DrawUtil.dot(self, gh + Vector2(side * (11.0 + yell * 2.0), 1 + braid), 4.2, _c(blond))
+		DrawUtil.dot(self, gh + Vector2(side * 9.0, -3), 1.8, _c(Color(0.95, 0.2, 0.3)))
+	DrawUtil.dot(self, gh, 9.5, _c(skin))
 	_poly([gh + Vector2(-10, -1), gh + Vector2(-8, -8), gh + Vector2(0, -11), gh + Vector2(8, -8), gh + Vector2(10, -1), gh + Vector2(4, -6), gh + Vector2(-4, -6)], blond)
 	_kid_face(gh, screaming)
+	if wind > 0.0:
+		_e(gh + Vector2(5, 3), Vector2(4, 4) * wind, Color(1.0, 0.6, 0.6))   # holt Luft
 	# Neffe (7): vorne, grösser, blaues Shirt, Plüschteddy im Arm
 	var b := Vector2(10, -hop)
+	var sy := 0.9 + bounce * 0.16
+	var boy := _part(b + Vector2(0, 18), 0.0, Vector2.ZERO, Vector2(2.0 - sy, sy))
 	for side in [-1.0, 1.0]:
-		var sw: float = sin(anim_t * spd + (PI if side < 0.0 else 0.0)) * 5.0
-		draw_line(b + Vector2(side * 4.0, -14), b + Vector2(side * 4.0 + sw, 17), _c(skin), 4.2, true)
+		var sw: float = sin(run + (PI if side < 0.0 else 0.0)) * 5.0
+		DrawUtil.line(self, b + Vector2(side * 4.0, -14), b + Vector2(side * 4.0 + sw, 17), _c(skin), 4.2)
 		_e(b + Vector2(side * 4.0 + sw + 2.0, 18), Vector2(5, 2.6), Color(0.9, 0.2, 0.15))
-	draw_rect(Rect2(b + Vector2(-7, -21), Vector2(14, 9)), _c(Color(0.2, 0.22, 0.4)))
+	DrawUtil.box(self, Rect2(b + Vector2(-7, -21), Vector2(14, 9)), _c(Color(0.2, 0.22, 0.4)))
 	_poly([b + Vector2(-7, -40), b + Vector2(7, -40), b + Vector2(8, -19), b + Vector2(-8, -19)], Color(0.25, 0.6, 0.95))
-	draw_line(b + Vector2(-8, -30), b + Vector2(8, -30), _c(Color(1.0, 0.9, 0.3)), 3.0, true)
-	draw_line(b + Vector2(-6, -37), b + Vector2(-12, -27 - wave * 0.5), _c(skin), 4.0, true)
+	DrawUtil.line(self, b + Vector2(-8, -30), b + Vector2(8, -30), _c(Color(1.0, 0.9, 0.3)), 3.0)
+	DrawUtil.line(self, b + Vector2(-6, -37), b + Vector2(-12, -27 - wave * 0.5 - up * 1.2), _c(skin), 4.0)
 	# Teddy, baumelt am Arm
-	var swing := sin(anim_t * spd * 0.5) * 0.35
-	var hand := b + Vector2(14, -28)
-	draw_line(b + Vector2(6, -37), hand, _c(skin), 4.0, true)
+	var swing := sin(run - 1.3) * 0.5 + quiver * 0.5
+	var hand := b + Vector2(14, -28 - yell * 12.0)
+	DrawUtil.line(self, b + Vector2(6, -37), hand, _c(skin), 4.0)
 	var t := hand + Vector2.from_angle(PI / 2.0 + swing) * 9.0
 	var bear := Color(0.62, 0.42, 0.25)
 	_e(t, Vector2(6, 7), bear)
 	_e(t + Vector2(0, 2), Vector2(3.5, 4), bear.lightened(0.3))
 	var th := t + Vector2(1, -9)
-	draw_circle(th + Vector2(-4, -4), 2.3, _c(bear), true, -1.0, true)
-	draw_circle(th + Vector2(4, -4), 2.3, _c(bear), true, -1.0, true)
-	draw_circle(th, 5.0, _c(bear), true, -1.0, true)
+	DrawUtil.dot(self, th + Vector2(-4, -4), 2.3, _c(bear))
+	DrawUtil.dot(self, th + Vector2(4, -4), 2.3, _c(bear))
+	DrawUtil.dot(self, th, 5.0, _c(bear))
 	_e(th + Vector2(1, 1.5), Vector2(2.5, 1.8), bear.lightened(0.35))
-	draw_circle(th + Vector2(-1.5, -1), 0.9, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
-	draw_circle(th + Vector2(2.5, -1), 0.9, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
-	draw_line(hand + Vector2(-2, 0), hand + Vector2(2, 0), _c(skin), 4.0, true)
+	DrawUtil.dot(self, th + Vector2(-1.5, -1), 0.9, _c(Color(0.05, 0.05, 0.05)))
+	DrawUtil.dot(self, th + Vector2(2.5, -1), 0.9, _c(Color(0.05, 0.05, 0.05)))
+	DrawUtil.line(self, hand + Vector2(-2, 0), hand + Vector2(2, 0), _c(skin), 4.0)
 	var bh := b + Vector2(0, -51)
-	draw_circle(bh, 10.5, _c(skin), true, -1.0, true)
+	_head(bh + Vector2(0, 9), sin(run) * 0.1 - wind * 0.3 - quiver * 0.15, Vector2.ZERO, 0, boy)
+	DrawUtil.dot(self, bh, 10.5, _c(skin))
 	var hair := PackedVector2Array([bh + Vector2(-11, 0), bh + Vector2(-11, -6), bh + Vector2(-8, -12), bh + Vector2(-4, -10),
 		bh + Vector2(-1, -14), bh + Vector2(3, -10), bh + Vector2(7, -13), bh + Vector2(9, -7), bh + Vector2(11, -2),
 		bh + Vector2(6, -5), bh + Vector2(-3, -6)])
 	_poly(hair, blond)
-	draw_line(bh + Vector2(-6, -8), bh + Vector2(-2, -11), _c(blond_dark), 1.2, true)
+	DrawUtil.line(self, bh + Vector2(-6, -8), bh + Vector2(-2, -11), _c(blond_dark), 1.2)
 	_kid_face(bh, screaming)
+	if wind > 0.0:
+		_e(bh + Vector2(5, 3), Vector2(4.5, 4.5) * wind, Color(1.0, 0.6, 0.6))
+	_body()
 
 
 func _kid_face(h: Vector2, screaming: bool) -> void:
 	if screaming:
-		draw_line(h + Vector2(1, -3), h + Vector2(5, -2), _c(Color(0.1, 0.08, 0.08)), 1.6, true)
+		DrawUtil.line(self, h + Vector2(1, -3), h + Vector2(5, -2), _c(Color(0.1, 0.08, 0.08)), 1.6)
 		_e(h + Vector2(4, 4), Vector2(3.2, 3.5 + absf(sin(anim_t * 20.0)) * 1.5), Color(0.45, 0.08, 0.12))
 	else:
-		draw_circle(h + Vector2(4, -1.5), 1.5, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
-		draw_arc(h + Vector2(4, 2), 3.0, 0.2, 2.6, 6, _c(Color(0.65, 0.2, 0.25)), 1.5, true)
+		_eye(h + Vector2(4, -1.5), 1.5, Color(0.1, 0.08, 0.08))
+		DrawUtil.arc(self, h + Vector2(4, 2), 3.0, 0.2, 2.6, 6, _c(Color(0.65, 0.2, 0.25)), 1.5)
 	_e(h + Vector2(-1, 2), Vector2(2.2, 1.5), Color(1.0, 0.55, 0.55, 0.7))
 
 
 ## Huhn: weiss mit rotem Kamm. Kopflos flattert es wild.
 func _draw_chicken() -> void:
-	var run := anim_t * (20.0 if headless else 13.0)
-	var bob := absf(sin(run)) * 2.0
+	var g := gait_t * (20.0 if headless else 13.0)
 	var white := Color(0.97, 0.95, 0.9)
 	var orange := Color(1.0, 0.6, 0.15)
 	var red := Color(0.9, 0.12, 0.12)
-	if flying:
-		draw_line(Vector2(-3, 5), Vector2(-7, 14), _c(orange), 2.5, true)
-		draw_line(Vector2(3, 5), Vector2(1, 14), _c(orange), 2.5, true)
-	else:
-		for i in 2:
-			var sw := sin(run + i * PI) * 5.0
-			draw_line(Vector2(-2 + i * 5, 4 - bob), Vector2(-2 + i * 5 + sw, 14), _c(orange), 2.5, true)
-	_poly([Vector2(-11, -4 - bob), Vector2(-20, -16 - bob), Vector2(-15, -2 - bob)], white.darkened(0.12))
-	_e(Vector2(0, -2 - bob), Vector2(13.5, 10.5), RIM)
-	_e(Vector2(0, -2 - bob), Vector2(12, 9), white)
-	var flap := (sin(anim_t * 32.0) * 0.5 + 0.5) if flying else 0.1
-	_poly([Vector2(-5, -4 - bob), Vector2(7, -4 - bob), Vector2(1, -5 - bob - 15.0 * flap), Vector2(-9, -5 - bob - 9.0 * flap)], white.darkened(0.08))
+	for i in 2:
+		var x := -2.0 + i * 5.0
+		var ph := g + i * PI
+		var foot: Vector2
+		if flying:
+			# kopflos: strampelt in der Luft
+			foot = Vector2(x - 3.0 + sin(ph) * 6.0, 14.0 + cos(ph) * 2.0)
+			DrawUtil.line(self, Vector2(x, 5), foot, _c(orange), 2.5)
+		else:
+			foot = _leg(Vector2(x, 4), Vector2(x, 13.5), ph, 5.0, orange, 2.2, -2.5)
+		DrawUtil.line(self, foot, foot + Vector2(4, 0.5), _c(orange), 1.8)
+	var tail := sin(g - 1.2) * 4.0
+	_poly([Vector2(-11, -4), Vector2(-20 + tail * 0.4, -16 + tail), Vector2(-15, -2)], white.darkened(0.12))
+	_e(Vector2(0, -2), Vector2(13.5, 10.5), RIM)
+	_e(Vector2(0, -2), Vector2(12, 9), white)
+	var flap := (sin(anim_t * 32.0) * 0.5 + 0.5) if flying else 0.1 + maxf(0.0, sin(anim_t * 2.4) - 0.8) * 5.0 * absf(sin(anim_t * 25.0))
+	var lag := (sin(anim_t * 32.0 - 0.9) * 0.5 + 0.5) if flying else flap
+	_poly([Vector2(-5, -4), Vector2(7, -4), Vector2(1, -5 - 15.0 * flap), Vector2(-9, -5 - 9.0 * lag)], white.darkened(0.08))
 	if headless:
-		_e(Vector2(9, -9 - bob), Vector2(4, 4.5), white)
-		_e(Vector2(9, -13 - bob), Vector2(3, 1.4), Color(0.95, 0.75, 0.6))
-		# Federn wirbeln um den fehlenden Kopf
+		_e(Vector2(9, -9), Vector2(4, 4.5), white)
+		_e(Vector2(9, -13), Vector2(3, 1.4), Color(0.95, 0.75, 0.6))
+		# Federn wirbeln um den fehlenden Kopf, erst weit, dann enger
 		for k in 3:
 			var a := anim_t * 7.0 + k * TAU / 3.0
-			_e(Vector2(9, -22) + Vector2(cos(a) * 8.0, sin(a) * 3.0), Vector2(3, 1.3), white, a)
-	else:
-		_e(Vector2(10, -12 - bob), Vector2(6.5, 7), white)
-		_poly([Vector2(7, -17 - bob), Vector2(9, -23 - bob), Vector2(11, -19 - bob), Vector2(13, -23 - bob), Vector2(15, -17 - bob)], red)
-		_poly([Vector2(15, -13 - bob), Vector2(21, -11 - bob), Vector2(15, -9 - bob)], Color(1.0, 0.8, 0.2))
-		_e(Vector2(15, -7 - bob), Vector2(2, 3), red)
-		draw_circle(Vector2(12, -13 - bob), 1.4, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
+			var wide := 1.0 + act_amount() * 1.8
+			_e(Vector2(9, -22) + Vector2(cos(a) * 8.0, sin(a) * 3.0) * wide, Vector2(3, 1.3), white, a)
+		return
+	# der typische Hühnergang: Kopf ruckt vor und bleibt stehen
+	var jerk := clampf(sin(g * 2.0) * 2.0, -1.0, 1.0)
+	_head(Vector2(8, -6), jerk * 0.12, Vector2(jerk * 2.5, 0))
+	_e(Vector2(10, -12), Vector2(6.5, 7), white)
+	var comb := sin(g * 2.0 - 1.4) * 1.8
+	_poly([Vector2(7, -17), Vector2(9 + comb, -23), Vector2(11, -19)], red)
+	_poly([Vector2(11, -19), Vector2(13 + comb, -23), Vector2(15, -17)], red)
+	_poly([Vector2(7, -16.5), Vector2(11, -19), Vector2(15, -16.5)], red)
+	var cluck := maxf(0.0, sin(anim_t * 3.5) - 0.7) * 6.0
+	_poly([Vector2(15, -13), Vector2(21, -11 - cluck * 0.3), Vector2(15, -11)], Color(1.0, 0.8, 0.2))
+	_poly([Vector2(15, -11), Vector2(20, -11 + cluck), Vector2(15, -9)], Color(0.9, 0.65, 0.15))
+	_e(Vector2(15 + comb * 0.7, -7), Vector2(2, 3), red, comb * 0.2)
+	_eye(Vector2(12, -13), 1.4, Color(0.05, 0.05, 0.05))
+	_body()
 
 
 ## Ente (Stockente): fliegt mit Flügelschlag, nach dem Absturz watschelt sie benommen.
@@ -1953,79 +2349,109 @@ func _draw_duck() -> void:
 	var brown := Color(0.55, 0.42, 0.3)
 	var green := Color(0.1, 0.5, 0.3)
 	var orange := Color(1.0, 0.6, 0.15)
+	var white := Color(0.95, 0.95, 0.95)
+	var ink := Color(0.05, 0.05, 0.05)
+	var tumbling := fall_t > 0.0
 	if flying:
-		var flap := sin(anim_t * 16.0)
-		_poly([Vector2(-12, -2), Vector2(-20, -7), Vector2(-18, 2)], brown.darkened(0.25))
+		var w := gait_t * 16.0
+		var flap := sin(w)
+		var tip := sin(w - 0.9)
+		_poly([Vector2(-2, -3), Vector2(7, -3), Vector2(2, -4 - 15.0 * tip)], brown.darkened(0.3))   # hinterer Flügel
+		_poly([Vector2(-12, -2), Vector2(-20, -7 + sin(w - 1.6) * 2.5), Vector2(-18, 2)], brown.darkened(0.25))
 		_e(Vector2.ZERO, Vector2(15.5, 8.5), RIM)
 		_e(Vector2.ZERO, Vector2(14, 7), brown)
 		_e(Vector2(2, 3), Vector2(9, 3), brown.lightened(0.3))
-		draw_line(Vector2(9, -3), Vector2(13, -5), _c(Color(0.95, 0.95, 0.95)), 2.0, true)
+		# der Hals streckt und staucht sich gegen den Flügelschlag
+		_head(Vector2(9, -3), -flap * 0.12, Vector2(maxf(0.0, flap) * 2.0, -cos(w) * 1.5))
+		DrawUtil.line(self, Vector2(9, -3), Vector2(13, -5), _c(white), 2.0)
 		_e(Vector2(15, -5), Vector2(6.5, 5.5), green)
 		_poly([Vector2(20, -6), Vector2(28, -4), Vector2(20, -2)], orange)
-		draw_circle(Vector2(16, -7), 1.3, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
-		_poly([Vector2(-6, -2), Vector2(6, -2), Vector2(0, -2 - 18.0 * flap), Vector2(-10, -2 - 12.0 * flap)], brown.lightened(0.15))
-		draw_line(Vector2(-4, -2), Vector2(2, -2 - 8.0 * flap), _c(Color(0.3, 0.4, 0.95)), 2.0, true)
+		_eye(Vector2(16, -7), 1.3, ink)
+		_body()
+		_poly([Vector2(-6, -2), Vector2(6, -2), Vector2(0, -2 - 18.0 * flap), Vector2(-12, -3 - 16.0 * tip)], brown.lightened(0.15))
+		DrawUtil.line(self, Vector2(-4, -2), Vector2(2, -2 - 8.0 * flap), _c(Color(0.3, 0.4, 0.95)), 2.0)
 		return
-	var sway := sin(anim_t * 9.0) * 0.18
-	draw_set_transform(Vector2.ZERO, sway * facing, Vector2(facing, 1.0))
-	var step := sin(anim_t * 9.0) * 3.0
-	_e(Vector2(-4 + step, 12), Vector2(5, 2.5), orange)
-	_e(Vector2(5 - step, 12), Vector2(5, 2.5), orange)
-	_poly([Vector2(-11, -4), Vector2(-19, -12), Vector2(-15, 0)], brown.darkened(0.25))
-	_e(Vector2(0, 0), Vector2(15, 11), RIM)
-	_e(Vector2(0, 0), Vector2(13.5, 9.5), brown)
-	_e(Vector2(-2, -2), Vector2(8, 5), brown.lightened(0.15))
-	draw_line(Vector2(8, -6), Vector2(10, -11), _c(green), 6.0, true)
-	draw_line(Vector2(7, -7), Vector2(11, -8), _c(Color(0.95, 0.95, 0.95)), 2.0, true)
+	var g := gait_t * 9.0
+	for i in 2:
+		var ph := g + i * PI
+		var foot := Vector2(-4 + i * 9 + sin(ph) * 3.5, 12.0 - maxf(0.0, cos(ph)) * 3.5)
+		if tumbling:
+			foot = Vector2(-4 + i * 9, 14.0 + sin(anim_t * 40.0 + i) * 3.0)
+		_e(foot, Vector2(5, 2.5), orange)
+	_poly([Vector2(-11, -4), Vector2(-19 + sin(anim_t * 22.0) * 2.0, -12), Vector2(-15, 0)], brown.darkened(0.25))   # Bürzel wackelt
+	_e(Vector2.ZERO, Vector2(15, 11), RIM)
+	_e(Vector2.ZERO, Vector2(13.5, 9.5), brown)
+	_e(Vector2(-2, -2), Vector2(8, 5), brown.lightened(0.15), sin(anim_t * 30.0) * 0.6 if tumbling else 0.0)
+	var dazed := pause_t > 0.0
+	var loll := sin(anim_t * 6.0) * 0.3 if dazed else sin(g - 1.1) * 0.15
+	_head(Vector2(9, -6), loll)
+	DrawUtil.line(self, Vector2(8, -6), Vector2(10, -11), _c(green), 6.0)
+	DrawUtil.line(self, Vector2(7, -7), Vector2(11, -8), _c(white), 2.0)
 	var h := Vector2(11, -15)
 	_e(h, Vector2(6.5, 6), green)
 	_poly([h + Vector2(5, -1), h + Vector2(13, 1), h + Vector2(5, 3)], orange)
-	if pause_t > 0.0:
-		draw_line(h + Vector2(0, -3), h + Vector2(4, 1), _c(Color(0.05, 0.05, 0.05)), 1.5, true)
-		draw_line(h + Vector2(0, 1), h + Vector2(4, -3), _c(Color(0.05, 0.05, 0.05)), 1.5, true)
+	if dazed:
+		DrawUtil.line(self, h + Vector2(0, -3), h + Vector2(4, 1), _c(ink), 1.5)
+		DrawUtil.line(self, h + Vector2(0, 1), h + Vector2(4, -3), _c(ink), 1.5)
 		for k in 3:
 			var a := anim_t * 6.0 + k * TAU / 3.0
-			var c := h + Vector2(cos(a) * 11.0, -12.0 + sin(a) * 3.0)
-			draw_circle(c, 2.5, Color(2.4, 2.0, 0.5), true, -1.0, true)
+			DrawUtil.dot(self, h + Vector2(cos(a) * 11.0, -12.0 + sin(a) * 3.0), 2.5, Color(2.4, 2.0, 0.5))
 	else:
-		draw_circle(h + Vector2(2, -1), 1.3, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
+		_eye(h + Vector2(2, -1), 1.3, ink)
+	_body()
 
 
 ## Gewitterwolke: dunkle Wolke mit bösen Augen und Regen.
 func _draw_cloud() -> void:
-	var breath := sin(anim_t * 2.0) * 1.5
+	var wind := wind_amount()   # lädt sich auf
 	var puffs := [[Vector2(-22, 2), 14.0], [Vector2(-9, -9), 16.0], [Vector2(9, -11), 17.0], [Vector2(24, -1), 13.0],
 		[Vector2(4, 5), 16.0], [Vector2(-12, 7), 13.0], [Vector2(17, 7), 13.0]]
 	if hovering:
 		for k in 9:
 			var x := -26.0 + k * 6.5
 			var y := 14.0 + fmod(anim_t * 220.0 + k * 37.0, 70.0)
-			draw_line(Vector2(x, y), Vector2(x - 2, y + 9), Color(0.6, 0.8, 1.6, 0.55), 1.5, true)
-	for pf in puffs:
-		draw_circle(pf[0], pf[1] + breath + 1.5, _c(Color(0.22, 0.22, 0.3)), true, -1.0, true)
-	for pf in puffs:
-		draw_circle(pf[0], pf[1] + breath, _c(Color(0.36, 0.36, 0.46)), true, -1.0, true)
-	for pf in puffs:
-		draw_circle(pf[0] + Vector2(-2, -4), (pf[1] + breath) * 0.6, _c(Color(0.46, 0.46, 0.58)), true, -1.0, true)
+			DrawUtil.line(self, Vector2(x, y), Vector2(x - 2, y + 9), Color(0.6, 0.8, 1.6, 0.55), 1.5)
+	# jeder Bausch wabert für sich
+	var centers := PackedVector2Array()
+	var sizes := PackedFloat32Array()
+	for i in puffs.size():
+		var c: Vector2 = puffs[i][0]
+		c *= 1.0 + gone_k * 0.5
+		c += Vector2(sin(anim_t * 2.2 + i * 1.4), cos(anim_t * 1.7 + i * 2.1)) * 2.0
+		c.x += sin(anim_t * 45.0 + i) * wind * 1.8
+		centers.append(c)
+		sizes.append(float(puffs[i][1]) + sin(anim_t * 2.6 + i * 1.1) * 1.8)
+	var dark := 1.0 - wind * 0.3
+	for i in centers.size():
+		DrawUtil.dot(self, centers[i], sizes[i] + 1.5, _c(Color(0.22, 0.22, 0.3) * Color(dark, dark, dark)))
+	for i in centers.size():
+		DrawUtil.dot(self, centers[i], sizes[i], _c(Color(0.36, 0.36, 0.46) * Color(dark, dark, dark)))
+	for i in centers.size():
+		DrawUtil.dot(self, centers[i] + Vector2(-2, -4), sizes[i] * 0.6, _c(Color(0.46, 0.46, 0.58) * Color(dark, dark, dark)))
+	_head(Vector2(10, 0), sin(anim_t * 1.8 - 1.0) * 0.12, Vector2(sin(anim_t * 1.1) * 3.0, wind * 2.0))
 	if zap_show > 0.0:
 		draw_texture_rect(Fx.dot_texture(), Rect2(-40, -36, 80, 64), false, Color(2.4, 2.4, 3.0, 0.6))
 	var glow_c := Color(2.4, 2.3, 0.7)
-	_e(Vector2(4, -2), Vector2(3.2, 2.4), glow_c)
-	_e(Vector2(15, -2), Vector2(3.2, 2.4), glow_c)
-	draw_line(Vector2(0, -8), Vector2(7, -5), _c(Color(0.12, 0.12, 0.16)), 2.5, true)
-	draw_line(Vector2(19, -8), Vector2(12, -5), _c(Color(0.12, 0.12, 0.16)), 2.5, true)
-	draw_arc(Vector2(10, 7), 5.0, PI + 0.4, TAU - 0.4, 8, _c(Color(0.12, 0.12, 0.16)), 2.0, true)
+	for ex: float in [4.0, 15.0]:
+		if blink_t > 0.0:
+			_eye(Vector2(ex, -2), 2.4, glow_c)
+		else:
+			_e(Vector2(ex, -2), Vector2(3.2, 2.4 + wind), glow_c)
+	DrawUtil.line(self, Vector2(0, -8), Vector2(7, -5), _c(Color(0.12, 0.12, 0.16)), 2.5)
+	DrawUtil.line(self, Vector2(19, -8), Vector2(12, -5), _c(Color(0.12, 0.12, 0.16)), 2.5)
+	DrawUtil.arc(self, Vector2(10, 7), 5.0, PI + 0.4, TAU - 0.4, 8, _c(Color(0.12, 0.12, 0.16)), 2.0)
+	_body()
 
 
 ## Blitz von der Wolke zu Speedy.
 func _draw_bolt() -> void:
 	if Game.speedy == null:
 		return
-	var to := to_local(Game.speedy.global_position) + Vector2(-20, -20)
+	var to := to_local(Game.speedy.global_position) + Vector2(-20, -20) - Vector2(0, EnemyMotion.lift(self))
 	var pts := PackedVector2Array([Vector2(0, 12)])
 	for i in range(1, 6):
 		var p := Vector2(0, 12).lerp(to, i / 6.0)
 		pts.append(p + Vector2(randf_range(-14.0, 14.0), randf_range(-4.0, 4.0)))
 	pts.append(to)
-	draw_polyline(pts, Color(1.4, 1.5, 3.0, 0.45), 9.0, true)
-	draw_polyline(pts, Color(3.0, 3.0, 1.4), 3.0, true)
+	DrawUtil.stroke(self, pts, Color(1.4, 1.5, 3.0, 0.45), 9.0)
+	DrawUtil.stroke(self, pts, Color(3.0, 3.0, 1.4), 3.0)

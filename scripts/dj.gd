@@ -15,6 +15,7 @@ var _from := Vector2.ZERO
 
 
 func start(at: Vector2) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	spot = at
 	_from = Vector2(1400, at.y)
 	position = _from
@@ -57,6 +58,21 @@ func playing() -> bool:
 func _draw() -> void:
 	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 34), Vector2(70, 12)), Color(0, 0, 0, 0.3))
 	var beat := Sfx.dj_beat() if phase == 1 else scratch * 2.0
+	var squash := 0.0
+	var lean := 0.0
+	if phase == 1:
+		# das ganze Pult pumpt im Takt
+		squash = pow(absf(cos(beat * PI)), 4.0) * 0.07
+		if t < 0.35:
+			squash += sin(t / 0.35 * PI) * 0.16   # abgebremst
+	elif phase == 0:
+		lean = -0.14 * (1.0 - clampf(t / SETUP_TIME, 0.0, 1.0))   # lehnt sich in die Fahrt
+	elif t > FADE:
+		lean = 0.12
+	else:
+		squash = sin(t / FADE * PI) * 0.1   # verbeugt sich
+	var foot := Vector2(0, 34)
+	draw_set_transform_matrix(Transform2D(lean, Vector2(1.0 + squash * 0.7, 1.0 - squash), 0.0, foot) * Transform2D(0.0, -foot))
 	paint(self, Vector2.ZERO, 1.0, beat, phase == 1)
 
 
@@ -74,7 +90,8 @@ static func paint(ci: CanvasItem, o: Vector2, s: float, beat: float, live: bool)
 	for p: Vector2 in [Vector2(-12, -8), Vector2(10, -2), Vector2(-4, 8), Vector2(14, -14)]:
 		ci.draw_circle(body + p.rotated(sway) * s, 3.2 * s, Color(1.6, 1.5, 0.5), true, -1.0, true)
 	# Goldkette
-	ci.draw_arc(body + Vector2(0, -16) * s, 10.0 * s, 0.3, PI - 0.3, 12, Color(2.2, 1.7, 0.4), 2.2 * s, true)
+	var chain := sin(beat * PI - 1.0) * 0.35 if live else 0.0
+	ci.draw_arc(body + Vector2(0, -16) * s, 10.0 * s, 0.3 + chain, PI - 0.3 + chain, 12, Color(2.2, 1.7, 0.4), 2.2 * s, true)
 	# Arme: einer am Plattenteller (scratcht), einer in der Luft
 	var scratch_x := sin(beat * PI * 2.0) * 6.0 if live else 0.0
 	ci.draw_line(body + Vector2(-18, -6) * s, o + Vector2(-30 + scratch_x, 2) * s, skin, 7.0 * s, true)
@@ -83,7 +100,9 @@ static func paint(ci: CanvasItem, o: Vector2, s: float, beat: float, live: bool)
 	ci.draw_circle(up, 5.0 * s, skin, true, -1.0, true)
 	# Kopf mit riesigem Afro
 	for p: Vector2 in [Vector2(-16, -10), Vector2(16, -10), Vector2(0, -20), Vector2(-10, -22), Vector2(10, -22), Vector2(-20, 2), Vector2(20, 2)]:
-		ci.draw_circle(head + p.rotated(sway) * s, 14.0 * s, Color(0.16, 0.1, 0.08), true, -1.0, true)
+		# der Afro wabbelt dem Takt hinterher
+		var wobble := Vector2(sin(beat * PI * 0.5 - 0.7), absf(sin(beat * PI - 1.0))) * 2.5 if live else Vector2.ZERO
+		ci.draw_circle(head + (p.rotated(sway) + wobble * (-p.y / 22.0)) * s, 14.0 * s, Color(0.16, 0.1, 0.08), true, -1.0, true)
 	ci.draw_colored_polygon(DrawUtil.ellipse(head, Vector2(15, 17) * s, sway), skin)
 	# Sonnenbrille
 	var eye_y := head + Vector2(0, -3).rotated(sway) * s
@@ -99,7 +118,7 @@ static func paint(ci: CanvasItem, o: Vector2, s: float, beat: float, live: bool)
 	for side: float in [-1.0, 1.0]:
 		ci.draw_colored_polygon(DrawUtil.ellipse(head + Vector2(side * 17, 1).rotated(sway) * s, Vector2(5, 8) * s, sway), Color(0.25, 0.25, 0.3))
 		ci.draw_circle(head + Vector2(side * 18.5, 1).rotated(sway) * s, 2.2 * s, Color(2.4, 0.6, 2.0), true, -1.0, true)
-	DrawUtil.headwear(ci, head + Vector2(0, -6) * s, Vector2(34, 32) * s)
+	DrawUtil.headwear(ci, head + Vector2(0, -6) * s, Vector2(34, 32) * s, sin(beat * PI * 0.5 - 1.0) * 0.4)
 	# --- Pult
 	var desk := Rect2(o + Vector2(-58, -6) * s, Vector2(116, 40) * s)
 	ci.draw_rect(desk, Color(0.14, 0.12, 0.18))

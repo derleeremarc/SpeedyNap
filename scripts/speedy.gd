@@ -9,6 +9,9 @@ const PINK := Color(0.95, 0.55, 0.65)
 
 var t := 0.0
 var on_back := false
+## 0 = auf der Seite, 1 = auf dem Rücken; dazwischen rollt er
+var roll := 0.0
+var roll_tween: Tween
 var squash := 1.0
 var snore_t := 3.0
 var roll_t := 14.0
@@ -19,18 +22,38 @@ var flinch_t := 0.0
 var awake := false
 ## Schlafplatz je nach Karte: cushion, basket, box, pillow
 var bed := "cushion"
-## Mond-Karte: Speedy schläft mit Weltraumhaube
-var space := false
+var dream_t := 0.0     ## träumt: die Pfoten rennen
+var twitch_t := 0.0    ## Ohr zuckt
+var twitch_cd := 2.0
+var wake_t := 0.0      ## seit dem Aufwachen
+
+## Kopf: auf der Seite / auf dem Rücken. Der Scheitel zeigt auf dem Rücken nach links unten,
+## Ohren, Mütze und Haube drehen mit.
+const HEAD_SIDE := Vector2(-38, -18)
+const HEAD_BACK := Vector2(-46, -4)
+const HEAD_BACK_ANGLE := -2.35
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
 func _process(delta: float) -> void:
 	t += delta
 	snore_puff = maxf(0.0, snore_puff - delta * 1.5)
 	flinch_t = maxf(0.0, flinch_t - delta)
+	dream_t = maxf(0.0, dream_t - delta)
+	twitch_t = maxf(0.0, twitch_t - delta)
 	queue_redraw()
 	if awake:
+		wake_t += delta
 		return
 	var restless := 1.0 - Game.sleep / Game.MAX_SLEEP
+	twitch_cd -= delta
+	if twitch_cd <= 0.0:
+		# je unruhiger, desto öfter zuckt das Ohr
+		twitch_cd = randf_range(1.5, 4.5) * (1.0 - restless * 0.7)
+		twitch_t = 0.3
 	zzz_t -= delta
 	if zzz_t <= 0.0:
 		zzz_t = randf_range(0.9, 1.6) + restless
@@ -48,6 +71,7 @@ func _process(delta: float) -> void:
 	meow_t -= delta
 	if meow_t <= 0.0:
 		meow_t = randf_range(13.0, 24.0)
+		dream_t = 2.5
 		var lines := L.arr("DREAM_LINES")
 		var idx := randi() % lines.size()
 		var line: String = lines[idx]
@@ -64,11 +88,19 @@ func snore() -> void:
 
 
 func roll_over() -> void:
-	var tw := create_tween()
-	tw.tween_property(self, "squash", 0.55, 0.18).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): on_back = not on_back)
-	tw.tween_property(self, "squash", 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Fx.burst(global_position + Vector2(0, -10), Color(1.2, 1.2, 1.6, 0.7), 10, 80.0, 0.4)
+	var to_back := not on_back
+	on_back = to_back
+	var from := roll
+	var target := 1.0 if to_back else 0.0
+	if roll_tween != null:
+		roll_tween.kill()
+	roll_tween = create_tween()
+	var tw := roll_tween
+	# ausholen, rollen, nachfedern
+	tw.tween_property(self, "squash", 0.82, 0.22).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(self, "squash", 1.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(self, "roll", target, 0.6).from(from).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func(): Fx.burst(global_position + Vector2(0, -10), Color(1.2, 1.2, 1.6, 0.7), 10, 80.0, 0.4))
 
 
 func flinch() -> void:
@@ -86,7 +118,11 @@ func hit() -> void:
 func wake_up() -> void:
 	awake = true
 	on_back = false
+	if roll_tween != null:
+		roll_tween.kill()
+	roll = 0.0
 	squash = 1.0
+	wake_t = 0.0
 	Sfx.purr_stop()
 	Sfx.play("speedy_meow", 6.0, 0.8, 0.0, 0.0)  # MRRRAU!
 	Fx.float_text(global_position + Vector2(0, -90), L.t("WAKE"), Color(2.4, 0.7, 0.4), 40, 70, 2.5)
@@ -97,7 +133,7 @@ func wake_up() -> void:
 # ---------------------------------------------------------------- Zeichnen
 
 func _e(center: Vector2, r: Vector2, col: Color) -> void:
-	draw_colored_polygon(DrawUtil.ellipse(center, r), col)
+	DrawUtil.disc(self, center, r, col)
 
 
 func _poly(pts: Array, col: Color) -> void:
@@ -110,20 +146,40 @@ func _draw() -> void:
 	var glow := 1.0 + sin(t * 1.7) * 0.08
 	draw_texture_rect(Fx.dot_texture(), Rect2(Vector2(-140, -120) * glow, Vector2(280, 200) * glow), false, aura)
 	_draw_bed_back()
-	# Kater mit Atmung
-	var b := sin(t * 1.7) * 0.035 + snore_puff * 0.07
-	var sx := sin(t * 70.0) * 8.0 * flinch_t
-	draw_set_transform(Vector2(sx, 8), 0.0, Vector2(1.0 + b * 0.5, (1.0 + b) * squash))
-	if on_back and not awake:
+	# unruhiger Schlaf = schnellerer Atem
+	var breath := t * 1.7 + sin(t * 0.5) * restless * 2.0
+	var b := sin(breath) * 0.04 + snore_puff * 0.07
+	var jolt := clampf(flinch_t / 0.3, 0.0, 1.0)
+	var hop := -sin(jolt * PI) * 7.0
+	var rolling := sin(clampf(roll, 0.0, 1.0) * PI)
+	var size := Vector2(1.0 + b * 0.5 + (1.0 - squash) * 0.5, (1.0 + b) * squash * (1.0 - rolling * 0.3))
+	var tilt := -rolling * 0.12
+	if awake:
+		# schiesst senkrecht hoch, landet mit Katzenbuckel
+		var up := clampf(wake_t / 0.6, 0.0, 1.0)
+		hop = -sin(up * PI) * 50.0
+		size = Vector2(0.9, 1.22).lerp(Vector2(1.0, 1.08), up) + Vector2(0.0, sin(t * 30.0) * 0.015)
+		tilt = sin(up * PI) * 0.15
+	var body := Transform2D(tilt, size, 0.0, Vector2(sin(t * 70.0) * 8.0 * flinch_t, 8.0 + hop))
+	draw_set_transform_matrix(body)
+	if roll >= 0.5:
 		_draw_back()
 	else:
 		_draw_side()
-	if on_back and not awake:
-		DrawUtil.headwear(self, Vector2(-46, 4), Vector2(29, 30))
-	else:
-		DrawUtil.headwear(self, Vector2(-38, -24), Vector2(30, 32))
+	# Der Kopf atmet versetzt zum Körper und dreht beim Rollen mit
+	var at := HEAD_SIDE.lerp(HEAD_BACK, roll) + Vector2(0, sin(breath - 1.0) * 1.5 - snore_puff * 2.0 - rolling * 8.0)
+	var angle := HEAD_BACK_ANGLE * roll + sin(breath - 1.0) * 0.03 - snore_puff * 0.08 + sin(jolt * PI) * 0.25
+	if Game.disco_level > 0.0 and not awake:
+		angle += sin(Sfx.dj_beat() * PI) * 0.12 * Game.disco_level   # wippt im Schlaf zur Musik
+	var head := body * Transform2D(angle, at)
+	draw_set_transform_matrix(head)
+	_draw_head(restless, jolt)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_bed_front()
+	# Mütze/Haube liegt vor dem Bettrand; der Zipfel hängt immer nach unten
+	draw_set_transform_matrix(head)
+	DrawUtil.headwear(self, Vector2(0, -6), Vector2(30, 31), 1.65 * roll + sin(breath - 1.8) * 0.12 + jolt * 0.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Schlafplatz hinter/unter dem Kater.
@@ -149,7 +205,7 @@ func _draw_bed_back() -> void:
 			_e(Vector2(6, 18), Vector2(70, 20), Color(0.31, 0.31, 0.36))
 			for k in 7:
 				var a := PI + k * PI / 6.0
-				draw_circle(Vector2(cos(a) * 86.0, 16.0 + sin(a) * 30.0), 3.0, Color(0.6, 1.2, 2.2), true, -1.0, true)
+				DrawUtil.dot(self, Vector2(cos(a) * 86.0, 16.0 + sin(a) * 30.0), 3.0, Color(0.6, 1.2, 2.2))
 		"pillow":
 			_e(Vector2(0, 14), Vector2(84, 30), Color(0.78, 0.78, 0.86))
 			_e(Vector2(0, 10), Vector2(80, 26), Color(0.95, 0.95, 0.99))
@@ -159,7 +215,7 @@ func _draw_bed_back() -> void:
 			_e(Vector2(0, 13), Vector2(72, 22), Color(0.6, 0.15, 0.26))
 			_e(Vector2(-12, 8), Vector2(40, 9), Color(0.7, 0.22, 0.33))
 			for c in [Vector2(-74, 14), Vector2(74, 14), Vector2(-46, 34), Vector2(46, 34)]:
-				draw_circle(c, 4.0, Color(1.4, 1.05, 0.4), true, -1.0, true)
+				DrawUtil.dot(self, c, 4.0, Color(1.4, 1.05, 0.4))
 
 
 ## Teile des Schlafplatzes, die vor dem Kater liegen (Kartonwand, Korbrand).
@@ -179,53 +235,42 @@ func _draw_bed_front() -> void:
 
 
 func _draw_side() -> void:
-	_e(Vector2(8, -12), Vector2(50, 26), RIM)
-	_e(Vector2(8, -12), Vector2(48, 24), BLACK)
-	# Schwanz um den Körper gewickelt
-	var tail := PackedVector2Array()
-	for i in 14:
-		var a := lerpf(-0.2, 2.35, i / 13.0)
-		var wiggle := sin(t * 2.0) * 3.0 * (i / 13.0) if i > 9 else 0.0
-		tail.append(Vector2(8 + cos(a) * 54, -6 + sin(a) * 22 + wiggle))
-	draw_polyline(tail, RIM, 13.0, true)
-	draw_polyline(tail, BLACK, 10.0, true)
-	# Pfote
-	_e(Vector2(-16, 6), Vector2(12, 7), RIM)
-	_e(Vector2(-16, 6), Vector2(11, 6), BLACK)
-	# Kopf
-	_e(Vector2(-38, -18), Vector2(23, 21), RIM)
-	var ear_l := [Vector2(-55, -27), Vector2(-59, -51), Vector2(-41, -37)]
-	var ear_r := [Vector2(-35, -37), Vector2(-24, -53), Vector2(-19, -29)]
+	var restless := 1.0 - Game.sleep / Game.MAX_SLEEP
+	var chest := sin(t * 1.7 - 0.5) * 1.3
+	_e(Vector2(8, -12), Vector2(50, 26 + chest), RIM)
+	_e(Vector2(8, -12), Vector2(48, 24 + chest), BLACK)
 	if awake:
-		ear_l = [Vector2(-55, -27), Vector2(-62, -56), Vector2(-41, -37)]
-		ear_r = [Vector2(-35, -37), Vector2(-20, -58), Vector2(-19, -29)]
-	draw_polyline(PackedVector2Array(ear_l + [ear_l[0]]), RIM, 3.0, true)
-	draw_polyline(PackedVector2Array(ear_r + [ear_r[0]]), RIM, 3.0, true)
-	_poly(ear_l, BLACK)
-	_poly(ear_r, BLACK)
-	_e(Vector2(-38, -18), Vector2(21, 19), BLACK)
-	_poly([Vector2(-53, -31), Vector2(-56, -45), Vector2(-45, -36)], Color(0.55, 0.3, 0.35))
-	_poly([Vector2(-31, -36), Vector2(-25, -47), Vector2(-22, -32)], Color(0.55, 0.3, 0.35))
-	if awake:
-		_e(Vector2(-46, -20), Vector2(5, 4.5), Color(1.6, 2.0, 0.35))
-		_e(Vector2(-30, -20), Vector2(5, 4.5), Color(1.6, 2.0, 0.35))
-		_e(Vector2(-46, -20), Vector2(1.3, 4), BLACK)
-		_e(Vector2(-30, -20), Vector2(1.3, 4), BLACK)
+		# gesträubter Schwanz, steil in die Höhe
+		var up := PackedVector2Array()
+		for i in 8:
+			up.append(Vector2(52 + sin(i * 0.5) * 8.0 + sin(t * 25.0 + i) * 1.2, -14.0 - i * 8.0))
+		DrawUtil.stroke(self, up, RIM, 17.0)
+		DrawUtil.stroke(self, up, BLACK, 14.0)
 	else:
-		draw_arc(Vector2(-46, -21), 4.5, 0.25, PI - 0.25, 10, Color(0.75, 0.75, 0.9), 2.0, true)
-		draw_arc(Vector2(-30, -21), 4.5, 0.25, PI - 0.25, 10, Color(0.75, 0.75, 0.9), 2.0, true)
-	_poly([Vector2(-41, -12), Vector2(-35, -12), Vector2(-38, -9)], PINK)
-	for k in 3:
-		draw_line(Vector2(-46, -9 + k * 2.5), Vector2(-68, -13 + k * 4.5), Color(0.8, 0.8, 0.9, 0.45), 1.0, true)
-		draw_line(Vector2(-30, -9 + k * 2.5), Vector2(-10, -13 + k * 4.5), Color(0.8, 0.8, 0.9, 0.45), 1.0, true)
+		# Schwanz um den Körper gewickelt: die Spitze schlägt ab und zu, unruhig öfter
+		var flick := maxf(0.0, sin(t * (0.9 + restless * 1.5)) - 0.4) * sin(t * 9.0) * (6.0 + restless * 10.0)
+		var tail := PackedVector2Array()
+		for i in 14:
+			var a := lerpf(-0.2, 2.35, i / 13.0)
+			var end := maxf(0.0, (i - 8) / 5.0)
+			var wiggle := sin(t * 2.0 - i * 0.4) * 3.0 * end - absf(flick) * end * end
+			tail.append(Vector2(8 + cos(a) * 54 + flick * end * 0.3, -6 + sin(a) * 22 + wiggle))
+		DrawUtil.stroke(self, tail, RIM, 13.0)
+		DrawUtil.stroke(self, tail, BLACK, 10.0)
+	# Pfote: zuckt und läuft im Traum
+	var run := Vector2(sin(t * 16.0) * 5.0, -absf(cos(t * 16.0)) * 3.0) if dream_t > 0.0 else Vector2.ZERO
+	if twitch_t > 0.0:
+		run.x -= sin(twitch_t / 0.3 * PI) * 2.5
+	_e(Vector2(-16, 6) + run, Vector2(12, 7), RIM)
+	_e(Vector2(-16, 6) + run, Vector2(11, 6), BLACK)
 
 
 func _draw_back() -> void:
 	var tail := PackedVector2Array()
 	for i in 9:
-		tail.append(Vector2(40 + i * 4.5, -4 + sin(i * 0.5 + t * 1.5) * 4.0 - i * 0.8))
-	draw_polyline(tail, RIM, 13.0, true)
-	draw_polyline(tail, BLACK, 10.0, true)
+		tail.append(Vector2(40 + i * 4.5, -4 + sin(t * 1.8 - i * 0.6) * (1.0 + i * 0.7) - i * 0.8))
+	DrawUtil.stroke(self, tail, RIM, 13.0)
+	DrawUtil.stroke(self, tail, BLACK, 10.0)
 	var paws := [
 		[Vector2(-22, -20), Vector2(-28, -46)],
 		[Vector2(-6, -24), Vector2(-6, -50)],
@@ -235,18 +280,74 @@ func _draw_back() -> void:
 	for i in paws.size():
 		var base: Vector2 = paws[i][0]
 		var tip: Vector2 = paws[i][1] + Vector2(sin(t * 2.0 + i) * 2.5, cos(t * 1.6 + i) * 1.5)
-		draw_line(base, tip, RIM, 13.0, true)
-		draw_line(base, tip, BLACK, 10.0, true)
-		draw_circle(tip, 3.5, PINK, true, -1.0, true)
-	_e(Vector2(2, -8), Vector2(48, 21), RIM)
-	_e(Vector2(2, -8), Vector2(46, 19), BLACK)
-	_e(Vector2(0, -14), Vector2(28, 9), Color(0.15, 0.15, 0.19))
-	# Kopf verkehrt herum, Ohren nach unten
-	_e(Vector2(-46, -4), Vector2(21, 21), RIM)
-	_poly([Vector2(-58, 8), Vector2(-64, 28), Vector2(-48, 14)], BLACK)
-	_poly([Vector2(-40, 14), Vector2(-30, 28), Vector2(-30, 8)], BLACK)
-	_e(Vector2(-46, -4), Vector2(19, 19), BLACK)
-	draw_arc(Vector2(-53, 2), 4.5, PI + 0.25, TAU - 0.25, 10, Color(0.75, 0.75, 0.9), 2.0, true)
-	draw_arc(Vector2(-39, 2), 4.5, PI + 0.25, TAU - 0.25, 10, Color(0.75, 0.75, 0.9), 2.0, true)
-	_poly([Vector2(-49, -5), Vector2(-43, -5), Vector2(-46, -8)], PINK)
-	_e(Vector2(-46, -13), Vector2(3, 2.4), Color(1.0, 0.45, 0.55))
+		if dream_t > 0.0:
+			tip += Vector2(sin(t * 16.0 + i * PI * 0.5) * 8.0, maxf(0.0, cos(t * 16.0 + i * PI * 0.5)) * 7.0)
+		var knee := (base + tip) * 0.5 + Vector2(3.0 + sin(t * 2.0 + i - 0.8) * 2.0, 0)
+		var limb := PackedVector2Array([base, knee, tip])
+		DrawUtil.stroke(self, limb, RIM, 13.0)
+		DrawUtil.stroke(self, limb, BLACK, 10.0)
+		DrawUtil.dot(self, tip, 3.5, PINK)
+	var belly := sin(t * 1.7 - 0.6) * 1.6
+	_e(Vector2(2, -8), Vector2(48, 21 + belly), RIM)
+	_e(Vector2(2, -8), Vector2(46, 19 + belly), BLACK)
+	_e(Vector2(0, -14 - belly), Vector2(28, 9 + belly * 0.5), Color(0.15, 0.15, 0.19))
+
+
+## Kopf in eigenen Koordinaten (Mitte = 0/0, Scheitel oben); wird als Ganzes gedreht.
+func _draw_head(restless: float, jolt: float) -> void:
+	_e(Vector2.ZERO, Vector2(23, 21), RIM)
+	var twitch := sin(twitch_t / 0.3 * PI) * 0.4 + sin(twitch_t * 60.0) * twitch_t * 0.3
+	for side: float in [-1.0, 1.0]:
+		var tall := Vector2(-2, -5) if awake else Vector2.ZERO
+		var ear: Array
+		var inner: Array
+		if side < 0.0:
+			ear = [Vector2(-17, -9), Vector2(-21, -33) + tall, Vector2(-3, -19)]
+			inner = [Vector2(-15, -13), Vector2(-18, -27) + tall, Vector2(-7, -18)]
+		else:
+			ear = [Vector2(3, -19), Vector2(14, -35) + Vector2(-tall.x, tall.y), Vector2(19, -11)]
+			inner = [Vector2(7, -18), Vector2(13, -29) + Vector2(-tall.x, tall.y), Vector2(16, -14)]
+		# zucken abwechselnd, bei Treffern angelegt
+		var rot := side * jolt * 0.55
+		if (side > 0.0) == (int(t * 0.3) % 2 == 0):
+			rot += twitch
+		var pivot: Vector2 = (ear[0] + ear[2]) * 0.5
+		for i in 3:
+			ear[i] = pivot + (ear[i] - pivot).rotated(rot)
+			inner[i] = pivot + (inner[i] - pivot).rotated(rot)
+		DrawUtil.stroke(self, PackedVector2Array(ear + [ear[0]]), RIM, 3.0)
+		_poly(ear, BLACK)
+		_poly(inner, Color(0.55, 0.3, 0.35))
+	_e(Vector2.ZERO, Vector2(21, 19), BLACK)
+	var line := Color(0.75, 0.75, 0.9)
+	var iris := Color(1.6, 2.0, 0.35)
+	for ex: float in [-8.0, 8.0]:
+		if awake:
+			_e(Vector2(ex, -2), Vector2(5, 5.5), iris)
+			_e(Vector2(ex, -2), Vector2(1.3, 4), BLACK)
+			DrawUtil.line(self, Vector2(ex * 1.6, -11), Vector2(ex * 0.4, -7), line, 2.0)   # finster
+		elif jolt > 0.0:
+			# zugekniffen
+			var out := signf(ex) * 4.0
+			DrawUtil.line(self, Vector2(ex + out, -6), Vector2(ex - out, -3), line, 2.0)
+			DrawUtil.line(self, Vector2(ex - out, -3), Vector2(ex + out, 0), line, 2.0)
+		elif restless > 0.7 and ex > 0.0 and sin(t * 1.3) > 0.55:
+			# ein Auge geht schon einen Spalt auf
+			_e(Vector2(ex, -2), Vector2(4.5, 2.2), iris)
+			_e(Vector2(ex + sin(t * 4.0) * 1.5, -2), Vector2(1.2, 2.0), BLACK)
+		else:
+			DrawUtil.arc(self, Vector2(ex, -3), 4.5, 0.25, PI - 0.25, 8, line, 2.0)
+			if restless > 0.45:
+				DrawUtil.line(self, Vector2(ex * 1.5, -11), Vector2(ex * 0.5, -8), line.darkened(0.3), 1.5)   # runzelt die Stirn
+	_poly([Vector2(-3, 6), Vector2(3, 6), Vector2(0, 9)], PINK)
+	var open := 1.5 if awake else snore_puff
+	if open > 0.1:
+		_e(Vector2(0, 11 + open), Vector2(2.4, 1.0 + open * 2.4), Color(0.6, 0.2, 0.3))
+	# Schnurrhaare vibrieren beim Schnarchen
+	var buzz := sin(t * 45.0) * snore_puff * 1.5 + sin(twitch_t / 0.3 * PI) * 1.5
+	var hair := Color(0.8, 0.8, 0.9, 0.45)
+	for k in 3:
+		DrawUtil.line(self, Vector2(-8, 9 + k * 2.5), Vector2(-30, 5 + k * 4.5 + buzz), hair, 1.0)
+		DrawUtil.line(self, Vector2(8, 9 + k * 2.5), Vector2(28, 5 + k * 4.5 - buzz), hair, 1.0)
+
+
