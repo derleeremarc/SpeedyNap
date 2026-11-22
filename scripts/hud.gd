@@ -15,7 +15,7 @@ signal close_pressed
 signal restart_pressed
 signal setup_map(step: int)
 signal setup_difficulty(index: int)
-signal setup_mode(endless: bool)
+signal setup_mode(waves: int)   ## 6, 12, 18 oder 0 = Endlos
 signal setup_privacy
 signal setup_language(lang: String)
 signal setup_play
@@ -203,7 +203,7 @@ func _build_top_bar() -> void:
 	left.add_child(left_box)
 	treats_label = _label(L.t("TREATS") % 0, 22, Color(1.0, 0.85, 0.4))
 	left_box.add_child(treats_label)
-	wave_label = _label(L.t("WAVE") % [0, Game.TOTAL_WAVES], 22, Color(0.85, 0.85, 1.0))
+	wave_label = _label(L.t("WAVE") % [0, Game.total_waves()], 22, Color(0.85, 0.85, 1.0))
 	left_box.add_child(wave_label)
 
 	row.add_child(_spacer())
@@ -285,7 +285,7 @@ func _close_button(height: float) -> Button:
 ## Eine Karte: Turmbild + Titel + Zeile darunter (+ optional Beschreibung).
 func _card(type_id: String, level: int, title: String, line: String, desc: String, width: float) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(width, 184 if desc != "" else 150)
+	b.custom_minimum_size = Vector2(width, 204 if desc != "" else 150)
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 6
@@ -335,11 +335,11 @@ func show_build_menu() -> void:
 	for id in Tower.TYPES:
 		var info: Dictionary = Tower.TYPES[id]
 		var cost: int = info["levels"][0]["cost"]
-		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % cost, L.t(info["desc"]), 180)
+		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % cost, L.t(info["desc"]), 166)
 		card.pressed.connect(func(): build_pressed.emit(id))
 		row.add_child(card)
 		cards.append([card, cost])
-	row.add_child(_close_button(184))
+	row.add_child(_close_button(204))
 	_menu_refresh = func():
 		for entry in cards:
 			_set_card_enabled(entry[0], Game.treats >= entry[1])
@@ -426,19 +426,20 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	map_row.add_child(_button(">", Vector2(56, 50), 24, func(): setup_map.emit(1)))
 	box.add_child(map_row)
 
-	# Modus: 12 Wellen oder Endlos
+	# Modus: 6, 12 oder 18 Wellen oder Endlos
 	box.add_child(_section(L.t("MODE")))
 	var mode_row := HBoxContainer.new()
 	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	mode_row.add_theme_constant_override("separation", 10)
-	for entry in [[false, "MODE_NORMAL"], [true, "MODE_ENDLESS"]]:
-		var is_endless: bool = entry[0]
-		var mb := _button(L.t(entry[1]), Vector2(150, 46), 0, func(): setup_mode.emit(is_endless))
-		if is_endless == Game.endless:
+	for waves in [6, 12, 18, 0]:
+		var label: String = L.t("MODE_ENDLESS") if waves == 0 else L.t("MODE_WAVES") % waves
+		var mb := _button(label, Vector2(118, 46), 0, func(): setup_mode.emit(waves))
+		var chosen: bool = Game.endless if waves == 0 else (not Game.endless and Game.wave_count == waves)
+		if chosen:
 			mb.theme_type_variation = "SelectedButton"
 		mode_row.add_child(mb)
 	box.add_child(mode_row)
-	var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC"), 14, Color(0.8, 0.8, 0.95))
+	var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC") % Game.wave_count, 14, Color(0.8, 0.8, 0.95))
 	mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(mode_desc)
 
@@ -582,7 +583,7 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	title.add_theme_constant_override("outline_size", 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var sub_text: String = L.t("END_WIN_SUB") % Game.TOTAL_WAVES if victory else L.t("END_LOSE_SUB") % Game.wave
+	var sub_text: String = L.t("END_WIN_SUB") % Game.total_waves() if victory else L.t("END_LOSE_SUB") % Game.wave
 	if score.get("endless", false) and int(score["endless_time"]) > 0:
 		sub_text = L.t("END_ENDLESS_SUB") % Game.format_time(score["endless_time"])
 	var sub := _label(sub_text, 22, Color(0.85, 0.85, 1.0))

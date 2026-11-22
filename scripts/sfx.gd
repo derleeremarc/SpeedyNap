@@ -2,7 +2,8 @@ extends Node
 ## Soundsystem (Autoload "Sfx").
 ## Spielt kurze Effekte über einen Pool von Playern, mit zufälliger Tonhöhe und
 ## Mindestabstand pro Sound, damit bei vielen Gegnern keine Geräuschlawine entsteht.
-## Dazu Dauerschleifen: Speedys Schnurren, der Staubsaugerroboter und die Hintergrundmusik.
+## Dazu Dauerschleifen (Schnurren, Staubsauger, Rasenmäher ...) und die Hintergrundmusik.
+## Auf dem Mond werden alle Effekte durch "Weltraum"-Varianten ersetzt (assets/sounds/space/).
 
 const SOUNDS := {
 	"meow": ["meow_1", "meow_2", "meow_3"],
@@ -28,45 +29,55 @@ const SOUNDS := {
 	"sprinkler": ["sprinkler"],
 	"shot": ["shot"],
 	"explosion": ["explosion"],
+	"moo": ["moo"],
+	"moo_angry": ["moo_angry"],
+	"waffle": ["waffle"],
+	"slime": ["slime_1", "slime_2", "slime_3"],
+	"hey": ["hey"],
+	"erwachet": ["erwachet"],
+	"holy": ["holy"],
 }
+## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
+const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0}
+const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
 const MUSIC_DB := -17.0
+const REGGAE_DB := -9.0
 
 var _streams := {}
 var _pool: Array[AudioStreamPlayer] = []
 var _last_played := {}
 var _purr: AudioStreamPlayer
-var _vacuum: AudioStreamPlayer
-var _vacuum_count := 0
+var _loops := {}          ## name -> AudioStreamPlayer
+var _loop_count := {}     ## name -> Anzahl aktiver Quellen
 var _music: AudioStreamPlayer
+var _music_track := ""
+var _music_on := false
+var _reggae: AudioStreamPlayer
+var _reggae_count := 0
 var _flame: AudioStreamPlayer
-var _bees: AudioStreamPlayer
-var _bees_count := 0
-var _bike: AudioStreamPlayer
-var _bike_count := 0
 var _flame_ping := -10.0
 var _flame_on := false
+var space := false
 var muted := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for key in SOUNDS:
-		var list: Array = []
-		for file in SOUNDS[key]:
-			list.append(load("res://assets/sounds/%s.ogg" % file))
-		_streams[key] = list
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
 	_purr = _make_loop("purr")
-	_vacuum = _make_loop("vacuum")
-	_music = _make_loop("lullaby")
 	_flame = _make_loop("flame")
-	_bees = _make_loop("bees")
-	_bike = _make_loop("bike")
+	for key in LOOPS:
+		_loops[key] = _make_loop(key)
+		_loop_count[key] = 0
+	_music = _make_loop("lullaby")
+	_music_track = "lullaby"
+	_reggae = _make_loop("reggae")
+	_load_effects()
 
 
 func _process(_delta: float) -> void:
@@ -82,24 +93,94 @@ func flame_ping() -> void:
 	_flame_ping = Time.get_ticks_msec() / 1000.0
 
 
-# ---------------------------------------------------------------- Musik
+# ---------------------------------------------------------------- Weltraum
 
-func music_start() -> void:
-	_fade(_music, MUSIC_DB, 2.0)
+func _path(file: String) -> String:
+	if space and ResourceLoader.exists("res://assets/sounds/space/%s.ogg" % file):
+		return "res://assets/sounds/space/%s.ogg" % file
+	return "res://assets/sounds/%s.ogg" % file
 
 
-func music_stop() -> void:
-	_fade(_music, -80.0, 1.0)
+func _load_effects() -> void:
+	for key in SOUNDS:
+		var list: Array = []
+		for file in SOUNDS[key]:
+			list.append(load(_path(file)))
+		_streams[key] = list
+
+
+## Mond-Karte: alle Effekte und Dauerschleifen mit Weltraum-Hall.
+func set_space(on: bool) -> void:
+	if on == space:
+		return
+	space = on
+	_load_effects()
+	_set_loop_stream(_purr, "purr")
+	_set_loop_stream(_flame, "flame")
+	for key in _loops:
+		_set_loop_stream(_loops[key], key)
+
+
+func _loop_stream(file: String) -> AudioStreamOggVorbis:
+	var stream: AudioStreamOggVorbis = load(_path(file)).duplicate()
+	stream.loop = true
+	return stream
+
+
+func _set_loop_stream(p: AudioStreamPlayer, file: String) -> void:
+	var was_playing := p.playing
+	p.stream = _loop_stream(file)
+	if was_playing:
+		p.play()
 
 
 func _make_loop(file: String) -> AudioStreamPlayer:
-	var stream: AudioStreamOggVorbis = load("res://assets/sounds/%s.ogg" % file).duplicate()
-	stream.loop = true
 	var p := AudioStreamPlayer.new()
-	p.stream = stream
+	p.stream = _loop_stream(file)
 	p.volume_db = -80.0
 	add_child(p)
 	return p
+
+
+# ---------------------------------------------------------------- Musik
+
+## Wählt die Hintergrundmusik der Karte ("lullaby", "city", "moon").
+func set_music(track: String) -> void:
+	if track == _music_track or not MUSIC_TRACKS.has(track):
+		return
+	_music_track = track
+	_music.stop()
+	var stream: AudioStreamOggVorbis = load("res://assets/sounds/%s.ogg" % MUSIC_TRACKS[track]).duplicate()
+	stream.loop = true
+	_music.stream = stream
+	_music.volume_db = -80.0
+
+
+func music_start() -> void:
+	_music_on = true
+	if _reggae_count == 0:
+		_fade(_music, MUSIC_DB, 2.0)
+
+
+func music_stop() -> void:
+	_music_on = false
+	_fade(_music, -80.0, 1.0)
+
+
+## Der Trailrunner bringt seine eigene Musik mit: Reggae statt Hintergrundmusik.
+func reggae_start() -> void:
+	_reggae_count += 1
+	if _reggae_count == 1:
+		_fade(_music, -80.0, 0.6)
+		_fade(_reggae, REGGAE_DB, 0.8)
+
+
+func reggae_stop() -> void:
+	_reggae_count = maxi(0, _reggae_count - 1)
+	if _reggae_count == 0:
+		_fade(_reggae, -80.0, 1.2)
+		if _music_on:
+			_fade(_music, MUSIC_DB, 2.0)
 
 
 ## Spielt einen Effekt. min_gap = Mindestabstand in Sekunden zum letzten gleichen Sound.
@@ -151,62 +232,47 @@ func purr_stop() -> void:
 	_fade(_purr, -80.0, 0.6)
 
 
-# ---------------------------------------------------------------- Staubsauger
+# ---------------------------------------------------------------- Dauerschleifen
 
-func vacuum_start() -> void:
-	_vacuum_count += 1
-	if _vacuum_count == 1:
-		_fade(_vacuum, -8.0, 1.2)
-
-
-func vacuum_stop() -> void:
-	_vacuum_count = maxi(0, _vacuum_count - 1)
-	if _vacuum_count == 0:
-		_fade(_vacuum, -80.0, 0.8)
+func loop_start(key: String) -> void:
+	_loop_count[key] = int(_loop_count[key]) + 1
+	if _loop_count[key] == 1:
+		_loops[key].pitch_scale = 1.0
+		_fade(_loops[key], LOOPS[key], 0.8)
 
 
-# ---------------------------------------------------------------- Bienen
-
-func bees_start() -> void:
-	_bees_count += 1
-	if _bees_count == 1:
-		_fade(_bees, -10.0, 0.8)
+func loop_stop(key: String) -> void:
+	_loop_count[key] = maxi(0, int(_loop_count[key]) - 1)
+	if _loop_count[key] == 0:
+		_fade(_loops[key], -80.0, 0.8)
 
 
-func bees_stop() -> void:
-	_bees_count = maxi(0, _bees_count - 1)
-	if _bees_count == 0:
-		_fade(_bees, -80.0, 0.8)
-
-
-# ---------------------------------------------------------------- Indoor-Bike (Frauchen)
-
-func bike_start() -> void:
-	_bike_count += 1
-	if _bike_count == 1:
-		_bike.pitch_scale = 1.0
-		_fade(_bike, -3.0, 0.8)
-
-
-func bike_stop() -> void:
-	_bike_count = maxi(0, _bike_count - 1)
-	if _bike_count == 0:
-		_fade(_bike, -80.0, 0.8)
+func vacuum_start() -> void: loop_start("vacuum")
+func vacuum_stop() -> void: loop_stop("vacuum")
+func bees_start() -> void: loop_start("bees")
+func bees_stop() -> void: loop_stop("bees")
+func bike_start() -> void: loop_start("bike")
+func bike_stop() -> void: loop_stop("bike")
 
 
 ## Beim Sprint dreht die Kette schneller.
 func bike_speed(factor: float) -> void:
-	_bike.pitch_scale = move_toward(_bike.pitch_scale, factor, 0.05)
+	_loops["bike"].pitch_scale = move_toward(_loops["bike"].pitch_scale, factor, 0.05)
 
 
 ## Beim Neustart / Game Over: alle Dauerschleifen zurücksetzen.
 func reset_loops() -> void:
-	_vacuum_count = 0
-	_fade(_vacuum, -80.0, 0.5)
-	_bees_count = 0
-	_fade(_bees, -80.0, 0.5)
-	_bike_count = 0
-	_fade(_bike, -80.0, 0.5)
+	for key in _loops:
+		_loop_count[key] = 0
+		_fade(_loops[key], -80.0, 0.5)
+	if _reggae_count > 0:
+		_reggae_count = 0
+		_fade(_reggae, -80.0, 0.8)
+
+
+## Zählerstand einer Schleife (für Tests).
+func loop_count(key: String) -> int:
+	return int(_loop_count.get(key, 0))
 
 
 func set_muted(value: bool) -> void:

@@ -53,6 +53,16 @@ const TYPES := {
 			{"title": "T_LASER_3", "cost": 260, "range": 230.0, "dps": 60.0, "beams": 3},
 		],
 	},
+	"waffle": {
+		"name": "T_WAFFLE",
+		"desc": "T_WAFFLE_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_WAFFLE", "cost": 110, "range": 270.0, "cooldown": 2.6, "hit": 18.0, "dps": 16.0, "time": 5.0, "shots": 1},
+			{"title": "T_WAFFLE_2", "cost": 130, "range": 300.0, "cooldown": 2.2, "hit": 28.0, "dps": 26.0, "time": 6.0, "shots": 1},
+			{"title": "T_WAFFLE_3", "cost": 260, "range": 330.0, "cooldown": 1.9, "hit": 40.0, "dps": 40.0, "time": 7.0, "shots": 2},
+		],
+	},
 }
 
 const YARN_COLORS := [Color(1.0, 0.45, 0.65), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35), Color(0.6, 1.0, 0.5)]
@@ -174,6 +184,7 @@ func _process(delta: float) -> void:
 		"cucumber": _process_cucumber(delta, s)
 		"chili": _process_chili(delta, s)
 		"laser": _process_laser(delta, s)
+		"waffle": _process_waffle(delta, s)
 	queue_redraw()
 
 
@@ -303,6 +314,41 @@ func _pick_mine_spot(r: float) -> Vector2:
 	return Vector2.INF
 
 
+## Waffeleisen: wirft selten, aber weit. Endgegner zuerst, sonst die zähesten Gegner.
+func _process_waffle(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	recoil = maxf(0.0, recoil - delta * 1.5)
+	if cooldown > 0.0:
+		return
+	var r: float = s["range"]
+	var list: Array = []
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or not e.is_targetable(true, true):
+			continue
+		if e.global_position.distance_to(global_position) <= r + e.radius:
+			list.append(e)
+	if list.is_empty():
+		return
+	list.sort_custom(func(a, b):
+		if a.boss != b.boss:
+			return a.boss
+		return a.hp > b.hp)
+	cooldown = s["cooldown"]
+	recoil = 1.0
+	Sfx.play("shot", -12.0, 0.7, 0.08, 0.1)
+	for i in int(s["shots"]):
+		var tgt: Enemy = list[mini(i, list.size() - 1)]
+		var w := Waffle.new()
+		w.hit = s["hit"]
+		w.dps = s["dps"]
+		w.duration = s["time"]
+		w.z_index = 12
+		get_parent().add_child(w)
+		w.launch(position + Vector2(i * 10.0 - 5.0, -26), tgt)
+		aim = (tgt.global_position - global_position).angle()
+
+
 func _process_sprinkler(delta: float, s: Dictionary) -> void:
 	cooldown -= delta
 	pulse = maxf(0.0, pulse - delta * 2.0)
@@ -390,6 +436,7 @@ func _draw() -> void:
 		"cucumber": _draw_cucumber()
 		"chili": _draw_chili()
 		"laser": _draw_laser()
+		"waffle": _draw_waffle()
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
 		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
@@ -526,3 +573,48 @@ func _draw_laser() -> void:
 			var p := c + Vector2(cos(a) * 6.5, sin(a) * 4.0)
 			var h := Color.from_hsv(fmod(k / 8.0 + anim_t * 0.3, 1.0), 0.6, 1.0)
 			draw_circle(p, 2.0, Color(h.r * 2.5, h.g * 2.5, h.b * 2.5), true, -1.0, true)
+
+
+## Waffeleisen: rundes rotes Belgier-Eisen, klappt beim Wurf auf.
+## Stufe 2: zwei Eisen, Stufe 3: goldenes Profi-Eisen mit Dampf.
+func _draw_waffle() -> void:
+	if level == 1:
+		_waffle_iron(Vector2(-13, 4), 0.72, 0)
+		_waffle_iron(Vector2(13, 2), 0.72, 1)
+	else:
+		_waffle_iron(Vector2(0, 2), 1.0 + level * 0.08, 0)
+	if level >= 2:
+		for k in 3:
+			var t := fmod(anim_t * 0.8 + k * 0.33, 1.0)
+			draw_circle(Vector2(-10 + k * 10 + sin(anim_t * 3.0 + k) * 3.0, -22 - t * 26.0), 3.0 + t * 4.0,
+				Color(1.6, 1.6, 1.7, 0.35 * (1.0 - t)), true, -1.0, true)
+
+
+func _waffle_iron(o: Vector2, sc: float, idx: int) -> void:
+	var gold := level >= 2
+	var shell := Color(0.95, 0.75, 0.25) if gold else Color(0.82, 0.18, 0.14)
+	var dark := shell.darkened(0.4)
+	var chrome := Color(0.85, 0.86, 0.9)
+	var open := clampf(recoil * 1.4, 0.0, 1.0) * 0.9 + 0.05 * sin(anim_t * 2.0 + idx)
+	var r := Vector2(20, 11) * sc
+	# Fuss und Unterteil
+	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 10) * sc, r * Vector2(0.8, 0.6)), Color(0.12, 0.12, 0.14))
+	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 4) * sc, r), dark)
+	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 2) * sc, r), shell)
+	draw_polyline(DrawUtil.closed(DrawUtil.ellipse(o + Vector2(0, 2) * sc, r)), chrome, 1.5, true)
+	# Glühende Platte mit Waffel darin
+	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 1) * sc, r * 0.78), Color(2.0, 0.9, 0.3) if recoil > 0.3 else Color(0.95, 0.62, 0.22))
+	for k in [-1.0, 0.0, 1.0]:
+		draw_line(o + Vector2(k * 6.0, -6) * sc, o + Vector2(k * 6.0, 8) * sc, Color(0.6, 0.35, 0.1), 1.2, true)
+		draw_line(o + Vector2(-13, 1 + k * 3.5) * sc, o + Vector2(13, 1 + k * 3.5) * sc, Color(0.6, 0.35, 0.1), 1.2, true)
+	# Deckel, hinten angeschlagen, klappt nach oben
+	var lid_c := o + Vector2(0, -2 - open * 14.0) * sc
+	var lid_r := Vector2(r.x, r.y * (1.0 - open * 0.55))
+	draw_colored_polygon(DrawUtil.ellipse(lid_c + Vector2(0, 3) * sc, lid_r), dark)
+	draw_colored_polygon(DrawUtil.ellipse(lid_c, lid_r), shell)
+	draw_colored_polygon(DrawUtil.ellipse(lid_c + Vector2(-4, -2) * sc, lid_r * Vector2(0.45, 0.35)), shell.lightened(0.35))
+	draw_polyline(DrawUtil.closed(DrawUtil.ellipse(lid_c, lid_r)), chrome, 1.5, true)
+	# Griff
+	draw_line(lid_c + Vector2(r.x - 2, 0), lid_c + Vector2(r.x + 12 * sc, -3 * sc), chrome, 3.0, true)
+	draw_line(lid_c + Vector2(r.x + 6 * sc, -2 * sc), lid_c + Vector2(r.x + 16 * sc, -4 * sc), Color(0.1, 0.1, 0.12), 5.0 * sc, true)
+	draw_circle(o + Vector2(-r.x + 4 * sc, 6 * sc), 2.0 * sc, Color(0.4, 2.4, 0.6), true, -1.0, true)

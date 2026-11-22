@@ -10,6 +10,7 @@ var food_checks := 0
 var map_id := OS.get_environment("SN_MAP")
 var diff := int(OS.get_environment("SN_DIFF")) if OS.get_environment("SN_DIFF") != "" else 0
 var endless := OS.get_environment("SN_ENDLESS") == "1"
+var waves := int(OS.get_environment("SN_WAVES")) if OS.get_environment("SN_WAVES") != "" else 12
 
 func _initialize() -> void:
 	var g = root.get_node("Game")
@@ -26,12 +27,13 @@ func _process(_delta: float) -> bool:
 		Game.persist = false
 		Game.difficulty = diff
 		Game.endless = endless
+		Game.wave_count = waves
 		main._on_setup_play()
 		Game.add_treats(5000)
-		var types := ["yarn", "sprinkler", "cucumber", "chili", "laser"]
+		var types := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle"]
 		for i in main.spots.size():
 			main.selected_spot = i
-			main._on_build(types[i % 5])
+			main._on_build(types[i % 6])
 			main._on_upgrade()
 			if i % 2 == 0:
 				main._on_upgrade()
@@ -39,7 +41,7 @@ func _process(_delta: float) -> bool:
 		main._next_upgrade()
 		main._deselect()
 		Engine.time_scale = 4.0
-	if frames > 5 and main != null and not main.wave_active and not Game.over and Game.wave < Game.TOTAL_WAVES:
+	if frames > 5 and main != null and not main.wave_active and not Game.over and Game.wave < Game.total_waves():
 		if Game.wave == 0 or diff == 0:
 			main._start_wave()
 	if main != null and main.wave_active and Game.wave == 6 and Game.sheep_bought == 0:
@@ -50,9 +52,9 @@ func _process(_delta: float) -> bool:
 	if main != null and Game.sheep_bought == 1 and not main.sheep_active and food_checks < 3:
 		food_checks = 3
 		print("  Schaf fertig, Schlaf ", Game.sleep, ", nächstes Schaf kostet ", Game.sheep_cost())
-	if Game != null and (Game.over or (Game.wave >= Game.TOTAL_WAVES and not main.wave_active and not main.endless_active) or frames > 25000):
+	if Game != null and (Game.over or (Game.wave >= Game.total_waves() and not main.wave_active and not main.endless_active) or frames > 40000):
 		var sc: Dictionary = Game.final_score()
 		print("ENDE ", Game.map_id, " diff=", Game.difficulty, " nach ", frames, " Frames | Welle ", Game.wave,
-			" | Schlaf ", Game.sleep, " | Kills ", sc["kills"], " | Punkte ", sc["total"], " | over=", Game.over, " | Endlos ", int(Game.endless_time), " s | Gegner aktiv ", main.get_tree().get_nodes_in_group("enemies").size(), " | Bike-Schleife: ", root.get_node("Sfx")._bike_count)
+			" | Schlaf ", Game.sleep, " | Kills ", sc["kills"], " | Punkte ", sc["total"], " | over=", Game.over, " | Endlos ", int(Game.endless_time), " s | Gegner aktiv ", main.get_tree().get_nodes_in_group("enemies").size(), " | Schleifen bike/mower/reggae: ", root.get_node("Sfx").loop_count("bike"), "/", root.get_node("Sfx").loop_count("lawnmower"), "/", root.get_node("Sfx")._reggae_count)
 		return true
 	return false

@@ -17,7 +17,7 @@ func _process(_delta: float) -> bool:
 		Game = root.get_node("Game")
 		main._on_setup_play()
 		Engine.time_scale = 4.0
-	if main != null and not main.wave_active and not Game.over and Game.wave < Game.TOTAL_WAVES:
+	if main != null and not main.wave_active and not Game.over and Game.wave < Game.total_waves():
 		main._start_wave()
 	if Game != null and Game.over and over_frame < 0:
 		over_frame = frames

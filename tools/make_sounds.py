@@ -1,0 +1,116 @@
+"""Bereitet Sounds aus dem Ordner Sounds/ für das Spiel auf und erzeugt die Mond-Varianten.
+
+Aufruf (im Projektordner):  python tools/make_sounds.py [--only-space]
+
+1. Schneidet die Originale zu, normalisiert sie und speichert sie als OGG in assets/sounds/.
+   Dauerschleifen (Rasenmäher, Reggae) bekommen eine Überblendung, damit die Naht nicht hörbar ist.
+2. Erzeugt für jeden Effekt eine "Weltraum"-Variante in assets/sounds/space/
+   (Flanger + Echo + Hall) - die werden auf der Mond-Karte abgespielt.
+   Musik bleibt ohne Effekt.
+Benötigt ffmpeg im PATH und numpy.
+"""
+import os, subprocess, sys, tempfile, wave
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "Sounds")
+DST = os.path.join(ROOT, "assets", "sounds")
+SPACE = os.path.join(DST, "space")
+SR = 44100
+
+# Name im Spiel: (Quelldatei, Start, Ende, Lautheit LUFS, Schleife?)
+CLIPS = {
+    "moo": ("Moo.mp3", 0.25, 1.65, -16, False),
+    "moo_angry": ("crazy moo.mp3", 0.0, 2.3, -14, False),
+    "waffle": ("Boing Waffle.mp3", 0.0, 1.36, -16, False),
+    "slime_1": ("Slime Snail.mp3", 0.60, 1.03, -18, False),
+    "slime_2": ("Slime Snail.mp3", 1.75, 2.22, -18, False),
+    "slime_3": ("Slime Snail.mp3", 2.52, 2.94, -18, False),
+    "hey": ("Hey.mp3", 0.95, 1.944, -13, False),
+    "erwachet": ("Erwachet.m4a", 1.40, 3.05, -13, False),
+    "holy": ("Holy.mp3", 0.0, 3.75, -16, False),
+    "lawnmower": ("Lawnmower.mp3", 70.0, 84.0, -18, True),
+    "reggae": ("Reggae.mp3", 0.385, 7.60, -16, True),
+}
+MUSIC = {
+    "music_city": ("City Music.mp3", 0.0, 159.0),
+    "music_moon": ("Moon Music.mp3", 0.0, 144.8),
+}
+# Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae"}
+NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae"}
+
+
+def run(args):
+    subprocess.run(["ffmpeg", "-v", "error", "-y"] + args, check=True)
+
+
+def read_raw(path, start, end, filters):
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = os.path.join(tmp, "a.raw")
+        run(["-ss", str(start), "-to", str(end), "-i", path, "-af", filters, "-ac", "1", "-ar", str(SR), "-f", "f32le", raw])
+        return np.fromfile(raw, dtype=np.float32)
+
+
+def write_ogg(x, out, quality=4):
+    with tempfile.TemporaryDirectory() as tmp:
+        w = os.path.join(tmp, "a.wav")
+        pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
+        with wave.open(w, "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(SR)
+            f.writeframes(pcm.tobytes())
+        run(["-i", w, "-c:a", "libvorbis", "-q:a", str(quality), out])
+
+
+def seamless(x, fade_s=0.6):
+    """Ende in den Anfang überblenden, damit die Schleife nahtlos läuft."""
+    n = int(fade_s * SR)
+    head, body, tail = x[:n], x[n:-n], x[-n:]
+    t = np.linspace(0, 1, n, dtype=np.float32)
+    mix = tail * np.cos(t * np.pi / 2) + head * np.sin(t * np.pi / 2)
+    return np.concatenate([body, mix])
+
+
+def make_clips():
+    for name, (src, a, b, lufs, loop) in CLIPS.items():
+        x = read_raw(os.path.join(SRC, src), a, b, f"loudnorm=I={lufs}:TP=-1.5:LRA=11")
+        fade = int(0.01 * SR)
+        if loop:
+            x = seamless(x)
+        else:
+            x[:fade] *= np.linspace(0, 1, fade)
+            x[-fade * 4:] *= np.linspace(1, 0, fade * 4)
+        write_ogg(x, os.path.join(DST, name + ".ogg"))
+        print("clip", name, round(len(x) / SR, 2), "s")
+    for name, (src, a, b) in MUSIC.items():
+        out = os.path.join(DST, name + ".ogg")
+        run(["-ss", str(a), "-to", str(b), "-i", os.path.join(SRC, src),
+             "-af", "loudnorm=I=-18:TP=-1.5:LRA=11,afade=t=in:d=0.05", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "3", out])
+        print("music", name)
+
+
+def make_space():
+    os.makedirs(SPACE, exist_ok=True)
+    for f in sorted(os.listdir(DST)):
+        if not f.endswith(".ogg"):
+            continue
+        name = f[:-4]
+        if name in NO_SPACE:
+            continue
+        src = os.path.join(DST, f)
+        out = os.path.join(SPACE, f)
+        if name in LOOPS:
+            fx = "flanger=delay=3:depth=4:speed=0.35:regen=40,chorus=0.7:0.9:40|60:0.4|0.3:0.3|0.5:2|1.5"
+        else:
+            fx = ("apad=pad_dur=0.9,flanger=delay=3:depth=4:speed=0.5:regen=45,"
+                  "aecho=0.85:0.7:110|230|380:0.42|0.28|0.16,lowpass=f=7000")
+        run(["-i", src, "-af", fx, "-ac", "1", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", out])
+        print("space", name)
+
+
+if __name__ == "__main__":
+    if "--only-space" not in sys.argv:
+        make_clips()
+    make_space()

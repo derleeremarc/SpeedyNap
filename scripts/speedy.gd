@@ -19,6 +19,8 @@ var flinch_t := 0.0
 var awake := false
 ## Schlafplatz je nach Karte: cushion, basket, box, pillow
 var bed := "cushion"
+## Mond-Karte: Speedy schläft mit Weltraumhaube
+var space := false
 
 
 func _process(delta: float) -> void:
@@ -116,6 +118,11 @@ func _draw() -> void:
 		_draw_back()
 	else:
 		_draw_side()
+	if space:
+		if on_back and not awake:
+			DrawUtil.helmet(self, Vector2(-46, 4), Vector2(29, 30))
+		else:
+			DrawUtil.helmet(self, Vector2(-38, -24), Vector2(30, 32))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_bed_front()
 
@@ -137,6 +144,13 @@ func _draw_bed_back() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(-88, -30), Vector2(-60, -54), Vector2(60, -54), Vector2(88, -30)]), Color(0.62, 0.46, 0.28))
 			draw_rect(Rect2(-84, -32, 168, 72), Color(0.48, 0.34, 0.2))
 			draw_rect(Rect2(-78, -28, 156, 62), Color(0.36, 0.25, 0.15))
+		"crater":
+			_e(Vector2(0, 18), Vector2(92, 34), Color(0.52, 0.52, 0.58))
+			_e(Vector2(0, 14), Vector2(82, 27), Color(0.26, 0.26, 0.31))
+			_e(Vector2(6, 18), Vector2(70, 20), Color(0.31, 0.31, 0.36))
+			for k in 7:
+				var a := PI + k * PI / 6.0
+				draw_circle(Vector2(cos(a) * 86.0, 16.0 + sin(a) * 30.0), 3.0, Color(0.6, 1.2, 2.2), true, -1.0, true)
 		"pillow":
 			_e(Vector2(0, 14), Vector2(84, 30), Color(0.78, 0.78, 0.86))
 			_e(Vector2(0, 10), Vector2(80, 26), Color(0.95, 0.95, 0.99))

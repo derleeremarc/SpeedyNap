@@ -1,22 +1,38 @@
 extends Node2D
 ## Hauptszene: lädt eine Karte, zeigt das Startmenü, steuert Wellen, Eingabe und Effekte.
 
-## Jede Welle: Liste von Gruppen [Gegnertyp, Anzahl, Abstand in Sekunden]
+## Wellen-Vorlagen: Liste von Gruppen [Gegnertyp, Anzahl, Abstand in Sekunden].
+## "BOSS" wird beim Start der Welle durch einen zufälligen Endgegner ersetzt.
 const WAVES := [
 	[["mouse", 8, 0.9]],
 	[["mouse", 10, 0.7], ["crow", 4, 1.0]],
-	[["kitten", 10, 0.45], ["crow", 6, 0.8], ["bees", 2, 2.0]],
-	[["mouse", 10, 0.5], ["robot", 1, 1.0], ["kitten", 8, 0.5]],
-	[["raccoon", 4, 1.4], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0]],
-	[["beaver", 3, 2.0], ["crow", 10, 0.6], ["bees", 3, 1.5], ["kitten", 10, 0.4]],
-	[["mouse", 12, 0.5], ["mistress", 1, 1.0], ["raccoon", 4, 1.2], ["marmot", 4, 1.2]],
-	[["crow", 14, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["beaver", 4, 1.5], ["kitten", 12, 0.35]],
-	[["mouse", 26, 0.28], ["terrier", 5, 1.4], ["bees", 5, 1.0], ["raccoon", 4, 1.0]],
-	[["terrier", 4, 1.2], ["master", 1, 1.0], ["beaver", 5, 1.4], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
-	[["kitten", 24, 0.25], ["raccoon", 10, 0.7], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
-	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["doppelganger", 1, 1.0], ["marmot", 8, 0.7], ["bees", 6, 0.9],
-		["crow", 18, 0.35], ["raccoon", 8, 0.8], ["beaver", 4, 1.2]],
+	[["kitten", 10, 0.45], ["snail", 3, 1.5], ["crow", 6, 0.8], ["bees", 2, 2.0]],
+	[["mouse", 10, 0.5], ["BOSS", 1, 1.0], ["kitten", 8, 0.5]],
+	[["raccoon", 4, 1.4], ["snail", 3, 1.2], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0], ["cow", 1, 1.0]],
+	[["beaver", 3, 2.0], ["crow", 10, 0.6], ["cow", 1, 1.0], ["bees", 3, 1.5], ["kitten", 10, 0.4]],
+	[["mouse", 12, 0.5], ["BOSS", 1, 1.0], ["raccoon", 4, 1.2], ["snail", 4, 1.0], ["marmot", 4, 1.2]],
+	[["crow", 14, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["cow", 2, 4.0], ["beaver", 4, 1.5], ["kitten", 12, 0.35]],
+	[["snail", 5, 0.8], ["mouse", 26, 0.28], ["terrier", 5, 1.4], ["cow", 2, 4.0], ["bees", 5, 1.0], ["raccoon", 4, 1.0]],
+	[["terrier", 4, 1.2], ["BOSS", 1, 1.0], ["beaver", 5, 1.4], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
+	[["kitten", 24, 0.25], ["raccoon", 10, 0.7], ["cow", 3, 3.5], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
+	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["BOSS", 1, 1.0], ["marmot", 8, 0.7], ["bees", 6, 0.9],
+		["crow", 18, 0.35], ["snail", 4, 0.8], ["raccoon", 8, 0.8], ["beaver", 4, 1.2]],
+	[["snail", 8, 0.6], ["mouse", 30, 0.22], ["cow", 3, 3.0], ["beaver", 6, 1.2], ["bees", 8, 0.7]],
+	[["crow", 20, 0.3], ["BOSS", 1, 1.0], ["kitten", 20, 0.3], ["terrier", 8, 0.9], ["cow", 3, 3.0]],
+	[["marmot", 14, 0.5], ["raccoon", 12, 0.6], ["snail", 8, 0.6], ["beaver", 8, 1.0], ["cow", 4, 2.5], ["bees", 8, 0.7]],
+	[["mouse", 30, 0.2], ["BOSS", 1, 1.0], ["terrier", 10, 0.8], ["crow", 20, 0.3], ["cow", 4, 2.5]],
+	[["kitten", 30, 0.2], ["snail", 10, 0.5], ["raccoon", 14, 0.5], ["cow", 5, 2.0], ["marmot", 14, 0.5],
+		["bees", 10, 0.6], ["beaver", 8, 0.9]],
+	[["terrier", 10, 0.7], ["BOSS", 1, 1.0], ["crow", 24, 0.25], ["cow", 5, 2.0], ["BOSS", 1, 6.0],
+		["raccoon", 12, 0.5], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
 ]
+## Welche Vorlagen bei welcher Spiellänge gespielt werden
+const WAVE_PLANS := {
+	6: [0, 2, 4, 6, 8, 11],
+	12: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+	18: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+}
+const BOSSES := ["robot", "mistress", "master", "doppelganger", "neighbor", "rasta", "jehovah"]
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -106,8 +122,9 @@ var endless_shown := -1
 
 ## Endlos-Phase: Gewichtung der normalen Gegner und die möglichen Endgegner
 const ENDLESS_MIX := {"mouse": 3.0, "kitten": 3.0, "crow": 2.0, "raccoon": 2.0, "marmot": 2.0,
-	"terrier": 1.5, "beaver": 1.5, "bees": 1.5}
-const ENDLESS_BOSSES := ["robot", "mistress", "master", "doppelganger"]
+	"terrier": 1.5, "beaver": 1.5, "bees": 1.5, "snail": 1.5, "cow": 0.8}
+var boss_bag: Array = []   ## gemischte Endgegner, damit sich keiner wiederholt, bevor alle dran waren
+var template := 0          ## Vorlage der aktuellen Welle
 
 var world: Node2D
 var fx: Node2D
@@ -139,9 +156,18 @@ func _ready() -> void:
 	spot_layer.main = self
 	add_child(spot_layer)
 
+	var slime := SlimeTrail.new()
+	slime.curve = curve
+	add_child(slime)
+	Game.slime = slime
+	Game.space = map.get("space", false)
+	Sfx.set_space(Game.space)
+	Sfx.set_music(map.get("music", "lullaby"))
+
 	speedy = Speedy.new()
 	speedy.position = speedy_pos
 	speedy.bed = map["bed"]
+	speedy.space = Game.space
 	add_child(speedy)
 
 	world = Node2D.new()
@@ -235,6 +261,15 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 8.0
 			p.scale_amount_min = 0.05
 			p.scale_amount_max = 0.12
+		"stars":
+			col = Color(1.5, 1.6, 2.2, 0.8)
+			p.amount = 40
+			p.lifetime = 6.0
+			p.direction = Vector2(1, 0.2)
+			p.initial_velocity_min = 1.0
+			p.initial_velocity_max = 5.0
+			p.scale_amount_min = 0.04
+			p.scale_amount_max = 0.1
 		_:
 			col = Color(1.1, 1.3, 2.0, 0.7)
 			p.amount = 30
@@ -306,8 +341,12 @@ func _on_setup_privacy() -> void:
 	OS.shell_open(url)
 
 
-func _on_setup_mode(is_endless: bool) -> void:
-	Game.endless = is_endless
+## Modus: 6, 12 oder 18 Wellen, 0 = Endlos.
+func _on_setup_mode(waves: int) -> void:
+	Game.endless = waves == 0
+	if waves > 0:
+		Game.wave_count = waves
+	Game.wave_changed.emit(0, Game.total_waves())
 	Game.save_settings()
 	_show_setup()
 
@@ -368,33 +407,47 @@ func _process(delta: float) -> void:
 
 
 func _start_wave() -> void:
-	if wave_active or Game.over or Game.wave >= Game.TOTAL_WAVES or Game.show_setup:
+	if wave_active or Game.over or Game.wave >= Game.total_waves() or Game.show_setup:
 		return
 	auto_t = -1.0
 	Game.wave += 1
-	Game.wave_changed.emit(Game.wave, Game.TOTAL_WAVES)
-	hp_mult = (1.0 + 0.15 * (Game.wave - 1)) * float(Game.diff()["hp"])
+	Game.wave_changed.emit(Game.wave, Game.total_waves())
+	template = _plan()[Game.wave - 1]
+	hp_mult = (1.0 + 0.15 * template) * float(Game.diff()["hp"])
 	spawn_queue.clear()
 	var first := true
-	for group in WAVES[Game.wave - 1]:
+	var boss_names: Array = []
+	for group in WAVES[template]:
+		var type_id: String = group[0]
+		if type_id == "BOSS":
+			type_id = _next_boss()
+			boss_names.append(L.t(Enemy.TYPES[type_id]["name"]))
 		for i in int(group[1]):
 			var delay: float = group[2]
 			if i == 0:
-				delay = 0.5 if first else 2.0
-			spawn_queue.append([group[0], delay])
+				delay = 0.5 if first else maxf(2.0, delay)
+			spawn_queue.append([type_id, delay])
 		first = false
 	spawn_t = spawn_queue[0][1]
 	wave_active = true
 	hud.set_wave_button(false, Game.wave)
 	_refresh_sheep()
-	var boss_name := ""
-	for group in WAVES[Game.wave - 1]:
-		if Enemy.TYPES[group[0]].get("boss", false):
-			boss_name = L.t(Enemy.TYPES[group[0]]["name"])
-	if boss_name != "":
-		hud.banner(L.t("BANNER_BOSS") % [Game.wave, boss_name], Color(1.0, 0.5, 0.45))
+	if not boss_names.is_empty():
+		hud.banner(L.t("BANNER_BOSS") % [Game.wave, " & ".join(boss_names)], Color(1.0, 0.5, 0.45))
 	else:
 		hud.banner(L.t("BANNER_WAVE") % Game.wave, Color(0.85, 0.8, 1.0))
+
+
+func _plan() -> Array:
+	return WAVE_PLANS[Game.total_waves()]
+
+
+## Zufälliger Endgegner aus dem Beutel: jeder kommt einmal, bevor sich einer wiederholt.
+func _next_boss() -> String:
+	if boss_bag.is_empty():
+		boss_bag = BOSSES.duplicate()
+		boss_bag.shuffle()
+	return boss_bag.pop_back()
 
 
 func _spawn(type_id: String) -> void:
@@ -418,6 +471,15 @@ func _spawn(type_id: String) -> void:
 		"mistress":
 			Fx.float_text(Vector2(640, 170), L.t("MISTRESS_START"), Color(2.0, 1.2, 1.6), 24, 40, 2.2)
 			Game.shake(0.4)
+		"neighbor":
+			Fx.float_text(Vector2(640, 170), L.t("NEIGHBOR_START"), Color(0.8, 2.0, 0.7), 24, 40, 2.2)
+			Game.shake(0.4)
+		"rasta":
+			Fx.float_text(Vector2(640, 170), L.t("RASTA_START"), Color(2.2, 2.0, 0.4), 24, 40, 2.2)
+			Game.shake(0.4)
+		"jehovah":
+			Fx.float_text(Vector2(640, 170), L.t("JEHOVAH_START"), Color(2.2, 2.0, 1.2), 24, 40, 2.2)
+			Game.shake(0.4)
 
 
 # ---------------------------------------------------------------- Endlos-Phase
@@ -439,7 +501,7 @@ func _process_endless(delta: float) -> void:
 	Game.endless_time += delta
 	var t := Game.endless_time
 	# Zähigkeit wächst weiter: alle 25 s so viel wie eine weitere Welle
-	hp_mult = (1.0 + 0.15 * (Game.TOTAL_WAVES - 1 + t / 25.0)) * float(Game.diff()["hp"])
+	hp_mult = (1.0 + 0.15 * (Game.ENDLESS_AFTER - 1 + t / 25.0)) * float(Game.diff()["hp"])
 	# Gegner pro Sekunde: startet bei 1,2 und steigt langsam (max. 7)
 	var rate := minf(1.2 + t / 45.0, 7.0)
 	endless_acc += rate * delta
@@ -453,7 +515,7 @@ func _process_endless(delta: float) -> void:
 		var count := mini(1 + int(t / 150.0), 4)
 		var names: Array = []
 		for i in count:
-			var b: String = ENDLESS_BOSSES.pick_random()
+			var b: String = _next_boss()
 			_spawn(b)
 			names.append(L.t(Enemy.TYPES[b]["name"]))
 		hud.banner(L.t("BANNER_ENDLESS_BOSS") % ", ".join(names), Color(1.0, 0.5, 0.45), 34)
@@ -489,9 +551,14 @@ func _flight_curve() -> Curve2D:
 
 func _wave_done() -> void:
 	wave_active = false
-	var bonus := 20 + Game.wave * 5
+	var bonus := 20 + (template + 1) * 5
+	# Kurzes Spiel: Belohnungen der übersprungenen Vorlagen gibt es als Bonus dazu
+	if Game.wave < Game.total_waves():
+		var next_template: int = _plan()[Game.wave]
+		for skipped in range(template + 1, next_template):
+			bonus += _template_value(skipped)
 	Game.add_treats(bonus)
-	if Game.wave >= Game.TOTAL_WAVES:
+	if Game.wave >= Game.total_waves():
 		if Game.endless:
 			_start_endless()
 			return
@@ -508,6 +575,15 @@ func _wave_done() -> void:
 		hud.set_wave_button(true, Game.wave + 1)
 	hud.banner(L.t("BANNER_CLEARED") % bonus, Color(1.0, 0.85, 0.4), 36)
 	_refresh_sheep()
+
+
+## Ungefährer Leckerli-Wert einer Wellen-Vorlage (Abschüsse + Wellenbonus).
+func _template_value(index: int) -> int:
+	var value := 20 + (index + 1) * 5
+	for group in WAVES[index]:
+		var reward: int = 160 if group[0] == "BOSS" else int(Enemy.TYPES[group[0]]["reward"])
+		value += int(reward * int(group[1]) * 0.8)
+	return value
 
 
 func _refresh_sheep() -> void:

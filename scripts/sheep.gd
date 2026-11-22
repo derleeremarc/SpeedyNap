@@ -58,6 +58,8 @@ func _draw() -> void:
 	if not airborne:
 		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 28), Vector2(34, 8)), Color(0, 0, 0, 0.3))
 	paint(self, Vector2.ZERO, 1.45, legs, airborne)
+	if Game.space:
+		DrawUtil.helmet(self, Vector2(20, -9) * 1.45, Vector2(14, 13) * 1.45)
 
 
 ## Zeichnet ein Schaf (auch fürs Icon im HUD verwendet).

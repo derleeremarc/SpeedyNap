@@ -54,9 +54,38 @@ const MAPS := {
 		"particles": "moon",
 		"clear": Color(0.16, 0.13, 0.2),
 	},
+	"city": {
+		"name": "MAP_CITY",
+		"path": [Vector2(-220, 300), Vector2(330, 300), Vector2(330, 600), Vector2(700, 600),
+			Vector2(700, 120), Vector2(1000, 120), Vector2(1000, 420), Vector2(1095, 420)],
+		"spots": [Vector2(150, 200), Vector2(150, 400), Vector2(240, 470), Vector2(430, 200),
+			Vector2(450, 450), Vector2(565, 485), Vector2(600, 250), Vector2(820, 250),
+			Vector2(860, 400), Vector2(580, 690), Vector2(1100, 250), Vector2(900, 560)],
+		"speedy": Vector2(1165, 412),
+		"bed": "box",
+		"script": "res://scripts/maps/city.gd",
+		"particles": "dust",
+		"clear": Color(0.18, 0.18, 0.21),
+		"music": "city",
+	},
+	"moon": {
+		"name": "MAP_MOON",
+		"path": [Vector2(-220, 520), Vector2(260, 520), Vector2(260, 150), Vector2(620, 150),
+			Vector2(620, 560), Vector2(960, 560), Vector2(960, 260), Vector2(1095, 260)],
+		"spots": [Vector2(130, 420), Vector2(130, 620), Vector2(370, 260), Vector2(370, 430),
+			Vector2(500, 300), Vector2(500, 470), Vector2(750, 320), Vector2(800, 450),
+			Vector2(760, 670), Vector2(1080, 420), Vector2(830, 140), Vector2(1080, 120)],
+		"speedy": Vector2(1165, 245),
+		"bed": "crater",
+		"script": "res://scripts/maps/moon.gd",
+		"particles": "stars",
+		"clear": Color(0.3, 0.3, 0.34),
+		"music": "moon",
+		"space": true,
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon"]
 
 
 static func get_map(id: String) -> Dictionary:

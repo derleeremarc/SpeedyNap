@@ -9,7 +9,8 @@ signal game_over
 signal shake_requested(amount: float)
 
 const MAX_SLEEP := 100.0
-const TOTAL_WAVES := 12
+const WAVE_COUNTS := [6, 12, 18]   ## wählbare Spiellängen
+const ENDLESS_AFTER := 12            ## Endlosmodus beginnt nach so vielen Wellen
 const SHEEP_SLEEP := 20.0
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -32,8 +33,11 @@ var difficulty := 0
 var map_id := ""
 var pending_map := ""      ## beim nächsten Laden diese Karte statt einer zufälligen
 var show_setup := true     ## Startmenü anzeigen (neues Spiel)
-var highscores := [0, 0, 0, 0, 0, 0]   ## 0-2: 12 Wellen, 3-5: Endlos (je Schwierigkeit)
+var highscores := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   ## je Schwierigkeit: 0-2: 12 Wellen, 3-5: Endlos, 6-8: 6 Wellen, 9-11: 18 Wellen
 var endless := false       ## Endlosmodus gewählt
+var wave_count := 12       ## Anzahl Wellen (6, 12, 18), im Endlosmodus immer 12
+var slime = null           ## Schleimspur der Schnecken (SlimeTrail)
+var space := false         ## Mond-Karte: Weltraumhauben für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var persist := true        ## false in automatischen Tests: nichts speichern
 
@@ -62,7 +66,7 @@ func reset() -> void:
 	Engine.time_scale = 1.0
 	treats_changed.emit(treats)
 	sleep_changed.emit(sleep)
-	wave_changed.emit(wave, TOTAL_WAVES)
+	wave_changed.emit(wave, total_waves())
 
 
 func set_difficulty(index: int) -> void:
@@ -141,9 +145,15 @@ func final_score() -> Dictionary:
 	}
 
 
-## Rekord-Platz: je Schwierigkeit, getrennt für 12 Wellen und Endlos.
+## Wellen bis zum Sieg (bzw. bis zum Beginn der Endlos-Phase).
+func total_waves() -> int:
+	return ENDLESS_AFTER if endless else wave_count
+
+
+## Rekord-Platz: je Schwierigkeit und Spiellänge.
 func record_index() -> int:
-	return difficulty + (3 if endless else 0)
+	var slot: int = 1 if endless else {12: 0, 6: 2, 18: 3}.get(wave_count, 0)
+	return difficulty + slot * 3
 
 
 static func format_time(seconds: int) -> String:
@@ -158,9 +168,12 @@ func load_settings() -> void:
 	L.lang = cfg.get_value("game", "lang", L.system_lang()) if ok else L.system_lang()
 	difficulty = int(cfg.get_value("game", "difficulty", 0)) if ok else 0
 	highscores = cfg.get_value("game", "highscores", [0, 0, 0]) if ok else [0, 0, 0]
-	while highscores.size() < 6:
+	while highscores.size() < 12:
 		highscores.append(0)
 	endless = bool(cfg.get_value("game", "endless", false)) if ok else false
+	wave_count = int(cfg.get_value("game", "waves", 12)) if ok else 12
+	if not WAVE_COUNTS.has(wave_count):
+		wave_count = 12
 	Sfx.set_muted(bool(cfg.get_value("game", "muted", false)) if ok else false)
 
 
@@ -172,5 +185,6 @@ func save_settings() -> void:
 	cfg.set_value("game", "difficulty", difficulty)
 	cfg.set_value("game", "highscores", highscores)
 	cfg.set_value("game", "endless", endless)
+	cfg.set_value("game", "waves", wave_count)
 	cfg.set_value("game", "muted", Sfx.muted)
 	cfg.save(SETTINGS_PATH)
