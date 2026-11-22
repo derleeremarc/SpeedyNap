@@ -45,6 +45,12 @@ CLIPS = {
     "upgrade_2": ("Turm - Upgrade auf Stufe 3.mp3", 0.0, 2.25, -15, False),
     "scooter": ("Gegner - Postbote Fahrzeug.mp3", 14.0, 30.0, -19, True),
     "doorbell": ("Gegner - Postbote Türklingel.mp3", 0.0, 2.7, -14, False),
+    "reindeer": ("Gegner - Rentier.mp3", 0.0, 6.0, -20, True),
+    "santa_intro": ("Boss - Santa.mp3", 0.0, 2.6, -15, False),
+    "sleigh": ("Boss - Santa.mp3", 3.0, 24.0, -19, True),
+    "krampus_1": ("Boss - Krampus.mp3", 0.35, 3.4, -13, False),
+    "krampus_2": ("Boss - Krampus.mp3", 4.2, 8.1, -13, False),
+    "krampus_3": ("Boss - Krampus.mp3", 8.6, 12.9, -13, False),
 }
 MUSIC = {
     "music_city": ("Musik - Stadt.mp3", 0.0, 159.0),
@@ -53,7 +59,7 @@ MUSIC = {
     "music_xmas": ("Musik - Weihnachten.mp3", 0.0, 27.94),   # ab dem Drop, Hauptteil (120 BPM)
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh"}
 NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas"}
 
 

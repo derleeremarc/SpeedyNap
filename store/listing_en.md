@@ -51,8 +51,8 @@ NINE BOSSES IN CHANGING ORDER
 COUNTING SHEEP AND DISCO
 When things get tight, spend your treats on a sheep: it jumps over Speedy and he sleeps deeper again. Or call the DJ: under the disco lights every enemy dances to the music and barely moves forward.
 
-SIX LOCATIONS
-Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course. And in December only: the Christmas room, where everyone wears a Santa hat.
+SEVEN LOCATIONS
+Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course. Plus the Christmas room, where everyone wears a Santa hat – with leaping reindeer, Santa Claus and Krampus.
 
 FOR QUICK BREAKS AND LONG EVENINGS
 • 6, 12 or 18 waves on three difficulty levels

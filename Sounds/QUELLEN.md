@@ -47,6 +47,9 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Gegner - Schnecke (Schleim).mp3 | Slime Snail.mp3 | slime_1..3 |
 | Gegner - Postbote Fahrzeug.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | scooter |
 | Gegner - Postbote Türklingel.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | doorbell |
+| Gegner - Rentier.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | reindeer (Schleife) |
+| Boss - Santa.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | santa_intro, sleigh (Schleife) |
+| Boss - Krampus.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | krampus_1..3 |
 | Gegner - Huhn (Gackern).mp3 | Chicken.mp3 | chicken |
 | Gegner - Ente (Quaken).mp3 | Duck.mp3 | duck |
 | Gegner - Gewitterwolke (Regen und Donner).mp3 | Cloud.mp3 | rain, thunder_1..3 |

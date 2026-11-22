@@ -1,5 +1,5 @@
 extends "res://scripts/maps/living_room.gd"
-## Weihnachtsstube (nur im Dezember): das Wohnzimmer mit Christbaum, Geschenken,
+## Weihnachtsstube: das Wohnzimmer mit Christbaum, Geschenken,
 ## Lichterkette, Socken am Kamin und Schnee vor dem Fenster.
 
 const TREE := Vector2(1165, 690)   ## Fuss des Baums

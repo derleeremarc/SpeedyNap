@@ -27,7 +27,7 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
 
 ## Rote Nikolausmütze auf einem Kopf (gleiche Mitte/Radien wie die Weltraumhaube),
 ## die Spitze hängt nach hinten.
-static func santa_hat(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+static func santa_hat(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
 	var band_y := c.y - r.y * 0.5
 	var red := Color(0.85, 0.08, 0.1)
 	var cone := PackedVector2Array()
@@ -38,7 +38,8 @@ static func santa_hat(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
 	cone.append(Vector2(c.x + r.x * 0.8, band_y))
 	ci.draw_colored_polygon(cone, red)
 	# Zipfel nach hinten
-	var tip := Vector2(c.x - r.x * 1.15, band_y - r.y * 0.25)
+	var tip_base := Vector2(c.x - r.x * 0.3, band_y - r.y * 0.9)
+	var tip := tip_base + (Vector2(c.x - r.x * 1.15, band_y - r.y * 0.25) - tip_base).rotated(swing)
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(c.x - r.x * 0.55, band_y - r.y * 0.75),
 		Vector2(c.x - r.x * 0.05, band_y - r.y * 1.05), tip]), red.darkened(0.12))
 	# weisser Rand und Bommel

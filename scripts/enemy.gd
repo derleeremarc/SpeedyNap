@@ -26,11 +26,15 @@ const TYPES := {
 	"rasta": {"name": "E_RASTA", "hp": 1040.0, "speed": 80.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 26.0, "boss": true},
 	"kids": {"name": "E_KIDS", "hp": 1520.0, "speed": 32.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 32.0, "boss": true},
 	"witnesses": {"name": "E_WITNESSES", "hp": 2600.0, "speed": 24.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 40.0, "boss": true},
+	# nur in der Weihnachtsstube
+	"reindeer": {"name": "E_REINDEER", "hp": 110.0, "speed": 70.0, "reward": 9, "disturb": 9.0, "flying": false, "radius": 20.0},
+	"santa": {"name": "E_SANTA", "hp": 1250.0, "speed": 28.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 32.0, "boss": true},
+	"krampus": {"name": "E_KRAMPUS", "hp": 2300.0, "speed": 22.0, "reward": 200, "disturb": 95.0, "flying": false, "radius": 34.0, "boss": true},
 }
 
 ## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
-const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35}
-const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0}
+const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35, "santa": 1.35, "krampus": 1.4}
+const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -43,6 +47,8 @@ const HEADS := {
 	"terrier": [[Vector2(26, -17), Vector2(18, 18)]],
 	"robot": [[Vector2(0, -4), Vector2(36, 24)]],
 	"postman": [[Vector2(0, -54), Vector2(16, 16)]],
+	"reindeer": [[Vector2(21, -27), Vector2(11, 10)]],
+	"krampus": [[Vector2(6, -80), Vector2(16, 15)]],
 	"master": [[Vector2(6, -72), Vector2(20, 20)]],
 	"mistress": [[Vector2(13, -65), Vector2(18, 18)]],
 	"doppelganger": [[Vector2(27, -22), Vector2(21, 21)]],
@@ -57,7 +63,12 @@ const HEADS := {
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
-	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0}
+	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0}
+
+## Figuren mit der neuen, weicheren Animation (Squash & Stretch, Treffer, Blinzeln, Abgang)
+const ANIMATED := ["mouse", "kitten", "reindeer", "santa"]
+## Bodenlinie je Figur (Zeichen-Koordinaten): um diesen Punkt wird gestaucht und gestreckt
+const GROUND_Y := {"mouse": 9.0, "kitten": 9.0, "reindeer": 14.0, "santa": 14.0}
 
 const BLACK := Color(0.06, 0.06, 0.08)
 const RIM := Color(0.34, 0.32, 0.46)
@@ -112,6 +123,17 @@ var hovering := false  ## Gewitterwolke: steht über Speedy
 var zap_t := 0.0
 var zap_show := 0.0
 var rain_on := false
+var leap_t := 0.0      ## Rentier: im Sprung (fliegt kurz)
+var prep_t := 0.0      ## Rentier: geht vor dem Sprung in die Knie
+var land_t := 0.0      ## Rentier: federt nach der Landung
+# --- Animation (Pilot: Maus, Kätzchen, Rentier, Weihnachtsmann)
+var hit_t := 0.0       ## Treffer: kurz zusammenzucken
+var blink_t := 0.0
+var blink_cd := 2.0
+var ear_t := 0.0       ## Kätzchen: Ohr zuckt
+var ear_cd := 3.0
+var head_off := Vector2.ZERO   ## Kopfbewegung, damit Mützen/Hauben mitgehen
+var spawn_mult := [1.0, 1.0]   ## Leben/Tempo-Faktor, für Begleiter (Rentiere des Weihnachtsmanns)
 var play_text_t := 0.0 ## Kinder: Zeit bis zum nächsten Spruch über die Bausteine
 
 
@@ -122,6 +144,7 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 	family = d.get("family", "")
 	boss = d.get("boss", false)
 	max_hp = float(d["hp"]) * hp_mult
+	spawn_mult = [hp_mult, speed_mult]
 	hp = max_hp
 	speed = float(d["speed"]) * speed_mult * (1.0 if boss else randf_range(0.92, 1.08))
 	reward = int(d["reward"])
@@ -144,6 +167,16 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 		"crow": Sfx.play("crow", -8.0, 1.0, 0.1, 0.7)
 		"raccoon": Sfx.play("raccoon_laugh", -6.0, 1.0, 0.08, 0.8)
 		"robot": Sfx.vacuum_start()
+		"reindeer":
+			ability_t = randf_range(2.0, 4.0)
+			Sfx.loop_start("reindeer")
+		"santa":
+			ability_t = 4.0
+			Sfx.play("santa_intro", -2.0, 1.0, 0.0, 0.0)
+			Sfx.loop_start("sleigh")
+		"krampus":
+			ability_t = 3.5
+			Sfx.play("krampus", 0.0, 1.0, 0.05, 0.0)
 		"postman":
 			ability_t = 3.5
 			Sfx.loop_start("scooter")
@@ -188,7 +221,7 @@ func _sample(p: float) -> Vector2:
 		dir = Vector2.RIGHT
 	var normal := Vector2(-dir.y, dir.x)
 	var off := lateral
-	if flying:
+	if flying and type_id != "reindeer":
 		off = sin(anim_t * (9.0 if headless else 3.0)) * (28.0 if headless else 18.0)
 	elif type_id == "kitten":
 		off = sin(anim_t * 4.0) * 15.0  # verspieltes Zickzack
@@ -201,6 +234,18 @@ func _process(delta: float) -> void:
 	if dead:
 		return
 	anim_t += delta
+	hit_t = maxf(0.0, hit_t - delta)
+	land_t = maxf(0.0, land_t - delta)
+	blink_t = maxf(0.0, blink_t - delta)
+	ear_t = maxf(0.0, ear_t - delta)
+	blink_cd -= delta
+	if blink_cd <= 0.0:
+		blink_cd = randf_range(2.5, 5.0)
+		blink_t = 0.13
+	ear_cd -= delta
+	if ear_cd <= 0.0:
+		ear_cd = randf_range(1.5, 4.0)
+		ear_t = 0.25
 	if slow_time > 0.0:
 		slow_time -= delta
 		if slow_time <= 0.0:
@@ -218,6 +263,10 @@ func _process(delta: float) -> void:
 			mult *= 2.3
 		if enraged:
 			mult *= 2.0
+		if leap_t > 0.0:
+			mult *= 1.5
+		elif prep_t > 0.0:
+			mult *= 0.35
 		if shell_t > 0.0:
 			mult = 0.0
 		# Auf der Schleimspur rutschen alle anderen Bodengegner schneller
@@ -364,6 +413,60 @@ func _ability(delta: float) -> void:
 				if _speedy_near(460.0):
 					Game.disturb(2.0)
 					Game.speedy.flinch()
+		"reindeer":
+			# Grosser Sprung: kurz in der Luft (nur Lufttürme treffen) und schneller
+			if leap_t > 0.0:
+				leap_t -= delta
+				if leap_t <= 0.0:
+					flying = false
+					land_t = 0.22
+			elif prep_t > 0.0:
+				prep_t -= delta
+				if prep_t <= 0.0:
+					leap_t = 1.1
+					flying = true
+			else:
+				ability_t -= delta
+				if ability_t <= 0.0:
+					ability_t = randf_range(3.0, 5.0)
+					prep_t = 0.22
+		"santa":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(9.0, 10.5)
+				shout_anim = 1.4
+				Sfx.play("santa_intro", -4.0, 1.0, 0.03, 1.0)
+				Fx.float_text(position + Vector2(0, -172), L.arr("SANTA_LINES").pick_random(), Color(2.4, 0.9, 0.8), 22, 35, 1.4)
+				if _speedy_near(460.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
+				# ein (zierliches) Rentier eilt ihm voraus
+				var r := Enemy.new()
+				r.setup("reindeer", curve, float(spawn_mult[0]) * 0.5, spawn_mult[1])
+				r.progress = minf(progress + 70.0, path_length - 40.0)
+				r.position = _sample(r.progress)
+				get_parent().add_child(r)
+				Fx.burst(r.position + Vector2(0, -10), Color(1.6, 1.6, 2.0), 5, 90.0, 0.35, 0.4)
+		"krampus":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.0, 8.5)
+				shout_anim = 1.2
+				pause_t = 1.2   # bleibt für den Rutenschlag stehen
+				Sfx.play("krampus", 0.0, 1.0, 0.05, 1.0)
+				Fx.float_text(position + Vector2(0, -170), L.arr("KRAMPUS_LINES").pick_random(), Color(2.4, 0.6, 0.4), 22, 35, 1.4)
+				Fx.ring(position, Color(2.0, 0.4, 0.3, 0.8), 125.0, 0.6, 5.0)
+				Game.shake(0.25)
+				if _speedy_near(500.0):
+					Game.disturb(2.5)
+					Game.speedy.flinch()
+				# Die Rute: alle Türme in der Nähe sind kurz ausser Gefecht
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 125.0:
+						t.stun(1.4)
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("RODDED"), Color(2.2, 1.0, 0.8), 16, 30, 1.2)
 		"doppelganger":
 			ability_t -= delta
 			if not disguised and ability_t <= 0.0:
@@ -525,6 +628,7 @@ func take_damage(amount: float, do_flash: bool = true) -> void:
 	hp -= amount
 	if do_flash:
 		flash = 0.08
+		hit_t = 0.16
 	if hp <= 0.0:
 		_die()
 	elif type_id == "cow" and not enraged and hp <= max_hp * 0.5:
@@ -646,12 +750,38 @@ func _die() -> void:
 	if boss:
 		Fx.ring(position, Color(2.0, 1.6, 0.6), 200.0, 0.7, 7.0)
 		Fx.burst(position, Color(2.2, 1.9, 0.8), 60, 380.0, 0.8, 1.0)
-		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"), "postman": L.t("POSTMAN_LEAVES"),
+		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"), "postman": L.t("POSTMAN_LEAVES"), "santa": L.t("SANTA_LEAVES"), "krampus": L.t("KRAMPUS_LEAVES"),
 			"master": L.t("MASTER_LEAVES"), "mistress": L.t("MISTRESS_LEAVES"), "neighbor": L.t("NEIGHBOR_LEAVES"),
 			"rasta": L.t("RASTA_LEAVES"), "witnesses": L.t("WITNESSES_LEAVES"), "kids": L.t("KIDS_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
-	queue_free()
+	_vanish()
+
+
+## Abgang: Pilot-Figuren purzeln davon (der Weihnachtsmann fliegt davon), die anderen verschwinden sofort.
+func _vanish() -> void:
+	if not ANIMATED.has(type_id):
+		queue_free()
+		return
+	flash = 0.0
+	hit_t = 0.0
+	queue_redraw()   # ohne Lebensbalken
+	var start := position
+	var dir := -facing
+	var tw := create_tween()
+	if type_id == "santa":
+		tw.tween_method(func(k: float):
+			position = start + Vector2(sin(k * 10.0) * 16.0, -k * k * 460.0)
+			rotation = sin(k * 10.0) * 0.15
+			scale = Vector2.ONE * (1.0 - k * 0.5)
+			modulate.a = 1.0 - k * k, 0.0, 1.0, 1.5)
+	else:
+		tw.tween_method(func(k: float):
+			position = start + Vector2(dir * 46.0 * k, -sin(k * PI) * 38.0)
+			rotation = dir * k * TAU * 0.8
+			scale = Vector2.ONE * (1.0 - k * 0.55)
+			modulate.a = 1.0 - k * k * k, 0.0, 1.0, 0.5)
+	tw.tween_callback(queue_free)
 
 
 ## Dauerschleifen und Musik, die dieser Gegner mitgebracht hat, wieder abstellen.
@@ -659,6 +789,8 @@ func _stop_loops() -> void:
 	match type_id:
 		"robot": Sfx.vacuum_stop()
 		"postman": Sfx.loop_stop("scooter")
+		"reindeer": Sfx.loop_stop("reindeer")
+		"santa": Sfx.loop_stop("sleigh")
 		"bees": Sfx.bees_stop()
 		"mistress": Sfx.bike_stop()
 		"neighbor": Sfx.loop_stop("lawnmower")
@@ -711,7 +843,9 @@ func _draw() -> void:
 	if knock_t > 0.0:
 		hop = -sin(knock_t / 0.35 * PI) * 18.0
 	elif type_id == "kitten":
-		hop = -absf(sin(anim_t * 10.0)) * 5.0
+		hop = -absf(sin(anim_t * 10.0)) * 7.0
+	elif leap_t > 0.0:
+		hop = -sin((1.0 - leap_t / 1.1) * PI) * 46.0
 	if burrowed:
 		_draw_mound()
 		return
@@ -727,7 +861,14 @@ func _draw() -> void:
 		var beat := Sfx.dj_beat() + float(get_instance_id() % 4) * 0.5
 		hop -= absf(sin(beat * PI)) * (12.0 if boss else 8.0) * Game.disco_level
 		tilt = sin(beat * PI * 0.5) * 0.28 * Game.disco_level
-	draw_set_transform(Vector2(0, hop), tilt, Vector2(facing, 1.0) * s)
+	var sq := Vector2.ONE
+	if ANIMATED.has(type_id):
+		sq = _squash()
+		var hk := hit_t / 0.16
+		sq *= Vector2(1.0 + 0.16 * hk, 1.0 - 0.16 * hk)
+		tilt += -0.16 * hk * facing + _rock()
+		hop += float(GROUND_Y.get(type_id, 0.0)) * s * (1.0 - sq.y)
+	draw_set_transform(Vector2(0, hop), tilt, Vector2(facing * sq.x, sq.y) * s)
 	match type_id:
 		"mouse": _draw_mouse()
 		"crow": _draw_crow()
@@ -741,6 +882,9 @@ func _draw() -> void:
 		"mistress": _draw_mistress()
 		"robot": _draw_robot()
 		"postman": _draw_postman()
+		"reindeer": _draw_reindeer()
+		"santa": _draw_santa()
+		"krampus": _draw_krampus()
 		"doppelganger": _draw_cat()
 		"cow": _draw_cow()
 		"snail": _draw_snail()
@@ -760,7 +904,7 @@ func _draw() -> void:
 		_draw_flames()
 	if not waffles.is_empty():
 		_draw_waffles(s)
-	if hp < max_hp or boss:
+	if (hp < max_hp or boss) and not dead:
 		var w := radius * (3.4 if boss else 2.4)
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		if Game.space or Game.xmas:
@@ -775,22 +919,35 @@ func _draw() -> void:
 
 
 func _draw_mouse() -> void:
-	var bob := sin(anim_t * 22.0) * 1.5
+	var cyc := anim_t * 22.0
+	var sniff := sin(anim_t * 31.0) * 0.8
+	head_off = Vector2(0, -absf(sin(cyc)) * 1.2)
+	var hd := head_off
+	# Schwanz: Welle läuft nach hinten, die Spitze schwingt stärker
 	var tail := PackedVector2Array()
-	for i in 7:
-		tail.append(Vector2(-12.0 - i * 4.0, 2.0 + sin(anim_t * 9.0 + i * 0.8) * 3.0))
+	for i in 9:
+		tail.append(Vector2(-12.0 - i * 3.6, 2.0 + sin(anim_t * 9.0 - i * 0.7) * (1.0 + i * 0.45)))
 	draw_polyline(tail, _c(Color(0.85, 0.55, 0.6)), 2.0, true)
-	_e(Vector2(-5, 8 + bob), Vector2(3.5, 2), Color(0.85, 0.55, 0.6))
-	_e(Vector2(6, 8 - bob), Vector2(3.5, 2), Color(0.85, 0.55, 0.6))
+	# Füsse trippeln abwechselnd
+	for k in 2:
+		var ph := cyc + k * PI
+		var foot := Vector2([-5.0, 6.0][k] + cos(ph) * 3.0, 8.0 - maxf(0.0, sin(ph)) * 3.0)
+		_e(foot, Vector2(3.5, 2), Color(0.85, 0.55, 0.6))
 	_e(Vector2.ZERO, Vector2(15.5, 10.5), RIM)
 	_e(Vector2.ZERO, Vector2(14, 9), Color(0.58, 0.58, 0.64))
-	_e(Vector2(12, -3), Vector2(8, 6.5), Color(0.64, 0.64, 0.7))
-	_e(Vector2(7, -10), Vector2(5.5, 5.5), Color(0.64, 0.64, 0.7))
-	_e(Vector2(7, -10), Vector2(3.5, 3.5), Color(0.95, 0.6, 0.68))
-	_e(Vector2(15, -5), Vector2(1.7, 1.7), Color(0.02, 0.02, 0.02))
-	_e(Vector2(20, -2), Vector2(2.2, 2.0), Color(1.0, 0.55, 0.65))
+	_e(Vector2(12, -3) + hd, Vector2(8, 6.5), Color(0.64, 0.64, 0.7))
+	# Ohr wippt verzögert nach
+	var ear_rot := sin(cyc - 1.2) * 0.25
+	_e(Vector2(7, -10) + hd, Vector2(5.5, 5.5), Color(0.64, 0.64, 0.7), ear_rot)
+	_e(Vector2(7, -10) + hd, Vector2(3.5, 3.5), Color(0.95, 0.6, 0.68), ear_rot)
+	if blink_t > 0.0:
+		draw_line(Vector2(13.5, -5) + hd, Vector2(16.5, -5) + hd, _c(Color(0.02, 0.02, 0.02)), 1.2, true)
+	else:
+		_e(Vector2(15, -5) + hd, Vector2(1.7, 1.7), Color(0.02, 0.02, 0.02))
+	# Schnüffelnase und zuckende Schnurrhaare
+	_e(Vector2(20 + sniff * 0.4, -2) + hd, Vector2(2.2, 2.0), Color(1.0, 0.55, 0.65))
 	for k in 2:
-		draw_line(Vector2(18, -1 + k * 2), Vector2(27, -3 + k * 5), Color(0.9, 0.9, 0.9, 0.5), 1.0, true)
+		draw_line(Vector2(18, -1 + k * 2) + hd, Vector2(27, -3 + k * 5 + sniff) + hd, Color(0.9, 0.9, 0.9, 0.5), 1.0, true)
 
 
 func _draw_crow() -> void:
@@ -807,26 +964,45 @@ func _draw_crow() -> void:
 
 func _draw_kitten() -> void:
 	var light := coat.lightened(0.25)
+	var h := absf(sin(anim_t * 10.0))   # Höhe im Hüpfer (0 = am Boden)
+	head_off = Vector2(0, cos(anim_t * 10.0) * 1.3)   # Kopf federt etwas hinterher
+	var hd := head_off
+	# Schwanz: schwingt verzögert, die Spitze ringelt sich
 	var tail := PackedVector2Array()
-	for i in 6:
-		var t := i / 5.0
-		tail.append(Vector2(-10.0 - t * 6.0, -2.0 - t * 14.0 + sin(anim_t * 6.0 + t * 2.0) * 3.0))
+	for i in 7:
+		var t := i / 6.0
+		tail.append(Vector2(-10.0 - t * 7.0 + sin(anim_t * 5.0 - t * 2.2) * t * 4.0,
+			-2.0 - t * 15.0 + sin(anim_t * 6.0 - t * 1.8) * (1.0 + t * 3.0)))
 	draw_polyline(tail, _c(coat.darkened(0.2)), 4.0, true)
-	for x in [-6.0, 6.0]:
-		_e(Vector2(x, 8), Vector2(3, 2.5), coat.darkened(0.15))
+	# Pfoten: am Boden gestreckt, in der Luft angezogen
+	for x: float in [-6.0, 6.0]:
+		_e(Vector2(x + (1.5 if x > 0.0 else -1.5) * h, 8.0 - h * 3.0), Vector2(3, 2.5), coat.darkened(0.15))
 	_e(Vector2.ZERO, Vector2(12.5, 9), coat.darkened(0.3))
 	_e(Vector2.ZERO, Vector2(11, 7.5), coat)
-	_e(Vector2(10, -8), Vector2(10, 9), coat.darkened(0.3))
-	_e(Vector2(10, -8), Vector2(9, 8), light)
-	_poly([Vector2(3, -13), Vector2(3, -23), Vector2(9, -15)], coat)
-	_poly([Vector2(11, -15), Vector2(17, -23), Vector2(18, -12)], coat)
-	_poly([Vector2(4, -15), Vector2(4.5, -20), Vector2(7.5, -15.5)], Color(1.0, 0.6, 0.7))
-	_poly([Vector2(13, -15), Vector2(16, -20), Vector2(16.5, -14)], Color(1.0, 0.6, 0.7))
-	# Große Kulleraugen
-	for ex in [7.0, 14.0]:
-		_e(Vector2(ex, -9), Vector2(2.8, 3.2), Color(0.05, 0.05, 0.08))
-		_e(Vector2(ex + 0.8, -10.2), Vector2(1.0, 1.0), Color(2.0, 2.0, 2.0))
-	_e(Vector2(11, -4.5), Vector2(1.3, 1.0), Color(1.0, 0.5, 0.6))
+	_e(Vector2(10, -8) + hd, Vector2(10, 9), coat.darkened(0.3))
+	_e(Vector2(10, -8) + hd, Vector2(9, 8), light)
+	# Ohren: ab und zu zuckt eines
+	var flick := sin(ear_t / 0.25 * PI) * 0.5 if ear_t > 0.0 else 0.0
+	var e1 := [Vector2(3, -13), Vector2(3, -23), Vector2(9, -15)]
+	var e2 := [Vector2(11, -15), Vector2(17, -23), Vector2(18, -12)]
+	var piv := Vector2(14, -14)
+	for i in 3:
+		e2[i] = piv + (e2[i] - piv).rotated(flick)
+	_poly([e1[0] + hd, e1[1] + hd, e1[2] + hd], coat)
+	_poly([e2[0] + hd, e2[1] + hd, e2[2] + hd], coat)
+	_poly([Vector2(4, -15) + hd, Vector2(4.5, -20) + hd, Vector2(7.5, -15.5) + hd], Color(1.0, 0.6, 0.7))
+	var in2 := [Vector2(13, -15), Vector2(16, -20), Vector2(16.5, -14)]
+	for i in 3:
+		in2[i] = piv + (in2[i] - piv).rotated(flick) + hd
+	_poly(in2, Color(1.0, 0.6, 0.7))
+	# Grosse Kulleraugen, die blinzeln
+	for ex: float in [7.0, 14.0]:
+		if blink_t > 0.0:
+			draw_line(Vector2(ex - 2.5, -9) + hd, Vector2(ex + 2.5, -9) + hd, _c(Color(0.05, 0.05, 0.08)), 1.5, true)
+		else:
+			_e(Vector2(ex, -9) + hd, Vector2(2.8, 3.2), Color(0.05, 0.05, 0.08))
+			_e(Vector2(ex + 0.8, -10.2) + hd, Vector2(1.0, 1.0), Color(2.0, 2.0, 2.0))
+	_e(Vector2(11, -4.5) + hd, Vector2(1.3, 1.0), Color(1.0, 0.5, 0.6))
 
 
 func _draw_raccoon() -> void:
@@ -1123,6 +1299,211 @@ func _draw_postman() -> void:
 	draw_line(h + Vector2(-3, -12), h + Vector2(3, -12.5), _c(yellow), 3.0, true)
 
 
+# ---------------------------------------------------------------- Weihnachtsgegner
+
+## Rentier mit Glöckchen-Halsband: galoppiert, geht vor dem Sprung in die Knie,
+## streckt sich im Flug und federt bei der Landung.
+func _draw_reindeer() -> void:
+	var fur := Color(0.55, 0.36, 0.2)
+	var dark := Color(0.36, 0.22, 0.12)
+	var leaping := leap_t > 0.0
+	var g := anim_t * 11.0
+	head_off = Vector2(0, sin(g + PI) * 1.6) if not leaping else Vector2.ZERO
+	var hd := head_off
+	# Beine: Galopp (vorne und hinten versetzt), beim Sprung weit gestreckt
+	for i in 4:
+		var x: float = [-13.0, -7.0, 8.0, 14.0][i]
+		var front := i >= 2
+		var foot: Vector2
+		if leaping:
+			foot = Vector2(x + (12.0 if front else -12.0), 6.0 if front else 8.0)
+		elif prep_t > 0.0:
+			foot = Vector2(x + (3.0 if front else -3.0), 12.0)
+		else:
+			var ph := g + (0.0 if front else PI * 0.6) + (i % 2) * 0.5
+			foot = Vector2(x + sin(ph) * 7.0, 14.0 - maxf(0.0, cos(ph)) * 4.0)
+		var knee := (Vector2(x, -4) + foot) / 2.0 + Vector2(-2.0 if front else 2.0, 0)
+		draw_polyline(PackedVector2Array([Vector2(x, -4), knee, foot]), _c(dark), 3.5, true)
+		_e(foot, Vector2(2.5, 1.6), BLACK)
+	# Körper, Bauch, wippender Schwanz
+	_e(Vector2(0, -10), Vector2(20, 11), fur)
+	_e(Vector2(0, -5), Vector2(13, 5), Color(0.82, 0.7, 0.55))
+	_e(Vector2(-20, -16), Vector2(4, 3), Color(0.95, 0.92, 0.88), sin(g * 2.0) * 0.5)
+	# Hals und Kopf (federn gegen den Körper)
+	_poly([Vector2(10, -16), Vector2(16, -30) + hd, Vector2(24, -26) + hd, Vector2(18, -10)], fur)
+	_e(Vector2(21, -26) + hd, Vector2(8, 6.5), fur, 0.2)
+	_e(Vector2(28, -22) + hd, Vector2(5, 4), Color(0.75, 0.6, 0.45), 0.2)
+	_e(Vector2(32, -22) + hd, Vector2(2.4, 2.2), BLACK)
+	if blink_t > 0.0:
+		draw_line(Vector2(19.5, -28) + hd, Vector2(22.5, -28) + hd, _c(BLACK), 1.2, true)
+	else:
+		_e(Vector2(21, -28) + hd, Vector2(1.6, 1.6), BLACK)
+	_e(Vector2(15, -31) + hd, Vector2(4, 2), dark, -0.6 + sin(g - 1.0) * 0.3)
+	# Geweih
+	var ac := _c(Color(0.78, 0.66, 0.46))
+	draw_polyline(PackedVector2Array([Vector2(18, -31) + hd, Vector2(15, -40) + hd, Vector2(10, -48) + hd]), ac, 2.5, true)
+	draw_line(Vector2(15, -40) + hd, Vector2(20, -46) + hd, ac, 2.0, true)
+	draw_line(Vector2(12, -45) + hd, Vector2(7, -44) + hd, ac, 2.0, true)
+	draw_polyline(PackedVector2Array([Vector2(22, -31) + hd, Vector2(23, -41) + hd, Vector2(20, -50) + hd]), ac, 2.5, true)
+	draw_line(Vector2(23, -41) + hd, Vector2(28, -46) + hd, ac, 2.0, true)
+	# rotes Halsband mit bimmelndem Glöckchen
+	draw_line(Vector2(12, -19) + hd * 0.5, Vector2(19, -14) + hd * 0.5, _c(Color(0.85, 0.1, 0.12)), 3.0, true)
+	var bell := Vector2(16, -13) + hd * 0.5 + Vector2(sin(g - 1.4) * 1.8, absf(sin(g - 1.4)) * 1.2)
+	_e(bell, Vector2(3, 3), Color(2.0, 1.6, 0.4))
+
+
+## Weihnachtsmann mit Geschenkesack: watschelt, Bauch und Bart wippen nach,
+## beim "Ho ho ho" lehnt er sich zurück und der Bauch bebt.
+func _draw_santa() -> void:
+	var red := Color(0.82, 0.08, 0.1)
+	var fur := Color(0.96, 0.96, 1.0)
+	var skin := Color(0.98, 0.78, 0.66)
+	var w := anim_t * 5.0
+	var walk := sin(w)
+	var waving := shout_anim > 0.0
+	var laugh := clampf(shout_anim / 1.4, 0.0, 1.0) if shout_anim < 1.2 else 0.0
+	var shake := sin(anim_t * 38.0) * 2.5 * laugh
+	# Stiefel: abwechselnd anheben
+	for side: float in [-1.0, 1.0]:
+		var lift := maxf(0.0, sin(w * side)) * 4.0
+		var f := Vector2(side * 9.0 + walk * side * 4.0, 12.0 - lift)
+		draw_line(Vector2(side * 8, -10), f, _c(red.darkened(0.2)), 9.0, true)
+		_e(f + Vector2(3, 2), Vector2(8, 4), BLACK)
+	# Sack hinten: hüpft verzögert mit
+	var sack_y := -absf(sin(w - 0.7)) * 3.0
+	var sack_rot := -0.3 + sin(w - 0.9) * 0.08
+	_e(Vector2(-22, -50 + sack_y), Vector2(17, 20), Color(0.55, 0.4, 0.25), sack_rot)
+	_e(Vector2(-14, -68 + sack_y), Vector2(6, 4), Color(0.45, 0.32, 0.18))
+	_poly([Vector2(-26, -60 + sack_y), Vector2(-18, -66 + sack_y), Vector2(-14, -60 + sack_y), Vector2(-22, -56 + sack_y)], Color(0.2, 0.55, 0.3))
+	# Mantel mit wippendem Bauch
+	var belly := Vector2(22 + shake * 0.4, 26 + sin(w * 2.0 - 0.8) * 1.2 + shake)
+	_e(Vector2(0, -32), belly, red)
+	_e(Vector2(0, -8), Vector2(22, 5), fur)
+	draw_line(Vector2(4, -56), Vector2(4, -8), _c(fur), 5.0, true)
+	draw_rect(Rect2(-21, -33 + shake * 0.5, 42, 7), _c(BLACK))
+	draw_rect(Rect2(-2, -34 + shake * 0.5, 10, 9), _c(Color(2.0, 1.6, 0.4)))
+	draw_rect(Rect2(1, -31 + shake * 0.5, 4, 3), _c(BLACK))
+	# Arme: einer hält den Sack, einer winkt beim "Ho ho ho" (sonst schwingt er mit)
+	draw_line(Vector2(-12, -50), Vector2(-16, -64 + sack_y), _c(red), 7.0, true)
+	var hand := Vector2(26, -78 + sin(anim_t * 14.0) * 4.0) if waving else Vector2(22 + walk * -3.0, -30)
+	draw_line(Vector2(14, -50), hand, _c(red), 7.0, true)
+	_e(hand, Vector2(4.5, 4.5), Color(0.15, 0.15, 0.15))
+	# Kopf mit Bart, der verzögert schwingt
+	var h := Vector2(4, -66 + absf(sin(w)) * -1.5 + shake * 0.3)
+	var sway := sin(w - 1.0) * 2.2
+	_e(h, Vector2(10, 10), skin)
+	_poly([h + Vector2(-10, 0), h + Vector2(12, 0), h + Vector2(8 + sway, 16), h + Vector2(1 + sway * 1.4, 22 + laugh * 2.0), h + Vector2(-7 + sway, 16)], fur)
+	_e(h + Vector2(5, 3), Vector2(6, 2.5), fur)
+	_e(h + Vector2(8, 0), Vector2(2.6, 2.2), Color(0.95, 0.5, 0.5))
+	if blink_t > 0.0 or laugh > 0.0:
+		draw_arc(h + Vector2(5, -2), 2.0, PI + 0.3, TAU - 0.3, 6, _c(BLACK), 1.4, true)   # Lachfältchen
+	else:
+		_e(h + Vector2(5, -3), Vector2(1.6, 1.6), BLACK)
+	_e(h + Vector2(1, 0), Vector2(2.5, 1.5), Color(1.0, 0.6, 0.6, 0.7))
+	if waving:
+		_e(h + Vector2(5, 8), Vector2(3, 2.5 + laugh * 1.5), Color(0.4, 0.1, 0.12))
+	DrawUtil.santa_hat(self, h + Vector2(0, -3), Vector2(13, 12), sin(w - 1.6) * 0.3 + shake * 0.05)
+
+
+## Krampus: zottelig, mit Hörnern, Kette, Rute und Kraxe auf dem Rücken.
+func _draw_krampus() -> void:
+	var fur := Color(0.4, 0.27, 0.19)
+	var fur2 := Color(0.55, 0.4, 0.28)
+	var walk := sin(anim_t * 4.0)
+	var roaring := shout_anim > 0.0
+	# Bocksbeine mit Hufen
+	for side: float in [-1.0, 1.0]:
+		var knee := Vector2(side * 9.0 + 6.0, -2)
+		var hoof := Vector2(side * 9.0 + walk * side * 5.0, 13)
+		draw_polyline(PackedVector2Array([Vector2(side * 8, -18), knee, hoof]), _c(fur), 8.0, true)
+		_e(hoof + Vector2(1, 1), Vector2(5, 3), BLACK)
+	# Kraxe (Korb) auf dem Rücken
+	_poly([Vector2(-34, -78), Vector2(-14, -78), Vector2(-14, -32), Vector2(-34, -32)], Color(0.5, 0.36, 0.2))
+	for y in range(-74, -32, 8):
+		draw_line(Vector2(-34, y), Vector2(-14, y), _c(Color(0.38, 0.26, 0.14)), 1.5, true)
+	# zotteliger Körper
+	for p: Vector2 in [Vector2(-8, -24), Vector2(8, -24), Vector2(-10, -42), Vector2(10, -42), Vector2(0, -56), Vector2(-8, -62), Vector2(10, -60)]:
+		_e(p, Vector2(15.5, 14.5), Color(0.2, 0.12, 0.08))
+	for p: Vector2 in [Vector2(-8, -24), Vector2(8, -24), Vector2(-10, -42), Vector2(10, -42), Vector2(0, -56), Vector2(-8, -62), Vector2(10, -60)]:
+		_e(p, Vector2(14, 13), fur)
+	for p: Vector2 in [Vector2(-4, -30), Vector2(6, -48), Vector2(-6, -52)]:
+		_e(p, Vector2(6, 9), fur2)
+	# Kette quer über die Brust
+	for i in 7:
+		var c := Vector2(-14 + i * 5, -60 + i * 6)
+		draw_arc(c, 2.6, 0.0, TAU, 8, _c(Color(0.65, 0.65, 0.7)), 1.6, true)
+	_e(Vector2(2, -16), Vector2(4, 4), Color(1.6, 1.3, 0.4))   # Glocke am Gürtel
+	# Arm mit Rute (beim Brüllen erhoben)
+	var hand := Vector2(26, -96) if roaring else Vector2(26, -44)
+	draw_line(Vector2(10, -56), hand, _c(fur), 8.0, true)
+	_e(hand, Vector2(5, 5), Color(0.18, 0.1, 0.08))
+	for k in 5:
+		var a := -1.2 + k * 0.12 + (0.0 if roaring else 0.9)
+		draw_line(hand, hand + Vector2.from_angle(a) * 34.0, _c(Color(0.5, 0.36, 0.22)), 1.6, true)
+	# Kopf
+	var h := Vector2(6, -76)
+	_e(h, Vector2(13, 13), fur)
+	_e(h + Vector2(4, 3), Vector2(9, 8), Color(0.55, 0.2, 0.15))
+	# Hörner
+	var horn := _c(Color(0.85, 0.8, 0.7))
+	draw_polyline(PackedVector2Array([h + Vector2(-6, -9), h + Vector2(-14, -20), h + Vector2(-12, -30), h + Vector2(-4, -34)]), horn, 4.5, true)
+	draw_polyline(PackedVector2Array([h + Vector2(6, -10), h + Vector2(12, -22), h + Vector2(20, -28), h + Vector2(26, -26)]), horn, 4.5, true)
+	# glühende Augen
+	_e(h + Vector2(1, -2), Vector2(2.6, 2), Color(2.6, 2.0, 0.3))
+	_e(h + Vector2(9, -2), Vector2(2.6, 2), Color(2.6, 2.0, 0.3))
+	# Maul mit langer Zunge
+	_poly([h + Vector2(0, 6), h + Vector2(12, 6), h + Vector2(10, 10), h + Vector2(2, 10)], Color(0.15, 0.03, 0.03))
+	var tongue := 14.0 if roaring else 8.0
+	_poly([h + Vector2(5, 8), h + Vector2(9, 8), h + Vector2(10, 8 + tongue), h + Vector2(6, 10 + tongue)], Color(0.9, 0.25, 0.35))
+	for x: float in [2.0, 10.0]:
+		_poly([h + Vector2(x, 6), h + Vector2(x + 2, 6), h + Vector2(x + 1, 9)], Color(0.95, 0.95, 0.9))
+
+
+## Stauchen/Strecken je Figur (x = Breite, y = Höhe; 1 = normal).
+func _squash() -> Vector2:
+	match type_id:
+		"mouse":
+			var m := sin(anim_t * 22.0) * 0.05
+			return Vector2(1.0 + m, 1.0 - m)
+		"kitten":
+			# am Boden gestaucht, in der Luft gestreckt
+			var y := 0.88 + absf(sin(anim_t * 10.0)) * 0.22
+			return Vector2(1.0 + (1.0 - y) * 0.8, y)
+		"reindeer":
+			if prep_t > 0.0:
+				var k := 1.0 - prep_t / 0.22
+				return Vector2(1.0 + 0.14 * k, 1.0 - 0.18 * k)
+			if leap_t > 0.0:
+				var k := 1.0 - leap_t / 1.1
+				var st := 0.12 * (1.0 - k)
+				return Vector2(1.0 - st * 0.6, 1.0 + st)
+			if land_t > 0.0:
+				var k := land_t / 0.22
+				return Vector2(1.0 + 0.14 * k, 1.0 - 0.16 * k)
+			var g := sin(anim_t * 22.0) * 0.03
+			return Vector2(1.0 - g, 1.0 + g)
+		"santa":
+			var b := absf(sin(anim_t * 5.0)) * 0.03
+			if shout_anim >= 1.2:
+				return Vector2(1.06, 0.94)   # holt Luft
+			return Vector2(1.0 + b * 0.5, 1.0 - b)
+	return Vector2.ONE
+
+
+## Kippen je Figur (Bogenmass).
+func _rock() -> float:
+	match type_id:
+		"reindeer":
+			if leap_t > 0.0:
+				return lerpf(-0.28, 0.22, 1.0 - leap_t / 1.1) * facing
+			return sin(anim_t * 11.0) * 0.06 * facing
+		"santa":
+			if shout_anim >= 1.2:
+				return -0.14 * facing   # lehnt sich zurück
+			return sin(anim_t * 5.0) * 0.05
+	return 0.0
+
+
 func _draw_robot() -> void:
 	var vib := sin(anim_t * 50.0) * 0.8
 	# Seitenbürste vorne
@@ -1189,7 +1570,7 @@ func _draw_helmets() -> void:
 		DrawUtil.headwear(self, Vector2(11, -15), Vector2(12, 12))
 		return
 	for h in HEADS.get(type_id, []):
-		DrawUtil.headwear(self, h[0], h[1])
+		DrawUtil.headwear(self, h[0] + head_off, h[1])
 
 
 func _draw_waffles(s: float) -> void:

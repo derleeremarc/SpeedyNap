@@ -37,6 +37,10 @@ const BOSSES := ["robot", "postman", "mistress", "master", "doppelganger", "neig
 const EASY_BOSSES := ["robot", "postman"]
 const MEDIUM_BOSSES := ["kids", "neighbor", "rasta"]
 const HARD_BOSSES := ["mistress", "master", "doppelganger", "witnesses"]
+## Weihnachtsstube: Weihnachtsmann (mittel) und Krampus (schwer) kommen sicher dran,
+## und statt Enten und Terriern kommen Rentiere.
+const XMAS_BOSSES := ["santa", "krampus"]
+const XMAS_SWAP := {"duck": "reindeer", "terrier": "reindeer"}
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -504,17 +508,22 @@ func _next_boss() -> String:
 			easy.shuffle()
 			medium.shuffle()
 			hard.shuffle()
+			if Game.xmas:
+				medium.push_front("santa")
+				hard.push_front("krampus")
 			var rest: Array = easy.slice(1) + medium.slice(1) + hard.slice(2)
 			rest.shuffle()
 			boss_bag = [easy[0], medium[0]] + hard.slice(0, 2) + rest
 		else:
-			boss_bag = BOSSES.duplicate()
+			boss_bag = BOSSES + (XMAS_BOSSES if Game.xmas else [])
 			boss_bag.shuffle()
 		_boss_round += 1
 	return boss_bag.pop_front()
 
 
 func _spawn(type_id: String) -> void:
+	if Game.xmas:
+		type_id = XMAS_SWAP.get(type_id, type_id)
 	var e := Enemy.new()
 	var c := curve
 	if type_id == "cloud":
@@ -535,6 +544,12 @@ func _spawn(type_id: String) -> void:
 		"postman":
 			Fx.float_text(Vector2(640, 170), L.t("POSTMAN_START"), Color(2.2, 1.9, 0.5), 24, 40, 2.2)
 			Game.shake(0.4)
+		"santa":
+			Fx.float_text(Vector2(640, 170), L.t("SANTA_START"), Color(2.4, 0.9, 0.8), 24, 40, 2.2)
+			Game.shake(0.4)
+		"krampus":
+			Fx.float_text(Vector2(640, 170), L.t("KRAMPUS_START"), Color(2.4, 0.6, 0.4), 24, 40, 2.2)
+			Game.shake(0.6)
 		"master":
 			Game.shake(0.4)
 		"mistress":

@@ -7,6 +7,7 @@ var main
 var Game
 var frames := 0
 var dj_checked := 0
+var seen_boss := {}
 var food_checks := 0
 var map_id := OS.get_environment("SN_MAP")
 var diff := int(OS.get_environment("SN_DIFF")) if OS.get_environment("SN_DIFF") != "" else 0
@@ -52,6 +53,11 @@ func _process(_delta: float) -> bool:
 		var before: float = Game.sleep
 		main._buy_sheep()
 		print("  Schaf gekauft (Schlaf ", before, ")")
+	if main != null and main.wave_active and not main.get_tree().get_nodes_in_group("enemies").is_empty():
+		for e in main.get_tree().get_nodes_in_group("enemies"):
+			if e.boss and not seen_boss.has(e.type_id):
+				seen_boss[e.type_id] = true
+				print("  BOSS-LOG Welle ", Game.wave, ": ", e.type_id)
 	if main != null and main.wave_active and Game.wave == 4 and Game.dj_bought == 0:
 		Game.add_treats(Game.dj_cost())
 		main._buy_dj()
@@ -69,5 +75,9 @@ func _process(_delta: float) -> bool:
 		var sc: Dictionary = Game.final_score()
 		print("ENDE ", Game.map_id, " diff=", Game.difficulty, " nach ", frames, " Frames | Welle ", Game.wave,
 			" | Schlaf ", Game.sleep, " | Kills ", sc["kills"], " | Punkte ", sc["total"], " | over=", Game.over, " | Endlos ", int(Game.endless_time), " s | Gegner aktiv ", main.get_tree().get_nodes_in_group("enemies").size(), " | Schleifen bike/mower/reggae: ", root.get_node("Sfx").loop_count("bike"), "/", root.get_node("Sfx").loop_count("lawnmower"), "/", root.get_node("Sfx")._reggae_count)
+		var sfx = root.get_node("Sfx")
+		var stuck: Array = sfx.LOOPS.keys().filter(func(k): return sfx.loop_count(k) > 0)
+		if not Game.over:
+			print("SCHLEIFEN noch an: ", stuck)
 		return true
 	return false

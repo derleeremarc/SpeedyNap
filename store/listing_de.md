@@ -51,8 +51,8 @@ NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE
 SCHÄFCHEN ZÄHLEN UND DISCO
 Wird es knapp, kauf mit deinen Leckerlis ein Schaf: Es springt über Speedy, und er schläft wieder tiefer. Oder hol den DJ: Bei Discolicht tanzen alle Gegner zur Musik und kommen kaum noch vorwärts.
 
-SECHS SCHAUPLÄTZE
-Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Und nur im Dezember: die Weihnachtsstube, in der alle eine Nikolausmütze tragen.
+SIEBEN SCHAUPLÄTZE
+Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen
