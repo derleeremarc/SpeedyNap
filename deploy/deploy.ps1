@@ -30,8 +30,10 @@ $remote = @'
 set -e
 mkdir -p /opt/speedynap/public
 find /opt/speedynap/public -mindepth 1 -delete
-tar -xzf /tmp/speedynap-web.tar.gz -C /opt/speedynap/public
+tar -xzf /tmp/speedynap-web.tar.gz -C /opt/speedynap/public --no-same-owner --no-same-permissions
 cd /opt/speedynap/public
+# Rechte aus dem Windows-Archiv sind 777/666 -> nur root darf schreiben
+chmod -R u=rwX,go=rX /opt/speedynap/public
 for f in index.wasm index.pck index.js; do gzip -9 -k -f "$f"; done
 rm /tmp/speedynap-web.tar.gz
 echo "Fertig: $(du -sh /opt/speedynap/public | cut -f1)"
