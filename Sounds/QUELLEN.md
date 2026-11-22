@@ -25,6 +25,7 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Turm - Rasensprenger.mp3 | freesound_community-sprinkler-76541.mp3 | sprinkler |
 | Turm - Laserpointer.mp3 | freesound_community-laser-zap-90575.mp3 | laser |
 | Turm - Chili-Flammenwerfer.mp3 | dennish18-flame-thrower-128555.mp3 | flame |
+| Turm - Legokanone.mp3 | Turm - Legokanone.mp3 (schon so abgelegt, Quelle nicht bekannt) | lego_1, lego_2 |
 | Turm - Waffel klebt.mp3 | Boing Waffle.mp3 | waffle |
 | Effekt - Explosion (Gurke, Endgegner besiegt).mp3 | universfield-epic-cinematic-explosion-454857.mp3 | explosion |
 | Schaf - Mäh.mp3 | stu9-sheep-352668.mp3 | sheep |
@@ -51,8 +52,8 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Boss - Frauchen (Indoor-Bike).mp3 | freesound_community-bike-chain-75419.mp3 | bike |
 | Boss - Nachbar (Rasenmäher).mp3 | Lawnmower.mp3 | lawnmower |
 | Boss - Trailrunner (Hey).mp3 | Hey.mp3 | hey |
-| Boss - Zeugen Jehovas (Erwachet).m4a | Erwachet.m4a | erwachet |
-| Boss - Zeugen Jehovas (Heiligenschein-Musik).mp3 | Holy.mp3 | holy |
+| Boss - Zeugen (Erwachet).m4a | Erwachet.m4a | erwachet |
+| Boss - Zeugen (Heiligenschein-Musik).mp3 | Holy.mp3 | holy |
 | Boss - Nichte und Neffe (Kichern).mp3 | Kids Giggling.mp3 | giggle |
 | Boss - Nichte und Neffe (Schreien).mp3 | Kids Scream.mp3 | kids_scream |
 

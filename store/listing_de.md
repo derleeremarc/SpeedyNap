@@ -16,13 +16,14 @@ Der schwarze Kater Speedy liegt zusammengerollt auf seinem Kissen und träumt vo
 
 Baue Türme, rüste sie auf und halte die Störenfriede fern, bevor sie Speedy erreichen. Denn wenn er aufwacht, ist er richtig sauer.
 
-SECHS TÜRME – VIER DÜRFEN MIT
-Wähle vor jedem Spiel deine vier Türme:
+SIEBEN TÜRME – FÜNF DÜRFEN MIT
+Wähle vor jedem Spiel deine fünf Türme:
 • Wollknäuel-Werfer – bis zur Doppel-Knäuel-Gatling
 • Rasensprenger – bis zur Monsun-Maschine 3000
 • Gurkenkatapult – legt explosive Gurken auf den Weg. Katzen hassen das!
 • Chili-Flammenwerfer – bis zum Carolina-Reaper-Inferno
 • Laserpointer – bis zum Disco-Laser-Inferno. Katzen jagen den Punkt!
+• Bauklotz-Gatling – feuert in Salven, die Steine bleiben schmerzhaft liegen. Kinder wollen nur damit spielen
 • Waffeleisen – schleudert klebrige Waffeln und liebt Endgegner
 
 STÖRENFRIEDE MIT EIGENEN TRICKS

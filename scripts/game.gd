@@ -21,9 +21,9 @@ const DIFFICULTIES := [
 	{"key": "HARD", "hp": 1.55, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0},
 ]
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle"]
-const MAX_TOWER_TYPES := 4
-const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser"]
+const ALL_TOWERS := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle", "lego"]
+const MAX_TOWER_TYPES := 5
+const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "lego"]
 
 var treats := 0
 var sleep := MAX_SLEEP
@@ -40,7 +40,8 @@ var show_setup := true     ## Startmenü anzeigen (neues Spiel)
 var highscores := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   ## je Schwierigkeit: 0-2: 12 Wellen, 3-5: Endlos, 6-8: 6 Wellen, 9-11: 18 Wellen
 var endless := false       ## Endlosmodus gewählt
 var wave_count := 12       ## Anzahl Wellen (6, 12, 18), im Endlosmodus immer 12
-var loadout: Array = DEFAULT_LOADOUT.duplicate()   ## die 4 gewählten Türme
+var loadout: Array = DEFAULT_LOADOUT.duplicate()   ## die gewählten Türme
+var bricks = null          ## liegende Steine der Legokanone (BrickField)
 var slime = null           ## Schleimspur der Schnecken (SlimeTrail)
 var space := false         ## Mond-Karte: Weltraumhauben für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
@@ -179,11 +180,23 @@ func load_settings() -> void:
 	wave_count = int(cfg.get_value("game", "waves", 12)) if ok else 12
 	loadout = cfg.get_value("game", "loadout", DEFAULT_LOADOUT.duplicate()) if ok else DEFAULT_LOADOUT.duplicate()
 	loadout = loadout.filter(func(t): return ALL_TOWERS.has(t))
-	if loadout.size() != MAX_TOWER_TYPES:
-		loadout = DEFAULT_LOADOUT.duplicate()
+	loadout = complete_loadout(loadout)
 	if not WAVE_COUNTS.has(wave_count):
 		wave_count = 12
 	Sfx.set_muted(bool(cfg.get_value("game", "muted", false)) if ok else false)
+
+
+## Bringt eine gespeicherte Auswahl auf die erlaubte Anzahl (früher waren es 4 Türme):
+## die bisherigen Türme bleiben, der neueste kommt zuerst dazu.
+func complete_loadout(saved: Array) -> Array:
+	var picked: Array = saved.duplicate()
+	for t in ["lego"] + DEFAULT_LOADOUT + ALL_TOWERS:
+		if picked.size() >= MAX_TOWER_TYPES:
+			break
+		if not picked.has(t):
+			picked.append(t)
+	picked = picked.slice(0, MAX_TOWER_TYPES)
+	return ALL_TOWERS.filter(func(t): return picked.has(t))
 
 
 func save_settings() -> void:

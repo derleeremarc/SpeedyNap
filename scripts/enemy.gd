@@ -24,12 +24,12 @@ const TYPES := {
 	"neighbor": {"name": "E_NEIGHBOR", "hp": 2300.0, "speed": 26.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 34.0, "boss": true},
 	"rasta": {"name": "E_RASTA", "hp": 1300.0, "speed": 80.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 26.0, "boss": true},
 	"kids": {"name": "E_KIDS", "hp": 1900.0, "speed": 32.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 32.0, "boss": true},
-	"jehovah": {"name": "E_JEHOVAH", "hp": 2600.0, "speed": 24.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 40.0, "boss": true},
+	"witnesses": {"name": "E_WITNESSES", "hp": 2600.0, "speed": 24.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 40.0, "boss": true},
 }
 
 ## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
-const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "jehovah": 1.3, "kids": 1.35}
-const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "jehovah": 124.0, "kids": 102.0}
+const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35}
+const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -50,11 +50,11 @@ const HEADS := {
 	"snail": [[Vector2(22, -15), Vector2(13, 14)]],
 	"neighbor": [[Vector2(10, -82), Vector2(17, 17)]],
 	"rasta": [[Vector2(10, -74), Vector2(18, 18)]],
-	"jehovah": [[Vector2(8, -76), Vector2(16, 16)], [Vector2(-22, -74), Vector2(16, 16)]],
+	"witnesses": [[Vector2(8, -76), Vector2(16, 16)], [Vector2(-22, -74), Vector2(16, 16)]],
 	"kids": [[Vector2(10, -53), Vector2(16, 16)], [Vector2(-18, -46), Vector2(15, 15)]],
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
-const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "jehovah": -45.0, "kids": -28.0,
+const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0}
 
 const BLACK := Color(0.06, 0.06, 0.08)
@@ -101,7 +101,7 @@ var enraged := false   ## Kuh: ab halbem Leben wütend und doppelt so schnell
 var shell_t := 0.0     ## Schnecke: im Häuschen (fast unverwundbar, steht still)
 var shell_cd := 0.0
 var slime_d := 0.0     ## Schnecke: Strecke seit dem letzten Schleimfleck
-var halo_t := 0.0      ## Zeugen Jehovas: Heiligenschein
+var halo_t := 0.0      ## Zeugen: Heiligenschein
 var waffles: Array = []   ## klebende Waffeln: {dps, t, a}
 var headless := false  ## Huhn: Kopf ab, flattert jetzt direkt zu Speedy
 var fall_t := 0.0      ## Ente: Absturz-Animation
@@ -110,6 +110,7 @@ var hovering := false  ## Gewitterwolke: steht über Speedy
 var zap_t := 0.0
 var zap_show := 0.0
 var rain_on := false
+var play_text_t := 0.0 ## Kinder: Zeit bis zum nächsten Spruch über die Bausteine
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -158,7 +159,7 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			ability_t = 4.0
 			Sfx.play("hey", 0.0, 1.0, 0.0, 0.0)
 			Sfx.reggae_start()
-		"jehovah": ability_t = 3.5
+		"witnesses": ability_t = 3.5
 		"kids":
 			ability_t = 3.0
 			Sfx.loop_start("giggle")
@@ -237,6 +238,7 @@ func _process(delta: float) -> void:
 			return
 		waffles = waffles.filter(func(w): return w["t"] > 0.0)
 	halo_t = maxf(0.0, halo_t - delta)
+	play_text_t = maxf(0.0, play_text_t - delta)
 	var old := position
 	position = _sample(progress)
 	if fall_t > 0.0:
@@ -425,7 +427,7 @@ func _ability_new(delta: float) -> void:
 					Game.speedy.flinch()
 			elif randf() < delta * 0.35:
 				Fx.float_text(position + Vector2(0, -95), L.arr("KIDS_LINES").pick_random(), Color(2.2, 1.4, 1.8), 18, 30, 1.2)
-		"jehovah":
+		"witnesses":
 			ability_t -= delta
 			if ability_t <= 0.0 and pause_t <= 0.0:
 				ability_t = randf_range(6.5, 8.5)
@@ -481,6 +483,18 @@ func _pop_up() -> void:
 func apply_burn(dps: float, duration: float) -> void:
 	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps)
 	burn_t = maxf(burn_t, duration)
+
+
+## Treffer der Legokanone, direkt oder durch liegende Steine.
+## Kinder nehmen davon nie Schaden: sie wollen spielen und werden langsamer.
+func hit_by_brick(amount: float) -> void:
+	if type_id != "kids":
+		take_damage(amount)
+		return
+	apply_slow(0.4, 1.5)
+	if play_text_t <= 0.0:
+		play_text_t = 3.0
+		Fx.float_text(position + Vector2(0, -80), L.t("KIDS_BRICKS"), Color(1.6, 2.2, 0.8), 18, 30, 1.2)
 
 
 func take_damage(amount: float, do_flash: bool = true) -> void:
@@ -617,7 +631,7 @@ func _die() -> void:
 		Fx.burst(position, Color(2.2, 1.9, 0.8), 60, 380.0, 0.8, 1.0)
 		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"),
 			"master": L.t("MASTER_LEAVES"), "mistress": L.t("MISTRESS_LEAVES"), "neighbor": L.t("NEIGHBOR_LEAVES"),
-			"rasta": L.t("RASTA_LEAVES"), "jehovah": L.t("JEHOVAH_LEAVES"), "kids": L.t("KIDS_LEAVES")}.get(type_id, "")
+			"rasta": L.t("RASTA_LEAVES"), "witnesses": L.t("WITNESSES_LEAVES"), "kids": L.t("KIDS_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	queue_free()
@@ -707,7 +721,7 @@ func _draw() -> void:
 		"snail": _draw_snail()
 		"neighbor": _draw_neighbor()
 		"rasta": _draw_rasta()
-		"jehovah": _draw_jehovah()
+		"witnesses": _draw_witnesses()
 		"kids": _draw_kids()
 		"chicken": _draw_chicken()
 		"duck": _draw_duck()
@@ -1272,8 +1286,8 @@ func _draw_rasta() -> void:
 	draw_line(arm_f, arm_f + Vector2(8, -6), _c(skin), 4.5, true)
 
 
-## Zeugen Jehovas: sie im klassischen Kleid, er im Kurzarmhemd mit Krawatte, dazu ein Trolley voller Zeitschriften.
-func _draw_jehovah() -> void:
+## Zeugen: sie im klassischen Kleid, er im Kurzarmhemd mit Krawatte, dazu ein Trolley voller Zeitschriften.
+func _draw_witnesses() -> void:
 	var step := sin(anim_t * 4.0) if pause_t <= 0.0 else 0.0
 	var bob := absf(step) * 2.0
 	var skin := Color(0.95, 0.8, 0.68)

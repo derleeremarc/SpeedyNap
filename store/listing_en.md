@@ -16,13 +16,14 @@ Speedy, the black cat, is curled up on his cushion, dreaming of tuna. But the wh
 
 Build towers, upgrade them and keep the pests away before they reach Speedy. Because if he wakes up, he'll be seriously grumpy.
 
-SIX TOWERS – TAKE FOUR WITH YOU
-Pick your four towers before every game:
+SEVEN TOWERS – TAKE FIVE WITH YOU
+Pick your five towers before every game:
 • Yarn Launcher – all the way up to the Twin Yarn Gatling
 • Lawn Sprinkler – all the way up to the Monsoon Machine 3000
 • Cucumber Catapult – lays explosive cucumbers on the path. Cats hate them!
 • Chili Flamethrower – all the way up to the Carolina Reaper Inferno
 • Laser Pointer – all the way up to the Disco Laser Inferno. Cats chase the dot!
+• Brick Gatling – fires in volleys and leaves painful bricks lying around. Kids just want to play with them
 • Waffle Iron – hurls sticky waffles and loves bosses
 
 PESTS WITH THEIR OWN TRICKS

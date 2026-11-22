@@ -63,7 +63,20 @@ const TYPES := {
 			{"title": "T_WAFFLE_3", "cost": 260, "range": 330.0, "cooldown": 1.9, "hit": 40.0, "dps": 40.0, "time": 7.0, "shots": 2},
 		],
 	},
+	"lego": {
+		"name": "T_LEGO",
+		"desc": "T_LEGO_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_LEGO", "cost": 100, "range": 185.0, "salvo": 8, "pause": 2.0, "damage": 8.0, "lie_damage": 3.0, "life": 5.0},
+			{"title": "T_LEGO_2", "cost": 120, "range": 205.0, "salvo": 12, "pause": 1.8, "damage": 9.5, "lie_damage": 4.0, "life": 6.0},
+			{"title": "T_LEGO_3", "cost": 240, "range": 225.0, "salvo": 18, "pause": 1.5, "damage": 11.0, "lie_damage": 5.0, "life": 7.0},
+		],
+	},
 }
+
+## So lange dauert eine Salve der Legokanone (passend zum Sound)
+const SALVO_TIME := 1.2
 
 const YARN_COLORS := [Color(1.0, 0.45, 0.65), Color(0.45, 0.75, 1.0), Color(1.0, 0.85, 0.35), Color(0.6, 1.0, 0.5)]
 
@@ -97,6 +110,8 @@ var last_target_id := 0
 var flames: CPUParticles2D
 var stunned_t := 0.0   ## vom Biber-Schwanz betaeubt
 var firing := false
+var salvo_left := 0    ## Legokanone: Steine, die in dieser Salve noch kommen
+var barrel_spin := 0.0
 
 
 func setup(id: String) -> void:
@@ -185,6 +200,7 @@ func _process(delta: float) -> void:
 		"chili": _process_chili(delta, s)
 		"laser": _process_laser(delta, s)
 		"waffle": _process_waffle(delta, s)
+		"lego": _process_lego(delta, s)
 	queue_redraw()
 
 
@@ -349,6 +365,43 @@ func _process_waffle(delta: float, s: Dictionary) -> void:
 		aim = (tgt.global_position - global_position).angle()
 
 
+## Legokanone: schiesst in Salven, dazwischen eine Pause.
+func _process_lego(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	barrel_spin += delta * (26.0 if salvo_left > 0 else 1.0)
+	recoil = maxf(0.0, recoil - delta * 10.0)
+	var targets := _find_targets(1)
+	if targets.is_empty():
+		if salvo_left > 0:
+			salvo_left = 0
+			cooldown = float(s["pause"]) * 0.5   # abgebrochene Salve: kürzere Pause
+		return
+	var tgt: Enemy = targets[0]
+	var to_target := (tgt.global_position - global_position).angle()
+	aim = lerp_angle(aim, to_target, minf(1.0, delta * 14.0))
+	if cooldown > 0.0:
+		return
+	if salvo_left <= 0:
+		salvo_left = int(s["salvo"])
+		cooldown = 0.0
+		aim = to_target
+		Sfx.play("lego", -7.0, 1.0, 0.04, 0.35)
+	var gap := SALVO_TIME / float(s["salvo"])
+	while cooldown <= 0.0 and salvo_left > 0:
+		cooldown += gap
+		salvo_left -= 1
+		var b := Brick.new()
+		b.damage = s["damage"]
+		b.lie_damage = s["lie_damage"]
+		b.life = s["life"]
+		b.z_index = 11
+		get_parent().add_child(b)
+		b.launch(position + Vector2(0, -12) + Vector2.from_angle(aim) * 30.0, tgt)
+		recoil = 1.0
+	if salvo_left <= 0:
+		cooldown += float(s["pause"])
+
+
 func _process_sprinkler(delta: float, s: Dictionary) -> void:
 	cooldown -= delta
 	pulse = maxf(0.0, pulse - delta * 2.0)
@@ -437,6 +490,7 @@ func _draw() -> void:
 		"chili": _draw_chili()
 		"laser": _draw_laser()
 		"waffle": _draw_waffle()
+		"lego": _draw_lego()
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
 		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
@@ -618,3 +672,37 @@ func _waffle_iron(o: Vector2, sc: float, idx: int) -> void:
 	draw_line(lid_c + Vector2(r.x - 2, 0), lid_c + Vector2(r.x + 12 * sc, -3 * sc), chrome, 3.0, true)
 	draw_line(lid_c + Vector2(r.x + 6 * sc, -2 * sc), lid_c + Vector2(r.x + 16 * sc, -4 * sc), Color(0.1, 0.1, 0.12), 5.0 * sc, true)
 	draw_circle(o + Vector2(-r.x + 4 * sc, 6 * sc), 2.0 * sc, Color(0.4, 2.4, 0.6), true, -1.0, true)
+
+
+## Legokanone: Gatling aus Bausteinen, mit jeder Stufe mehr Läufe.
+func _draw_lego() -> void:
+	var cols: Array = Brick.COLORS
+	# Sockel aus Steinen
+	for row in 2:
+		for k in 3 - row:
+			var w := 16.0
+			var at := Vector2((k - (2 - row) * 0.5) * w - w / 2.0, 6.0 - row * 10.0)
+			var c: Color = cols[(k + row * 2) % cols.size()]
+			draw_rect(Rect2(at, Vector2(w - 1.0, 10)), c.darkened(0.15))
+			draw_rect(Rect2(at + Vector2(0, 8), Vector2(w - 1.0, 2)), c.darkened(0.45))
+			for x in [4.0, 11.0]:
+				draw_circle(at + Vector2(x, 0), 2.2, c.lightened(0.2))
+	# Drehendes Laufbündel
+	var barrels := 3 + level
+	var length := 28.0 + level * 4.0 - recoil * 3.0
+	draw_set_transform(Vector2(0, -14), aim, Vector2.ONE)
+	for k in barrels:
+		var a := barrel_spin + k * TAU / barrels
+		var y := sin(a) * (6.0 + level)
+		var c: Color = cols[k % cols.size()]
+		if cos(a) < 0.0:
+			c = c.darkened(0.3)
+		draw_line(Vector2(-6, y), Vector2(length, y), c, 4.0, true)
+		draw_circle(Vector2(length, y), 2.4, Color(0.12, 0.12, 0.15))
+	draw_rect(Rect2(-10, -8 - level, 12, 16 + level * 2), cols[2])
+	for x in [-7.0, -1.0]:
+		draw_circle(Vector2(x, -8 - level), 2.2, cols[2].lightened(0.3))
+	draw_rect(Rect2(length - 9, -8 - level, 3, 16 + level * 2), Color(0.25, 0.25, 0.3))
+	if recoil > 0.6:
+		draw_circle(Vector2(length + 4, 0), 4.0, Color(2.6, 2.2, 0.8), true, -1.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
