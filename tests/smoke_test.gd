@@ -30,10 +30,12 @@ func _process(_delta: float) -> bool:
 		Game.wave_count = waves
 		main._on_setup_play()
 		Game.add_treats(5000)
-		var types := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle"]
+		if OS.get_environment("SN_LOADOUT") != "":
+			Game.loadout = Array(OS.get_environment("SN_LOADOUT").split(","))
+		var types: Array = Game.loadout
 		for i in main.spots.size():
 			main.selected_spot = i
-			main._on_build(types[i % 6])
+			main._on_build(types[i % types.size()])
 			main._on_upgrade()
 			if i % 2 == 0:
 				main._on_upgrade()
@@ -52,7 +54,7 @@ func _process(_delta: float) -> bool:
 	if main != null and Game.sheep_bought == 1 and not main.sheep_active and food_checks < 3:
 		food_checks = 3
 		print("  Schaf fertig, Schlaf ", Game.sleep, ", nächstes Schaf kostet ", Game.sheep_cost())
-	if Game != null and (Game.over or (Game.wave >= Game.total_waves() and not main.wave_active and not main.endless_active) or frames > 40000):
+	if Game != null and (Game.over or (Game.wave >= Game.total_waves() and not main.wave_active and not main.endless_active) or frames > 70000):
 		var sc: Dictionary = Game.final_score()
 		print("ENDE ", Game.map_id, " diff=", Game.difficulty, " nach ", frames, " Frames | Welle ", Game.wave,
 			" | Schlaf ", Game.sleep, " | Kills ", sc["kills"], " | Punkte ", sc["total"], " | over=", Game.over, " | Endlos ", int(Game.endless_time), " s | Gegner aktiv ", main.get_tree().get_nodes_in_group("enemies").size(), " | Schleifen bike/mower/reggae: ", root.get_node("Sfx").loop_count("bike"), "/", root.get_node("Sfx").loop_count("lawnmower"), "/", root.get_node("Sfx")._reggae_count)

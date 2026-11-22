@@ -20,26 +20,34 @@ SR = 44100
 
 # Name im Spiel: (Quelldatei, Start, Ende, Lautheit LUFS, Schleife?)
 CLIPS = {
-    "moo": ("Moo.mp3", 0.25, 1.65, -16, False),
-    "moo_angry": ("crazy moo.mp3", 0.0, 2.3, -14, False),
-    "waffle": ("Boing Waffle.mp3", 0.0, 1.36, -16, False),
-    "slime_1": ("Slime Snail.mp3", 0.60, 1.03, -18, False),
-    "slime_2": ("Slime Snail.mp3", 1.75, 2.22, -18, False),
-    "slime_3": ("Slime Snail.mp3", 2.52, 2.94, -18, False),
-    "hey": ("Hey.mp3", 0.95, 1.944, -13, False),
-    "erwachet": ("Erwachet.m4a", 1.40, 3.05, -13, False),
-    "holy": ("Holy.mp3", 0.0, 3.75, -16, False),
-    "lawnmower": ("Lawnmower.mp3", 70.0, 84.0, -18, True),
-    "reggae": ("Reggae.mp3", 0.385, 7.60, -16, True),
-    "giggle": ("Kids Giggling.mp3", 0.0, 7.6, -17, True),
-    "kids_scream": ("Kids Scream.mp3", 0.0, 4.368, -13, False),
+    "moo": ("Gegner - Kuh (Muh).mp3", 0.25, 1.65, -16, False),
+    "moo_angry": ("Gegner - Kuh wütend.mp3", 0.0, 2.3, -14, False),
+    "waffle": ("Turm - Waffel klebt.mp3", 0.0, 1.36, -16, False),
+    "slime_1": ("Gegner - Schnecke (Schleim).mp3", 0.60, 1.03, -18, False),
+    "slime_2": ("Gegner - Schnecke (Schleim).mp3", 1.75, 2.22, -18, False),
+    "slime_3": ("Gegner - Schnecke (Schleim).mp3", 2.52, 2.94, -18, False),
+    "hey": ("Boss - Trailrunner (Hey).mp3", 0.95, 1.944, -13, False),
+    "erwachet": ("Boss - Zeugen Jehovas (Erwachet).m4a", 1.40, 3.05, -13, False),
+    "holy": ("Boss - Zeugen Jehovas (Heiligenschein-Musik).mp3", 0.0, 3.75, -16, False),
+    "lawnmower": ("Boss - Nachbar (Rasenmäher).mp3", 70.0, 84.0, -18, True),
+    "reggae": ("Musik - Trailrunner (Reggae).mp3", 0.385, 7.60, -16, True),
+    "giggle": ("Boss - Nichte und Neffe (Kichern).mp3", 0.0, 7.6, -17, True),
+    "kids_scream": ("Boss - Nichte und Neffe (Schreien).mp3", 0.0, 4.368, -13, False),
+    "chicken": ("Gegner - Huhn (Gackern).mp3", 0.0, 2.42, -17, False),
+    "duck": ("Gegner - Ente (Quaken).mp3", 0.25, 0.75, -15, False),
+    "thunder_1": ("Gegner - Gewitterwolke (Regen und Donner).mp3", 5.8, 9.5, -14, False),
+    "thunder_2": ("Gegner - Gewitterwolke (Regen und Donner).mp3", 10.8, 14.5, -14, False),
+    "thunder_3": ("Gegner - Gewitterwolke (Regen und Donner).mp3", 27.8, 31.5, -14, False),
+    "rain": ("Gegner - Gewitterwolke (Regen und Donner).mp3", 21.4, 27.6, -20, True),
+    "upgrade_1": ("Turm - Upgrade auf Stufe 2.mp3", 0.18, 1.70, -15, False),
+    "upgrade_2": ("Turm - Upgrade auf Stufe 3.mp3", 0.0, 2.25, -15, False),
 }
 MUSIC = {
-    "music_city": ("City Music.mp3", 0.0, 159.0),
-    "music_moon": ("Moon Music.mp3", 0.0, 144.8),
+    "music_city": ("Musik - Stadt.mp3", 0.0, 159.0),
+    "music_moon": ("Musik - Mond.mp3", 0.0, 144.8),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain"}
 NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae"}
 
 

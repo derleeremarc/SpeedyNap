@@ -16,10 +16,14 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 ## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
 const DIFFICULTIES := [
-	{"key": "EASY", "hp": 0.75, "speed": 0.95, "treats": 200, "auto": 0.0, "mult": 1.0},
-	{"key": "MEDIUM", "hp": 1.0, "speed": 1.0, "treats": 200, "auto": 10.0, "mult": 1.5},
-	{"key": "HARD", "hp": 1.4, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0},
+	{"key": "EASY", "hp": 0.8, "speed": 0.95, "treats": 200, "auto": 0.0, "mult": 1.0},
+	{"key": "MEDIUM", "hp": 1.15, "speed": 1.0, "treats": 200, "auto": 10.0, "mult": 1.5},
+	{"key": "HARD", "hp": 1.55, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0},
 ]
+## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
+const ALL_TOWERS := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle"]
+const MAX_TOWER_TYPES := 4
+const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser"]
 
 var treats := 0
 var sleep := MAX_SLEEP
@@ -36,6 +40,7 @@ var show_setup := true     ## Startmenü anzeigen (neues Spiel)
 var highscores := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   ## je Schwierigkeit: 0-2: 12 Wellen, 3-5: Endlos, 6-8: 6 Wellen, 9-11: 18 Wellen
 var endless := false       ## Endlosmodus gewählt
 var wave_count := 12       ## Anzahl Wellen (6, 12, 18), im Endlosmodus immer 12
+var loadout: Array = DEFAULT_LOADOUT.duplicate()   ## die 4 gewählten Türme
 var slime = null           ## Schleimspur der Schnecken (SlimeTrail)
 var space := false         ## Mond-Karte: Weltraumhauben für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
@@ -172,6 +177,10 @@ func load_settings() -> void:
 		highscores.append(0)
 	endless = bool(cfg.get_value("game", "endless", false)) if ok else false
 	wave_count = int(cfg.get_value("game", "waves", 12)) if ok else 12
+	loadout = cfg.get_value("game", "loadout", DEFAULT_LOADOUT.duplicate()) if ok else DEFAULT_LOADOUT.duplicate()
+	loadout = loadout.filter(func(t): return ALL_TOWERS.has(t))
+	if loadout.size() != MAX_TOWER_TYPES:
+		loadout = DEFAULT_LOADOUT.duplicate()
 	if not WAVE_COUNTS.has(wave_count):
 		wave_count = 12
 	Sfx.set_muted(bool(cfg.get_value("game", "muted", false)) if ok else false)
@@ -186,5 +195,6 @@ func save_settings() -> void:
 	cfg.set_value("game", "highscores", highscores)
 	cfg.set_value("game", "endless", endless)
 	cfg.set_value("game", "waves", wave_count)
+	cfg.set_value("game", "loadout", loadout)
 	cfg.set_value("game", "muted", Sfx.muted)
 	cfg.save(SETTINGS_PATH)

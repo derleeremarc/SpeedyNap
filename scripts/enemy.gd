@@ -109,6 +109,7 @@ var crash_from := Vector2.ZERO
 var hovering := false  ## Gewitterwolke: steht über Speedy
 var zap_t := 0.0
 var zap_show := 0.0
+var rain_on := false
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -147,6 +148,8 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			ability_t = 4.0
 			Sfx.bike_start()
 		"cow": Sfx.play("moo", -6.0, 1.0, 0.08, 1.0)
+		"chicken": Sfx.play("chicken", -11.0, 1.0, 0.1, 1.5)
+		"duck": Sfx.play("duck", -8.0, 1.0, 0.1, 0.7)
 		"snail": Sfx.play("slime", -10.0, 1.0, 0.1, 0.8)
 		"neighbor":
 			ability_t = 3.0
@@ -252,6 +255,8 @@ func _process(delta: float) -> void:
 			if not hovering:
 				hovering = true
 				zap_t = 0.8
+				rain_on = true
+				Sfx.loop_start("rain")
 				Fx.float_text(position + Vector2(0, -50), L.t("STORM"), Color(1.6, 1.6, 2.4), 20, 35, 1.6)
 		else:
 			_reach_speedy()
@@ -366,7 +371,7 @@ func _ability_new(delta: float) -> void:
 					zap_show = 0.2
 					Game.disturb(1.8)
 					Game.speedy.flinch()
-					Sfx.play("explosion", -13.0, 0.5, 0.12, 0.25)
+					Sfx.play("thunder", -6.0, 1.0, 0.1, 0.4)
 					Fx.burst(Game.speedy.global_position + Vector2(-20, -20), Color(2.4, 2.4, 1.0), 12, 160.0, 0.35, 0.4)
 					if randf() < 0.3:
 						Fx.float_text(Game.speedy.global_position + Vector2(-20, -70), L.t("ZAP"), Color(2.6, 2.4, 0.8), 20, 30, 0.8)
@@ -514,7 +519,7 @@ func _lose_head() -> void:
 	curve = c
 	path_length = c.get_baked_length()
 	progress = 0.0
-	Sfx.play("boing", -8.0, 1.6, 0.1, 0.2)
+	Sfx.play("chicken", -6.0, 1.35, 0.1, 0.3)
 	Fx.burst(position + Vector2(0, -14), Color(1.8, 1.8, 1.7), 14, 150.0, 0.4, 0.6, 120.0)
 	if randf() < 0.6:
 		Fx.float_text(position + Vector2(0, -34), L.t("HEADLESS"), Color(2.0, 1.8, 1.4), 16, 30, 0.9)
@@ -531,6 +536,7 @@ func _crash() -> void:
 	progress = curve.get_closest_offset(position)
 	lateral = randf_range(-10.0, 10.0)
 	Sfx.play("bonk", -6.0, 1.3, 0.1, 0.2)
+	Sfx.play("duck", -4.0, 1.25, 0.1, 0.2)
 	Fx.burst(position, Color(1.3, 1.1, 0.8), 10, 120.0, 0.35, 0.5, 200.0)
 	Fx.float_text(position + Vector2(0, -30), L.t("SPLAT"), Color(2.0, 1.6, 0.8), 16, 30, 0.9)
 
@@ -626,6 +632,10 @@ func _stop_loops() -> void:
 		"neighbor": Sfx.loop_stop("lawnmower")
 		"rasta": Sfx.reggae_stop()
 		"kids": Sfx.loop_stop("giggle")
+		"cloud":
+			if rain_on:
+				rain_on = false
+				Sfx.loop_stop("rain")
 
 
 func _reach_speedy() -> void:

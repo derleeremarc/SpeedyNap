@@ -20,7 +20,12 @@ const SOUNDS := {
 	"snore": ["snore_1", "snore_2"],
 	"crow": ["crow_1", "crow_2", "crow_3"],
 	"build": ["build"],
-	"upgrade": ["upgrade"],
+	"upgrade_1": ["upgrade_1"],
+	"upgrade_2": ["upgrade_2"],
+	"swap": ["swap"],
+	"chicken": ["chicken"],
+	"duck": ["duck"],
+	"thunder": ["thunder_1", "thunder_2", "thunder_3"],
 	"laugh": ["laugh"],
 	"raccoon": ["raccoon_1", "raccoon_2"],
 	"squeak": ["squeak"],
@@ -39,7 +44,7 @@ const SOUNDS := {
 	"kids_scream": ["kids_scream"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
-const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0}
+const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0}
 const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0

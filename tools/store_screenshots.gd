@@ -68,6 +68,7 @@ func _process(_delta: float) -> bool:
 		if s[5] == "menu":
 			return false
 		main._on_setup_play()
+		Game.loadout = Game.ALL_TOWERS.duplicate()  # Screenshots zeigen alle Türme
 		Game.add_treats(4000)
 		var towers: Dictionary = s[2]
 		for i in towers:

@@ -19,6 +19,8 @@ signal setup_mode(waves: int)   ## 6, 12, 18 oder 0 = Endlos
 signal setup_privacy
 signal setup_language(lang: String)
 signal setup_play
+signal loadout_open
+signal loadout_done(types: Array)
 
 
 ## Zeigt einen echten Turm (in einer bestimmten Stufe) als Bild im Menü.
@@ -144,6 +146,15 @@ func _make_theme() -> Theme:
 	th.set_type_variation("SelectedButton", "Button")
 	th.set_color("font_color", "SelectedButton", Color(0.1, 0.06, 0.15))
 	th.set_color("font_hover_color", "SelectedButton", Color(0.1, 0.06, 0.15))
+	# Gewählte Turmkarte in der Turmauswahl: goldener Rahmen
+	var picked: StyleBoxFlat = btn.duplicate()
+	picked.bg_color = Color(0.34, 0.26, 0.6)
+	picked.border_color = Color(1.0, 0.82, 0.35)
+	picked.set_border_width_all(4)
+	th.set_stylebox("normal", "PickedCard", picked)
+	th.set_stylebox("hover", "PickedCard", picked)
+	th.set_stylebox("pressed", "PickedCard", picked)
+	th.set_type_variation("PickedCard", "Button")
 
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.1, 0.08, 0.18)
@@ -325,7 +336,7 @@ func _set_card_enabled(b: Button, enabled: bool) -> void:
 
 # ---------------------------------------------------------------- Bau- und Turm-Menü
 
-func show_build_menu() -> void:
+func show_build_menu(can_swap: bool = false) -> void:
 	_new_menu()
 	menu_box.add_child(_label(L.t("BUILD_TITLE"), 18, Color(0.85, 0.85, 1.0)))
 	var row := HBoxContainer.new()
@@ -333,12 +344,16 @@ func show_build_menu() -> void:
 	menu_box.add_child(row)
 	var cards: Array = []
 	for id in Tower.TYPES:
+		if not Game.loadout.has(id):
+			continue
 		var info: Dictionary = Tower.TYPES[id]
 		var cost: int = info["levels"][0]["cost"]
 		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % cost, L.t(info["desc"]), 166)
 		card.pressed.connect(func(): build_pressed.emit(id))
 		row.add_child(card)
 		cards.append([card, cost])
+	if can_swap:
+		row.add_child(_button(L.t("SWAP_TOWERS"), Vector2(120, 204), 17, func(): loadout_open.emit()))
 	row.add_child(_close_button(204))
 	_menu_refresh = func():
 		for entry in cards:
@@ -405,10 +420,10 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	var panel := PanelContainer.new()
 	center.add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 7)
 	panel.add_child(box)
 
-	var title := _label("Speedy Nap", 46, Color(1.0, 0.86, 0.45))
+	var title := _label("Speedy Nap", 38, Color(1.0, 0.86, 0.45))
 	title.add_theme_constant_override("outline_size", 10)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
@@ -465,6 +480,20 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rec)
 
+	# Türme: 4 von 6
+	box.add_child(_section(L.t("LOADOUT") % [Game.MAX_TOWER_TYPES, Game.ALL_TOWERS.size()]))
+	var lo_row := HBoxContainer.new()
+	lo_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lo_row.add_theme_constant_override("separation", 6)
+	for id in Game.loadout:
+		var pv := TowerPreview.new()
+		pv.type_id = id
+		pv.scale_factor = 0.8
+		pv.custom_minimum_size = Vector2(62, 50)
+		lo_row.add_child(pv)
+	lo_row.add_child(_button(L.t("SWAP"), Vector2(120, 46), 0, func(): loadout_open.emit()))
+	box.add_child(lo_row)
+
 	# Sprache
 	box.add_child(_section(L.t("LANGUAGE")))
 	var lang_row := HBoxContainer.new()
@@ -489,6 +518,69 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	privacy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	privacy.pressed.connect(func(): setup_privacy.emit())
 	box.add_child(privacy)
+
+
+## Turmauswahl: genau 4 von 6 Türmen. Liegt über allem anderen.
+func show_loadout() -> void:
+	var picked: Array = Game.loadout.duplicate()
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.03, 0.02, 0.08, 0.7)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	var title := _label(L.t("LOADOUT_TITLE") % Game.MAX_TOWER_TYPES, 30, Color(1.0, 0.86, 0.45))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var hint := _label(L.t("LOADOUT_HINT"), 15, Color(0.8, 0.8, 0.95))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(grid)
+	var count := _label("", 18, Color(1.0, 0.85, 0.4))
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(count)
+	var done := _button(L.t("DONE"), Vector2(220, 54), 22, func():
+		overlay.queue_free()
+		loadout_done.emit(picked))
+	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(done)
+	var cards := {}
+	var refresh := func():
+		for id in cards:
+			var c: Button = cards[id]
+			var on: bool = picked.has(id)
+			c.theme_type_variation = "PickedCard" if on else ""
+			for ch in c.get_children():
+				ch.modulate = Color(1, 1, 1, 1.0 if on else 0.5)
+		count.text = L.t("LOADOUT_COUNT") % [picked.size(), Game.MAX_TOWER_TYPES]
+		done.disabled = picked.size() != Game.MAX_TOWER_TYPES
+	for id in Game.ALL_TOWERS:
+		var info: Dictionary = Tower.TYPES[id]
+		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 200)
+		card.pressed.connect(func():
+			if picked.has(id):
+				picked.erase(id)
+			elif picked.size() < Game.MAX_TOWER_TYPES:
+				picked.append(id)
+			else:
+				return
+			Sfx.play("swap", -4.0, 1.0 if picked.has(id) else 0.85, 0.03, 0.0)
+			refresh.call())
+		cards[id] = card
+		grid.add_child(card)
+	refresh.call()
 
 
 func _section(text: String) -> Label:

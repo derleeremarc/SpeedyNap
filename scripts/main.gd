@@ -33,6 +33,9 @@ const WAVE_PLANS := {
 	18: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
 }
 const BOSSES := ["robot", "mistress", "master", "doppelganger", "neighbor", "rasta", "jehovah", "kids"]
+## Die ersten beiden Endgegner kommen immer aus der leichteren Gruppe, danach die stärkeren.
+const EASY_BOSSES := ["robot", "kids", "neighbor", "rasta"]
+const HARD_BOSSES := ["mistress", "master", "doppelganger", "jehovah"]
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -211,6 +214,8 @@ func _ready() -> void:
 	hud.setup_play.connect(_on_setup_play)
 	hud.setup_mode.connect(_on_setup_mode)
 	hud.setup_privacy.connect(_on_setup_privacy)
+	hud.loadout_open.connect(func(): hud.show_loadout())
+	hud.loadout_done.connect(_on_loadout_done)
 
 	Game.fx_layer = fx
 	Game.speedy = speedy
@@ -361,6 +366,27 @@ func _on_setup_language(code: String) -> void:
 	get_tree().reload_current_scene()
 
 
+## Neue Turmauswahl. Schon gebaute Türme, die nicht mehr dabei sind, gibt es voll zurück
+## (geht nur vor der ersten Welle).
+func _on_loadout_done(types: Array) -> void:
+	# Reihenfolge wie im Baumenü
+	Game.loadout = Game.ALL_TOWERS.filter(func(t): return types.has(t))
+	Game.save_settings()
+	for s in spots:
+		var t = s["tower"]
+		if t != null and is_instance_valid(t) and not Game.loadout.has(t.type_id):
+			Game.add_treats(t.invested)
+			Fx.float_text(t.position + Vector2(0, -30), L.t("REFUND") % t.invested, Color(2.0, 1.6, 0.4), 18)
+			Fx.burst(t.position, Color(2.0, 1.6, 0.5), 20, 180.0, 0.5)
+			t.queue_free()
+			s["tower"] = null
+	if Game.show_setup:
+		_show_setup()
+	else:
+		_deselect()
+	_refresh_upgrades()
+
+
 func _on_setup_play() -> void:
 	Game.show_setup = false
 	Game.reset()
@@ -444,11 +470,25 @@ func _plan() -> Array:
 
 
 ## Zufälliger Endgegner aus dem Beutel: jeder kommt einmal, bevor sich einer wiederholt.
+## Erste Runde: zwei leichte, dann zwei starke, danach die übrigen gemischt.
+## Ist der Beutel leer (Endlosmodus), kommen alle gemischt.
+var _boss_round := 0
+
 func _next_boss() -> String:
 	if boss_bag.is_empty():
-		boss_bag = BOSSES.duplicate()
-		boss_bag.shuffle()
-	return boss_bag.pop_back()
+		if _boss_round == 0:
+			var easy: Array = EASY_BOSSES.duplicate()
+			var hard: Array = HARD_BOSSES.duplicate()
+			easy.shuffle()
+			hard.shuffle()
+			var rest: Array = easy.slice(2) + hard.slice(2)
+			rest.shuffle()
+			boss_bag = easy.slice(0, 2) + hard.slice(0, 2) + rest
+		else:
+			boss_bag = BOSSES.duplicate()
+			boss_bag.shuffle()
+		_boss_round += 1
+	return boss_bag.pop_front()
 
 
 func _spawn(type_id: String) -> void:
@@ -715,7 +755,7 @@ func _on_tap(p: Vector2) -> void:
 	selected_spot = best
 	var t = spots[best]["tower"]
 	if t == null:
-		hud.show_build_menu()
+		hud.show_build_menu(Game.wave == 0 and not wave_active)
 	else:
 		hud.show_tower_menu(t)
 
@@ -726,7 +766,7 @@ func _deselect() -> void:
 
 
 func _on_build(type_id: String) -> void:
-	if selected_spot < 0 or spots[selected_spot]["tower"] != null:
+	if selected_spot < 0 or spots[selected_spot]["tower"] != null or not Game.loadout.has(type_id):
 		return
 	var cost: int = Tower.TYPES[type_id]["levels"][0]["cost"]
 	var pos: Vector2 = spots[selected_spot]["pos"]

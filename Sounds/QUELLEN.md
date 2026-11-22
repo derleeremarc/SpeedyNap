@@ -1,0 +1,61 @@
+# Sounds - Herkunft und Verwendung
+
+Originale der Spielsounds. Die Dateinamen sagen, wofür ein Sound gebraucht wird;
+hier steht der ursprüngliche Dateiname (Quelle/Urheber für die Lizenzprüfung) und
+die daraus erzeugte Datei in `assets/sounds/`.
+
+Zuschneiden und Umwandeln: `python tools/make_sounds.py` (neuere Sounds) -
+die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
+
+| Datei | Ursprünglicher Name | Im Spiel |
+|---|---|---|
+| Speedy - Schnarchen.mp3 | Snore.mp3 | snore_1, snore_2 |
+| Speedy - Miauen im Traum und Aufwachen.mp3 | u_6ekfl947a2-cat-meow-297927.mp3 | speedy_meow |
+| Speedy - Schnurren.mp3 | freesound_community-cat_purr-65388.mp3 | purr |
+| Speedy - Getroffen (Klatsch).mp3 | floraphonic-cartoon-slap-2-189831.mp3 | slap |
+| Musik - Garten, Wohnzimmer, Büro, Schlafzimmer (Spieluhr).mp3 | freesound_community-music-box-34179.mp3 | lullaby |
+| Musik - Stadt.mp3 | City Music.mp3 | music_city |
+| Musik - Mond.mp3 | Moon Music.mp3 | music_moon |
+| Musik - Trailrunner (Reggae).mp3 | Reggae.mp3 | reggae |
+| Turm - Bauen und Verkaufen.mp3 | Build.mp3 | build |
+| Turm - Tauschen.mp3 | Upgrade.mp3 | swap |
+| Turm - Upgrade auf Stufe 2.mp3 | Upgrade 1.mp3 | upgrade_1 |
+| Turm - Upgrade auf Stufe 3.mp3 | Upgrade 2.mp3 | upgrade_2 |
+| Turm - Wurf (Wollknäuel, Gurke, Waffel).mp3 | u_f09vejvoga-gun-shot-350315.mp3 | shot |
+| Turm - Rasensprenger.mp3 | freesound_community-sprinkler-76541.mp3 | sprinkler |
+| Turm - Laserpointer.mp3 | freesound_community-laser-zap-90575.mp3 | laser |
+| Turm - Chili-Flammenwerfer.mp3 | dennish18-flame-thrower-128555.mp3 | flame |
+| Turm - Waffel klebt.mp3 | Boing Waffle.mp3 | waffle |
+| Effekt - Explosion (Gurke, Endgegner besiegt).mp3 | universfield-epic-cinematic-explosion-454857.mp3 | explosion |
+| Schaf - Mäh.mp3 | stu9-sheep-352668.mp3 | sheep |
+| Schaf - Sprung (Boing).mp3 | universfield-cartoon-spring-boing-140378.mp3 | boing |
+| Gegner - Maus (Quieken).mp3 | freesound_community-cartoon-mouse-96437.mp3 | squeak |
+| Gegner - Krähe.mp3 | Crow.mp3 | crow_1..3 |
+| Gegner - Kätzchen (Miau).mp3 | arunangshubanerjee-newborn-kitten-sound-soft-meowing-333041.mp3 | meow_1..3 |
+| Gegner - Waschbär (Kichern).mp3 | freesound_community-045239_quothehehequot-63918.mp3 | raccoon_laugh_1..3 |
+| Gegner - Waschbär (Fauchen beim Besiegen).mp3 | freesound_community-180907-raccoons-hiss-growl-sniff-attack-toronto-55603.mp3 | raccoon_1, raccoon_2 |
+| Gegner - Waschbär frisst Gurke (Mampfen).mp3 | freesound_community-munchin-95618.mp3 | munch |
+| Gegner - Terrier (Bellen).mp3 | freesound_community-small-dog-barking-84707.mp3 | bark |
+| Gegner - Bienenschwarm (Summen).mp3 | bees.mp3 | bees |
+| Gegner - Biber (Knabbern).mp3 | beaver.mp3 | gnaw_1 |
+| Gegner - Biber Schwanzschlag und Enten-Absturz (Bonk).mp3 | bonk.mp3 | bonk |
+| Gegner - Kuh (Muh).mp3 | Moo.mp3 | moo |
+| Gegner - Kuh wütend.mp3 | crazy moo.mp3 | moo_angry |
+| Gegner - Schnecke (Schleim).mp3 | Slime Snail.mp3 | slime_1..3 |
+| Gegner - Huhn (Gackern).mp3 | Chicken.mp3 | chicken |
+| Gegner - Ente (Quaken).mp3 | Duck.mp3 | duck |
+| Gegner - Gewitterwolke (Regen und Donner).mp3 | Cloud.mp3 | rain, thunder_1..3 |
+| Boss - Staubsaugerroboter.mp3 | freesound_community-vaccum-cleaner-74269.mp3 | vacuum |
+| Boss - Doppelgänger (Lachen).mp3 | dragon-studio-evil-laugh-1-431485.mp3 | laugh |
+| Boss - Herrchen (Böser Büsi).m4a | Herrchen.m4a | bad_kitty |
+| Boss - Frauchen (Indoor-Bike).mp3 | freesound_community-bike-chain-75419.mp3 | bike |
+| Boss - Nachbar (Rasenmäher).mp3 | Lawnmower.mp3 | lawnmower |
+| Boss - Trailrunner (Hey).mp3 | Hey.mp3 | hey |
+| Boss - Zeugen Jehovas (Erwachet).m4a | Erwachet.m4a | erwachet |
+| Boss - Zeugen Jehovas (Heiligenschein-Musik).mp3 | Holy.mp3 | holy |
+| Boss - Nichte und Neffe (Kichern).mp3 | Kids Giggling.mp3 | giggle |
+| Boss - Nichte und Neffe (Schreien).mp3 | Kids Scream.mp3 | kids_scream |
+
+Selbst erzeugt (ohne Original hier): `marmot_1..3` (synthetischer Murmeltierpfiff, `tools/make_marmot.py`).
+
+Nicht verwendet: die xeno-canto-Aufnahme des Murmeltiers (Lizenz ungeklärt, nicht im Repository).
