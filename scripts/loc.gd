@@ -119,6 +119,7 @@ const S := {
 	"E_NEIGHBOR": ["Der Nachbar", "The Neighbor"],
 	"E_RASTA": ["Trailrunner-Rasta", "Rasta Trail Runner"],
 	"E_JEHOVAH": ["Zeugen Jehovas", "Jehovah's Witnesses"],
+	"E_KIDS": ["Nichte & Neffe", "Niece & Nephew"],
 	# --- Sprüche im Spiel
 	"WOOF": ["WAU!", "WOOF!"],
 	"WHISTLE": ["PFIFF!", "WHEEET!"],
@@ -152,6 +153,9 @@ const S := {
 	"RASTA_LEAVES": ["Hey... Pause. Peace!", "Hey... break time. Peace!"],
 	"JEHOVAH_START": ["Haben Sie kurz Zeit?", "Do you have a moment?"],
 	"JEHOVAH_LEAVES": ["Wir kommen wieder!", "We'll be back!"],
+	"KIDS_START": ["Wo ist Speedy?! Wir wollen ihn streicheln!", "Where's Speedy?! We want to pet him!"],
+	"KIDS_LEAVES": ["Ooooch... wir spielen draussen!", "Awww... we'll play outside!"],
+	"KIDS_SCREAM": ["AAAAAAH!!!", "AAAAAAH!!!"],
 }
 
 const A := {
@@ -167,6 +171,8 @@ const A := {
 		["Quiet Sunday? Not on my watch!", "Grass must be 3 cm!", "Everything was better back then!", "I'm calling the police!"]],
 	"RASTA_LINES": [["Easy, Mann!", "Nur no 30 km!", "Bergauf, Bruder!", "Jah!"],
 		["Easy, man!", "Just 30 more k!", "Uphill, brother!", "Jah!"]],
+	"KIDS_LINES": [["Büsiii!!", "Darf ich ihn streicheln?", "Ich will auch!", "Fangis!", "Hihihi!"],
+		["Kittyyy!!", "Can I pet him?", "Me too!", "Tag, you're it!", "Hee hee!"]],
 	"HIT_LINES": [["?!", "Hmpf!", "*grummel*", "Mrrr?!"], ["?!", "Hmph!", "*grumble*", "Mrrr?!"]],
 }
 

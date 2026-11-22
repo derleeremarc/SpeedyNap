@@ -20,12 +20,13 @@ const TYPES := {
 	"snail": {"name": "E_SNAIL", "hp": 85.0, "speed": 30.0, "reward": 7, "disturb": 5.0, "flying": false, "radius": 15.0},
 	"neighbor": {"name": "E_NEIGHBOR", "hp": 2300.0, "speed": 26.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 34.0, "boss": true},
 	"rasta": {"name": "E_RASTA", "hp": 1300.0, "speed": 80.0, "reward": 170, "disturb": 80.0, "flying": false, "radius": 26.0, "boss": true},
+	"kids": {"name": "E_KIDS", "hp": 1900.0, "speed": 32.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 32.0, "boss": true},
 	"jehovah": {"name": "E_JEHOVAH", "hp": 2600.0, "speed": 24.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 40.0, "boss": true},
 }
 
 ## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
-const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "jehovah": 1.3}
-const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "jehovah": 124.0}
+const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "jehovah": 1.3, "kids": 1.35}
+const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "jehovah": 124.0, "kids": 102.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -45,9 +46,10 @@ const HEADS := {
 	"neighbor": [[Vector2(10, -82), Vector2(17, 17)]],
 	"rasta": [[Vector2(10, -74), Vector2(18, 18)]],
 	"jehovah": [[Vector2(8, -76), Vector2(16, 16)], [Vector2(-22, -74), Vector2(16, 16)]],
+	"kids": [[Vector2(10, -53), Vector2(16, 16)], [Vector2(-18, -46), Vector2(15, 15)]],
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
-const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "jehovah": -45.0,
+const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "jehovah": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0}
 
 const BLACK := Color(0.06, 0.06, 0.08)
@@ -143,6 +145,9 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			Sfx.play("hey", 0.0, 1.0, 0.0, 0.0)
 			Sfx.reggae_start()
 		"jehovah": ability_t = 3.5
+		"kids":
+			ability_t = 3.0
+			Sfx.loop_start("giggle")
 
 
 func remaining() -> float:
@@ -167,6 +172,8 @@ func _sample(p: float) -> Vector2:
 		off = sin(anim_t * 3.0) * 18.0
 	elif type_id == "kitten":
 		off = sin(anim_t * 4.0) * 15.0  # verspieltes Zickzack
+	elif type_id == "kids":
+		off = sin(anim_t * 2.2) * 14.0  # Kinder rennen kreuz und quer
 	return pos + normal * off
 
 
@@ -360,6 +367,24 @@ func _ability_new(delta: float) -> void:
 				if _speedy_near(420.0):
 					Game.disturb(1.5)
 					Game.speedy.flinch()
+		"kids":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(5.0, 7.0)
+				shout_anim = 1.6
+				sprint_t = 1.2
+				Sfx.play("kids_scream", 0.0, 1.0, 0.04, 1.0)
+				Fx.float_text(position + Vector2(0, -110), L.t("KIDS_SCREAM"), Color(2.4, 1.0, 1.6), 30, 40, 1.4)
+				Fx.ring(position + Vector2(0, -40), Color(2.2, 0.9, 1.5, 0.8), 260.0, 0.6, 6.0)
+				Fx.ring(position + Vector2(0, -40), Color(2.2, 0.9, 1.5, 0.5), 160.0, 0.45, 4.0)
+				Game.shake(0.3)
+				# So laut, dass Speedy es auch von weiter weg hört
+				if _speedy_near(700.0):
+					Game.disturb(3.0)
+					Game.speedy.flinch()
+			elif randf() < delta * 0.35:
+				Fx.float_text(position + Vector2(0, -95), L.arr("KIDS_LINES").pick_random(), Color(2.2, 1.4, 1.8), 18, 30, 1.2)
 		"jehovah":
 			ability_t -= delta
 			if ability_t <= 0.0 and pause_t <= 0.0:
@@ -511,7 +536,7 @@ func _die() -> void:
 		Fx.burst(position, Color(2.2, 1.9, 0.8), 60, 380.0, 0.8, 1.0)
 		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"),
 			"master": L.t("MASTER_LEAVES"), "mistress": L.t("MISTRESS_LEAVES"), "neighbor": L.t("NEIGHBOR_LEAVES"),
-			"rasta": L.t("RASTA_LEAVES"), "jehovah": L.t("JEHOVAH_LEAVES")}.get(type_id, "")
+			"rasta": L.t("RASTA_LEAVES"), "jehovah": L.t("JEHOVAH_LEAVES"), "kids": L.t("KIDS_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	queue_free()
@@ -525,6 +550,7 @@ func _stop_loops() -> void:
 		"mistress": Sfx.bike_stop()
 		"neighbor": Sfx.loop_stop("lawnmower")
 		"rasta": Sfx.reggae_stop()
+		"kids": Sfx.loop_stop("giggle")
 
 
 func _reach_speedy() -> void:
@@ -597,6 +623,7 @@ func _draw() -> void:
 		"neighbor": _draw_neighbor()
 		"rasta": _draw_rasta()
 		"jehovah": _draw_jehovah()
+		"kids": _draw_kids()
 	if Game.space:
 		_draw_helmets()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1216,3 +1243,77 @@ func _draw_jehovah() -> void:
 			var c: Vector2 = hc + Vector2(0, -17)
 			draw_texture_rect(Fx.dot_texture(), Rect2(c - Vector2(22, 12), Vector2(44, 24)), false, Color(2.0, 1.7, 0.7, 0.3 * a))
 			draw_polyline(DrawUtil.closed(DrawUtil.ellipse(c, Vector2(11, 3.5))), Color(3.0, 2.6, 0.9, a), 3.0, true)
+
+
+## Nichte (5) und Neffe (7): beide blond, er mit Plüschteddy. Hüpfen herum und schreien.
+func _draw_kids() -> void:
+	var spd := 16.0 if sprint_t > 0.0 else 9.0
+	var hop := absf(sin(anim_t * spd)) * 5.0
+	var hop2 := absf(sin(anim_t * spd + 1.3)) * 5.0
+	var skin := Color(0.98, 0.83, 0.71)
+	var blond := Color(1.0, 0.85, 0.42)
+	var blond_dark := Color(0.85, 0.66, 0.28)
+	var screaming := shout_anim > 0.0
+	# Nichte (5): hinten, kleiner, rosa Kleid, zwei Zöpfe
+	var g := Vector2(-18, -hop2)
+	for side in [-1.0, 1.0]:
+		var sw: float = sin(anim_t * spd + (0.0 if side < 0.0 else PI)) * 4.0
+		draw_line(g + Vector2(side * 3.0, -10), g + Vector2(side * 3.0 + sw, 17), _c(skin), 3.5, true)
+		_e(g + Vector2(side * 3.0 + sw + 1.5, 18), Vector2(4, 2.2), Color(1.0, 0.45, 0.65))
+	_poly([g + Vector2(-5, -33), g + Vector2(5, -33), g + Vector2(11, -8), g + Vector2(-11, -8)], Color(1.0, 0.5, 0.72))
+	for d in [Vector2(-4, -18), Vector2(3, -13), Vector2(5, -24), Vector2(-6, -11)]:
+		draw_circle(g + d, 1.4, _c(Color(1.0, 0.95, 0.97)), true, -1.0, true)
+	var wave := sin(anim_t * 12.0) * 5.0
+	draw_line(g + Vector2(4, -30), g + Vector2(12, -40 + wave), _c(skin), 3.2, true)
+	draw_line(g + Vector2(-4, -30), g + Vector2(-11, -38 - wave), _c(skin), 3.2, true)
+	var gh := g + Vector2(0, -44)
+	for side in [-1.0, 1.0]:
+		draw_circle(gh + Vector2(side * 11.0, 1), 4.2, _c(blond), true, -1.0, true)
+		draw_circle(gh + Vector2(side * 9.0, -3), 1.8, _c(Color(0.95, 0.2, 0.3)), true, -1.0, true)
+	draw_circle(gh, 9.5, _c(skin), true, -1.0, true)
+	_poly([gh + Vector2(-10, -1), gh + Vector2(-8, -8), gh + Vector2(0, -11), gh + Vector2(8, -8), gh + Vector2(10, -1), gh + Vector2(4, -6), gh + Vector2(-4, -6)], blond)
+	_kid_face(gh, screaming)
+	# Neffe (7): vorne, grösser, blaues Shirt, Plüschteddy im Arm
+	var b := Vector2(10, -hop)
+	for side in [-1.0, 1.0]:
+		var sw: float = sin(anim_t * spd + (PI if side < 0.0 else 0.0)) * 5.0
+		draw_line(b + Vector2(side * 4.0, -14), b + Vector2(side * 4.0 + sw, 17), _c(skin), 4.2, true)
+		_e(b + Vector2(side * 4.0 + sw + 2.0, 18), Vector2(5, 2.6), Color(0.9, 0.2, 0.15))
+	draw_rect(Rect2(b + Vector2(-7, -21), Vector2(14, 9)), _c(Color(0.2, 0.22, 0.4)))
+	_poly([b + Vector2(-7, -40), b + Vector2(7, -40), b + Vector2(8, -19), b + Vector2(-8, -19)], Color(0.25, 0.6, 0.95))
+	draw_line(b + Vector2(-8, -30), b + Vector2(8, -30), _c(Color(1.0, 0.9, 0.3)), 3.0, true)
+	draw_line(b + Vector2(-6, -37), b + Vector2(-12, -27 - wave * 0.5), _c(skin), 4.0, true)
+	# Teddy, baumelt am Arm
+	var swing := sin(anim_t * spd * 0.5) * 0.35
+	var hand := b + Vector2(14, -28)
+	draw_line(b + Vector2(6, -37), hand, _c(skin), 4.0, true)
+	var t := hand + Vector2.from_angle(PI / 2.0 + swing) * 9.0
+	var bear := Color(0.62, 0.42, 0.25)
+	_e(t, Vector2(6, 7), bear)
+	_e(t + Vector2(0, 2), Vector2(3.5, 4), bear.lightened(0.3))
+	var th := t + Vector2(1, -9)
+	draw_circle(th + Vector2(-4, -4), 2.3, _c(bear), true, -1.0, true)
+	draw_circle(th + Vector2(4, -4), 2.3, _c(bear), true, -1.0, true)
+	draw_circle(th, 5.0, _c(bear), true, -1.0, true)
+	_e(th + Vector2(1, 1.5), Vector2(2.5, 1.8), bear.lightened(0.35))
+	draw_circle(th + Vector2(-1.5, -1), 0.9, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
+	draw_circle(th + Vector2(2.5, -1), 0.9, _c(Color(0.05, 0.05, 0.05)), true, -1.0, true)
+	draw_line(hand + Vector2(-2, 0), hand + Vector2(2, 0), _c(skin), 4.0, true)
+	var bh := b + Vector2(0, -51)
+	draw_circle(bh, 10.5, _c(skin), true, -1.0, true)
+	var hair := PackedVector2Array([bh + Vector2(-11, 0), bh + Vector2(-11, -6), bh + Vector2(-8, -12), bh + Vector2(-4, -10),
+		bh + Vector2(-1, -14), bh + Vector2(3, -10), bh + Vector2(7, -13), bh + Vector2(9, -7), bh + Vector2(11, -2),
+		bh + Vector2(6, -5), bh + Vector2(-3, -6)])
+	_poly(hair, blond)
+	draw_line(bh + Vector2(-6, -8), bh + Vector2(-2, -11), _c(blond_dark), 1.2, true)
+	_kid_face(bh, screaming)
+
+
+func _kid_face(h: Vector2, screaming: bool) -> void:
+	if screaming:
+		draw_line(h + Vector2(1, -3), h + Vector2(5, -2), _c(Color(0.1, 0.08, 0.08)), 1.6, true)
+		_e(h + Vector2(4, 4), Vector2(3.2, 3.5 + absf(sin(anim_t * 20.0)) * 1.5), Color(0.45, 0.08, 0.12))
+	else:
+		draw_circle(h + Vector2(4, -1.5), 1.5, _c(Color(0.1, 0.08, 0.08)), true, -1.0, true)
+		draw_arc(h + Vector2(4, 2), 3.0, 0.2, 2.6, 6, _c(Color(0.65, 0.2, 0.25)), 1.5, true)
+	_e(h + Vector2(-1, 2), Vector2(2.2, 1.5), Color(1.0, 0.55, 0.55, 0.7))

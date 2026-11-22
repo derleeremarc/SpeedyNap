@@ -32,7 +32,7 @@ const WAVE_PLANS := {
 	12: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
 	18: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
 }
-const BOSSES := ["robot", "mistress", "master", "doppelganger", "neighbor", "rasta", "jehovah"]
+const BOSSES := ["robot", "mistress", "master", "doppelganger", "neighbor", "rasta", "jehovah", "kids"]
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -479,6 +479,9 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.4)
 		"jehovah":
 			Fx.float_text(Vector2(640, 170), L.t("JEHOVAH_START"), Color(2.2, 2.0, 1.2), 24, 40, 2.2)
+			Game.shake(0.4)
+		"kids":
+			Fx.float_text(Vector2(640, 170), L.t("KIDS_START"), Color(2.4, 1.2, 1.8), 24, 40, 2.2)
 			Game.shake(0.4)
 
 

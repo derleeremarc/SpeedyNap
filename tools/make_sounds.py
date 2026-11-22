@@ -31,13 +31,15 @@ CLIPS = {
     "holy": ("Holy.mp3", 0.0, 3.75, -16, False),
     "lawnmower": ("Lawnmower.mp3", 70.0, 84.0, -18, True),
     "reggae": ("Reggae.mp3", 0.385, 7.60, -16, True),
+    "giggle": ("Kids Giggling.mp3", 0.0, 7.6, -17, True),
+    "kids_scream": ("Kids Scream.mp3", 0.0, 4.368, -13, False),
 }
 MUSIC = {
     "music_city": ("City Music.mp3", 0.0, 159.0),
     "music_moon": ("Moon Music.mp3", 0.0, 144.8),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle"}
 NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae"}
 
 
@@ -91,13 +93,13 @@ def make_clips():
         print("music", name)
 
 
-def make_space():
+def make_space(names=None):
     os.makedirs(SPACE, exist_ok=True)
     for f in sorted(os.listdir(DST)):
         if not f.endswith(".ogg"):
             continue
         name = f[:-4]
-        if name in NO_SPACE:
+        if name in NO_SPACE or (names and name not in names):
             continue
         src = os.path.join(DST, f)
         out = os.path.join(SPACE, f)
@@ -111,6 +113,11 @@ def make_space():
 
 
 if __name__ == "__main__":
+    # Optional: Namen angeben, um nur diese Clips (und ihre Weltraum-Varianten) neu zu erzeugen
+    names = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if names:
+        CLIPS = {k: v for k, v in CLIPS.items() if k in names}
+        MUSIC = {}
     if "--only-space" not in sys.argv:
         make_clips()
-    make_space()
+    make_space(names)

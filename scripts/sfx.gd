@@ -36,9 +36,10 @@ const SOUNDS := {
 	"hey": ["hey"],
 	"erwachet": ["erwachet"],
 	"holy": ["holy"],
+	"kids_scream": ["kids_scream"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
-const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0}
+const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0}
 const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
