@@ -13,6 +13,7 @@ const TYPES := {
 	"beaver": {"name": "E_BEAVER", "hp": 120.0, "speed": 50.0, "reward": 10, "disturb": 9.0, "flying": false, "radius": 19.0},
 	"terrier": {"name": "E_TERRIER", "hp": 170.0, "speed": 52.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
 	"robot": {"name": "E_ROBOT", "hp": 880.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
+	"postman": {"name": "E_POSTMAN", "hp": 860.0, "speed": 46.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 34.0, "boss": true},
 	"mistress": {"name": "E_MISTRESS", "hp": 1600.0, "speed": 30.0, "reward": 150, "disturb": 70.0, "flying": false, "radius": 34.0, "boss": true},
 	"master": {"name": "E_MASTER", "hp": 2600.0, "speed": 20.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 36.0, "boss": true},
 	"doppelganger": {"name": "E_DOPPELGANGER", "hp": 2000.0, "speed": 36.0, "reward": 200, "disturb": 100.0, "flying": false, "radius": 28.0, "family": "cat", "boss": true},
@@ -28,8 +29,8 @@ const TYPES := {
 }
 
 ## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
-const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35}
-const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0}
+const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35}
+const BAR_TOP := {"master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -41,6 +42,7 @@ const HEADS := {
 	"beaver": [[Vector2(20, -9), Vector2(14, 13)]],
 	"terrier": [[Vector2(26, -17), Vector2(18, 18)]],
 	"robot": [[Vector2(0, -4), Vector2(36, 24)]],
+	"postman": [[Vector2(0, -54), Vector2(16, 16)]],
 	"master": [[Vector2(6, -72), Vector2(20, 20)]],
 	"mistress": [[Vector2(13, -65), Vector2(18, 18)]],
 	"doppelganger": [[Vector2(27, -22), Vector2(21, 21)]],
@@ -55,7 +57,7 @@ const HEADS := {
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
-	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0}
+	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0}
 
 const BLACK := Color(0.06, 0.06, 0.08)
 const RIM := Color(0.34, 0.32, 0.46)
@@ -142,6 +144,9 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 		"crow": Sfx.play("crow", -8.0, 1.0, 0.1, 0.7)
 		"raccoon": Sfx.play("raccoon_laugh", -6.0, 1.0, 0.08, 0.8)
 		"robot": Sfx.vacuum_start()
+		"postman":
+			ability_t = 3.5
+			Sfx.loop_start("scooter")
 		"doppelganger": Sfx.play("laugh", 0.0, 0.95, 0.0, 0.0)
 		"bees": Sfx.bees_start()
 		"master": ability_t = 0.5
@@ -218,7 +223,7 @@ func _process(delta: float) -> void:
 		# Auf der Schleimspur rutschen alle anderen Bodengegner schneller
 		if not flying and type_id != "snail" and Game.slime != null and Game.slime.is_slimy(progress):
 			mult *= SlimeTrail.BOOST
-		var step := speed * slow_factor * mult * delta
+		var step := speed * slow_factor * mult * Game.disco_speed() * delta
 		progress += step
 		if type_id == "snail" and Game.slime != null:
 			slime_d += step
@@ -347,6 +352,18 @@ func _ability(delta: float) -> void:
 				if _speedy_near(460.0):
 					Game.disturb(2.0)
 					Game.speedy.flinch()
+		"postman":
+			# Hält immer wieder an und klingelt Sturm - laut genug, um Speedy zu stören
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(4.0, 5.0)
+				pause_t = 1.4
+				Sfx.play("doorbell", -2.0, 1.0, 0.03, 0.0)
+				Fx.float_text(position + Vector2(0, -140), L.arr("POSTMAN_LINES").pick_random(), Color(2.2, 1.9, 0.5), 20, 35, 1.3)
+				Fx.ring(position, Color(2.2, 1.8, 0.4, 0.7), 160.0, 0.6, 4.0)
+				if _speedy_near(460.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
 		"doppelganger":
 			ability_t -= delta
 			if not disguised and ability_t <= 0.0:
@@ -367,7 +384,7 @@ func _ability_new(delta: float) -> void:
 		"cloud":
 			zap_show = maxf(0.0, zap_show - delta)
 			if hovering and Game.speedy != null:
-				zap_t -= delta
+				zap_t -= delta * Game.disco_speed()
 				if zap_t <= 0.0:
 					zap_t = randf_range(1.2, 1.6)
 					zap_show = 0.2
@@ -629,7 +646,7 @@ func _die() -> void:
 	if boss:
 		Fx.ring(position, Color(2.0, 1.6, 0.6), 200.0, 0.7, 7.0)
 		Fx.burst(position, Color(2.2, 1.9, 0.8), 60, 380.0, 0.8, 1.0)
-		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"),
+		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"), "postman": L.t("POSTMAN_LEAVES"),
 			"master": L.t("MASTER_LEAVES"), "mistress": L.t("MISTRESS_LEAVES"), "neighbor": L.t("NEIGHBOR_LEAVES"),
 			"rasta": L.t("RASTA_LEAVES"), "witnesses": L.t("WITNESSES_LEAVES"), "kids": L.t("KIDS_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
@@ -641,6 +658,7 @@ func _die() -> void:
 func _stop_loops() -> void:
 	match type_id:
 		"robot": Sfx.vacuum_stop()
+		"postman": Sfx.loop_stop("scooter")
 		"bees": Sfx.bees_stop()
 		"mistress": Sfx.bike_stop()
 		"neighbor": Sfx.loop_stop("lawnmower")
@@ -703,7 +721,13 @@ func _draw() -> void:
 	else:
 		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, radius * 0.7), Vector2(radius * 1.1, radius * 0.35)), Color(0, 0, 0, 0.3))
 	var s: float = DRAW_SCALE.get(type_id, 1.0)
-	draw_set_transform(Vector2(0, hop), 0.0, Vector2(facing, 1.0) * s)
+	var tilt := 0.0
+	if Game.disco_level > 0.0:
+		# Disco: alle hüpfen im Takt und wiegen sich hin und her
+		var beat := Sfx.dj_beat() + float(get_instance_id() % 4) * 0.5
+		hop -= absf(sin(beat * PI)) * (12.0 if boss else 8.0) * Game.disco_level
+		tilt = sin(beat * PI * 0.5) * 0.28 * Game.disco_level
+	draw_set_transform(Vector2(0, hop), tilt, Vector2(facing, 1.0) * s)
 	match type_id:
 		"mouse": _draw_mouse()
 		"crow": _draw_crow()
@@ -716,6 +740,7 @@ func _draw() -> void:
 		"master": _draw_master()
 		"mistress": _draw_mistress()
 		"robot": _draw_robot()
+		"postman": _draw_postman()
 		"doppelganger": _draw_cat()
 		"cow": _draw_cow()
 		"snail": _draw_snail()
@@ -726,7 +751,7 @@ func _draw() -> void:
 		"chicken": _draw_chicken()
 		"duck": _draw_duck()
 		"cloud": _draw_cloud()
-	if Game.space:
+	if Game.space or Game.xmas:
 		_draw_helmets()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if zap_show > 0.0:
@@ -738,7 +763,7 @@ func _draw() -> void:
 	if hp < max_hp or boss:
 		var w := radius * (3.4 if boss else 2.4)
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
-		if Game.space:
+		if Game.space or Game.xmas:
 			y -= 10.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
 		draw_rect(Rect2(-w / 2.0 - 1, y - 1, w + 2, 7), Color(0, 0, 0, 0.6))
@@ -1022,6 +1047,82 @@ func _draw_terrier() -> void:
 		_poly([Vector2(26, -8 - bob), Vector2(37, -7 - bob), Vector2(30, -1 - bob)], Color(0.7, 0.1, 0.15))
 
 
+## Postbote auf dem dreirädrigen Elektro-Töffli: hinten die Paketkiste, vorne der Briefkorb.
+func _draw_postman() -> void:
+	var stopped := pause_t > 0.0
+	var bump := 0.0 if stopped else absf(sin(anim_t * 9.0)) * 1.2
+	var yellow := Color(1.0, 0.8, 0.12)
+	var dark := Color(0.16, 0.16, 0.2)
+	# Räder: hinten zwei (leicht versetzt), vorne eines
+	for w: Vector2 in [Vector2(-27, 9), Vector2(-21, 10), Vector2(25, 10)]:
+		_e(w, Vector2(9, 9), dark)
+		_e(w, Vector2(4, 4), Color(0.6, 0.6, 0.66))
+		if not stopped:
+			var a := anim_t * 14.0
+			draw_line(w + Vector2.from_angle(a) * 7.0, w - Vector2.from_angle(a) * 7.0, _c(Color(0.45, 0.45, 0.5)), 1.5, true)
+	var b := Vector2(0, -bump)
+	# Trittbrett / Rahmen
+	_poly([b + Vector2(-34, -2), b + Vector2(22, -2), b + Vector2(26, 4), b + Vector2(-34, 4)], Color(0.85, 0.66, 0.08))
+	# Paketkiste hinten
+	_poly([b + Vector2(-40, -34), b + Vector2(-12, -34), b + Vector2(-12, -2), b + Vector2(-40, -2)], yellow)
+	_poly([b + Vector2(-40, -34), b + Vector2(-12, -34), b + Vector2(-12, -30), b + Vector2(-40, -30)], Color(0.82, 0.62, 0.06))
+	# Briefsymbol auf der Kiste
+	_poly([b + Vector2(-34, -24), b + Vector2(-18, -24), b + Vector2(-18, -13), b + Vector2(-34, -13)], Color(0.97, 0.97, 1.0))
+	draw_polyline(PackedVector2Array([b + Vector2(-34, -24), b + Vector2(-26, -17), b + Vector2(-18, -24)]), _c(Color(0.3, 0.3, 0.4)), 1.5, true)
+	# Lenksäule und Lenker
+	draw_line(b + Vector2(22, -2), b + Vector2(16, -40), _c(dark), 3.5, true)
+	draw_line(b + Vector2(12, -41), b + Vector2(21, -43), _c(dark), 3.0, true)
+	# Briefkorb vorne mit Briefen
+	_poly([b + Vector2(20, -24), b + Vector2(36, -24), b + Vector2(34, -10), b + Vector2(22, -10)], Color(0.3, 0.3, 0.36))
+	for i in 3:
+		_poly([b + Vector2(22 + i * 4, -30 + i), b + Vector2(30 + i * 4, -31 + i), b + Vector2(31 + i * 4, -22), b + Vector2(23 + i * 4, -22)],
+			[Color(0.97, 0.97, 1.0), Color(0.95, 0.9, 0.75), Color(0.8, 0.9, 1.0)][i])
+	# Scheinwerfer
+	_e(b + Vector2(24, -34), Vector2(3.5, 3), Color(2.4, 2.2, 1.4))
+	# Sitz
+	_poly([b + Vector2(-12, -18), b + Vector2(2, -18), b + Vector2(2, -14), b + Vector2(-12, -14)], dark)
+	# --- Postbote
+	var p := b + Vector2(-4, 0)
+	var skin := Color(0.96, 0.78, 0.62)
+	# Beine (dunkelblaue Hose) aufs Trittbrett
+	draw_line(p + Vector2(-2, -16), p + Vector2(10, -16), _c(Color(0.15, 0.2, 0.38)), 7.0, true)
+	draw_line(p + Vector2(10, -16), p + Vector2(10, -3), _c(Color(0.15, 0.2, 0.38)), 6.0, true)
+	_e(p + Vector2(13, -2), Vector2(5, 2.5), BLACK)
+	# Oberkörper: gelbe Jacke mit Leuchtstreifen
+	_poly([p + Vector2(-8, -18), p + Vector2(6, -18), p + Vector2(8, -42), p + Vector2(-6, -44)], yellow)
+	draw_line(p + Vector2(-7, -28), p + Vector2(7, -28), _c(Color(1.9, 1.9, 1.9)), 2.5, true)
+	# Umhängetasche
+	draw_line(p + Vector2(-5, -43), p + Vector2(6, -22), _c(Color(0.4, 0.26, 0.14)), 2.5, true)
+	_poly([p + Vector2(-12, -26), p + Vector2(-2, -26), p + Vector2(-2, -16), p + Vector2(-12, -16)], Color(0.45, 0.3, 0.16))
+	# Arm: beim Fahren am Lenker, beim Klingeln mit Paket in die Höhe
+	if stopped:
+		var hand := p + Vector2(24, -64)
+		draw_line(p + Vector2(4, -40), hand, _c(yellow.darkened(0.1)), 5.5, true)
+		_poly([hand + Vector2(-10, -20), hand + Vector2(12, -20), hand + Vector2(12, 0), hand + Vector2(-10, 0)], Color(0.72, 0.5, 0.28))
+		_poly([hand + Vector2(-10, -20), hand + Vector2(12, -20), hand + Vector2(12, -16), hand + Vector2(-10, -16)], Color(0.6, 0.4, 0.2))
+		draw_line(hand + Vector2(1, -20), hand + Vector2(1, 0), _c(Color(0.95, 0.85, 0.55)), 2.0, true)
+		_e(hand + Vector2(-2, 1), Vector2(3, 3), skin)
+	else:
+		draw_line(p + Vector2(4, -40), b + Vector2(17, -41), _c(yellow.darkened(0.1)), 5.5, true)
+		_e(b + Vector2(17, -41), Vector2(3, 3), skin)
+	# Kopf mit Helm und Schnauz
+	var h := p + Vector2(4, -52)
+	_e(h, Vector2(9, 10), skin)
+	_e(h + Vector2(7, 1), Vector2(2.5, 2.2), Color(0.9, 0.62, 0.5))
+	_e(h + Vector2(4, -2), Vector2(1.6, 1.6), BLACK)
+	_poly([h + Vector2(1, 4), h + Vector2(10, 3), h + Vector2(8, 6), h + Vector2(2, 6)], Color(0.35, 0.22, 0.14))
+	if stopped:
+		_e(h + Vector2(6, 7.5), Vector2(2.5, 2), Color(0.4, 0.1, 0.12))
+	# Helm
+	var dome := PackedVector2Array()
+	for i in 13:
+		var a := lerpf(PI, TAU, i / 12.0)
+		dome.append(h + Vector2(cos(a) * 11.0, sin(a) * 10.0 - 3.0))
+	draw_colored_polygon(dome, _c(Color(0.95, 0.95, 0.98)))
+	draw_line(h + Vector2(-11, -3), h + Vector2(14, -3), _c(Color(0.25, 0.25, 0.3)), 2.5, true)
+	draw_line(h + Vector2(-3, -12), h + Vector2(3, -12.5), _c(yellow), 3.0, true)
+
+
 func _draw_robot() -> void:
 	var vib := sin(anim_t * 50.0) * 0.8
 	# Seitenbürste vorne
@@ -1076,15 +1177,19 @@ func _draw_cat() -> void:
 
 func _draw_helmets() -> void:
 	if type_id == "snail" and shell_t > 0.0:
-		DrawUtil.helmet(self, Vector2(-2, -6), Vector2(18, 17))
+		DrawUtil.headwear(self, Vector2(-2, -6), Vector2(18, 17))
 		return
-	if (type_id == "chicken" and headless) or type_id == "cloud":
+	if type_id == "chicken" and headless:
+		return
+	if type_id == "cloud":
+		if Game.xmas:
+			DrawUtil.santa_hat(self, Vector2(6, -14), Vector2(26, 24))
 		return
 	if type_id == "duck" and not flying:
-		DrawUtil.helmet(self, Vector2(11, -15), Vector2(12, 12))
+		DrawUtil.headwear(self, Vector2(11, -15), Vector2(12, 12))
 		return
 	for h in HEADS.get(type_id, []):
-		DrawUtil.helmet(self, h[0], h[1])
+		DrawUtil.headwear(self, h[0], h[1])
 
 
 func _draw_waffles(s: float) -> void:

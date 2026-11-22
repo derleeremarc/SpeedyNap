@@ -17,6 +17,35 @@ static func closed(pts: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
+## Kopfbedeckung je nach Karte: Weltraumhaube auf dem Mond, Nikolausmütze an Weihnachten.
+static func headwear(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	if Game.space:
+		helmet(ci, c, r)
+	elif Game.xmas:
+		santa_hat(ci, c, r)
+
+
+## Rote Nikolausmütze auf einem Kopf (gleiche Mitte/Radien wie die Weltraumhaube),
+## die Spitze hängt nach hinten.
+static func santa_hat(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	var band_y := c.y - r.y * 0.5
+	var red := Color(0.85, 0.08, 0.1)
+	var cone := PackedVector2Array()
+	cone.append(Vector2(c.x - r.x * 0.8, band_y))
+	cone.append(Vector2(c.x - r.x * 0.55, band_y - r.y * 0.75))
+	cone.append(Vector2(c.x - r.x * 0.05, band_y - r.y * 1.05))
+	cone.append(Vector2(c.x + r.x * 0.45, band_y - r.y * 0.8))
+	cone.append(Vector2(c.x + r.x * 0.8, band_y))
+	ci.draw_colored_polygon(cone, red)
+	# Zipfel nach hinten
+	var tip := Vector2(c.x - r.x * 1.15, band_y - r.y * 0.25)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(c.x - r.x * 0.55, band_y - r.y * 0.75),
+		Vector2(c.x - r.x * 0.05, band_y - r.y * 1.05), tip]), red.darkened(0.12))
+	# weisser Rand und Bommel
+	ci.draw_colored_polygon(ellipse(Vector2(c.x, band_y), Vector2(r.x * 0.92, r.y * 0.2)), Color(0.96, 0.96, 1.0))
+	ci.draw_circle(tip, maxf(2.5, r.x * 0.2), Color(0.96, 0.96, 1.0), true, -1.0, true)
+
+
 ## Gläserne Weltraumhaube (Mond-Karte) um einen Kopf.
 static func helmet(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
 	ci.draw_colored_polygon(ellipse(c, r), Color(0.6, 0.85, 1.25, 0.16))

@@ -6,6 +6,7 @@ extends SceneTree
 var main
 var Game
 var frames := 0
+var dj_checked := 0
 var food_checks := 0
 var map_id := OS.get_environment("SN_MAP")
 var diff := int(OS.get_environment("SN_DIFF")) if OS.get_environment("SN_DIFF") != "" else 0
@@ -51,6 +52,16 @@ func _process(_delta: float) -> bool:
 		var before: float = Game.sleep
 		main._buy_sheep()
 		print("  Schaf gekauft (Schlaf ", before, ")")
+	if main != null and main.wave_active and Game.wave == 4 and Game.dj_bought == 0:
+		Game.add_treats(Game.dj_cost())
+		main._buy_dj()
+		print("  DJ gekauft, nächster kostet ", Game.dj_cost())
+	if main != null and Game.dj_bought == 1 and Game.disco_level >= 1.0 and dj_checked == 0:
+		dj_checked = 1
+		print("  Disco läuft, Gegner-Tempo x", Game.disco_speed())
+	if main != null and dj_checked == 1 and Game.dj_bought == 1 and not main.dj_active:
+		dj_checked = 2
+		print("  DJ fertig, Disco ", Game.disco_level)
 	if main != null and Game.sheep_bought == 1 and not main.sheep_active and food_checks < 3:
 		food_checks = 3
 		print("  Schaf fertig, Schlaf ", Game.sleep, ", nächstes Schaf kostet ", Game.sheep_cost())

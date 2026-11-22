@@ -83,6 +83,23 @@ const MAPS := {
 		"music": "moon",
 		"space": true,
 	},
+	# Sonderkarte, die es nur im Dezember gibt: das Wohnzimmer in Weihnachtsstimmung
+	"xmas": {
+		"name": "MAP_XMAS",
+		"path": [Vector2(-220, 600), Vector2(300, 600), Vector2(300, 180), Vector2(700, 180),
+			Vector2(700, 520), Vector2(1000, 520), Vector2(1000, 300), Vector2(1095, 300)],
+		"spots": [Vector2(200, 500), Vector2(200, 300), Vector2(400, 300), Vector2(400, 480),
+			Vector2(500, 90), Vector2(600, 330), Vector2(800, 330), Vector2(900, 410),
+			Vector2(850, 620), Vector2(1100, 420), Vector2(1100, 170), Vector2(800, 90)],
+		"speedy": Vector2(1165, 292),
+		"bed": "basket",
+		"script": "res://scripts/maps/xmas_room.gd",
+		"particles": "snow",
+		"clear": Color(0.24, 0.16, 0.1),
+		"music": "xmas",
+		"xmas": true,
+		"keep_free": [Vector2(1165, 520), Vector2(1165, 620)],   # Christbaum (DJ-Pult nicht davor)
+	},
 }
 
 const ORDER := ["garden", "living", "office", "bedroom", "city", "moon"]
@@ -92,13 +109,27 @@ static func get_map(id: String) -> Dictionary:
 	return MAPS.get(id, MAPS["garden"])
 
 
+## Im Dezember gibt es zusätzlich die Weihnachtsstube (SN_MONTH=12 zum Testen).
+static func is_december() -> bool:
+	var month := int(OS.get_environment("SN_MONTH")) if OS.get_environment("SN_MONTH") != "" \
+		else int(Time.get_date_dict_from_system()["month"])
+	return month == 12
+
+
+static func available() -> Array:
+	return ORDER + ["xmas"] if is_december() else ORDER
+
+
 static func random_id() -> String:
-	return ORDER.pick_random()
+	return available().pick_random()
 
 
 static func next_id(id: String, step: int) -> String:
-	var i := ORDER.find(id)
-	return ORDER[posmod(i + step, ORDER.size())]
+	var list := available()
+	var i := list.find(id)
+	if i < 0:
+		i = 0
+	return list[posmod(i + step, list.size())]
 
 
 ## Weg als Kurve mit abgerundeten Ecken.

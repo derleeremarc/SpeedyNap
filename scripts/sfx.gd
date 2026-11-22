@@ -43,14 +43,17 @@ const SOUNDS := {
 	"erwachet": ["erwachet"],
 	"holy": ["holy"],
 	"kids_scream": ["kids_scream"],
+	"doorbell": ["doorbell"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
-const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0}
-const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon"}
+const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0}
+const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon", "xmas": "music_xmas"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
 const MUSIC_DB := -17.0
 const REGGAE_DB := -9.0
+const DJ_DB := -8.0
+const DJ_BPM := 120.0
 
 var _streams := {}
 var _pool: Array[AudioStreamPlayer] = []
@@ -63,6 +66,8 @@ var _music_track := ""
 var _music_on := false
 var _reggae: AudioStreamPlayer
 var _reggae_count := 0
+var _dj: AudioStreamPlayer
+var _dj_on := false
 var _flame: AudioStreamPlayer
 var _flame_ping := -10.0
 var _flame_on := false
@@ -84,6 +89,7 @@ func _ready() -> void:
 	_music = _make_loop("lullaby")
 	_music_track = "lullaby"
 	_reggae = _make_loop("reggae")
+	_dj = _make_loop("dj")
 	_load_effects()
 
 
@@ -165,7 +171,7 @@ func set_music(track: String) -> void:
 
 func music_start() -> void:
 	_music_on = true
-	if _reggae_count == 0:
+	if _reggae_count == 0 and not _dj_on:
 		_fade(_music, MUSIC_DB, 2.0)
 
 
@@ -177,17 +183,45 @@ func music_stop() -> void:
 ## Der Trailrunner bringt seine eigene Musik mit: Reggae statt Hintergrundmusik.
 func reggae_start() -> void:
 	_reggae_count += 1
-	if _reggae_count == 1:
+	if _reggae_count == 1 and not _dj_on:
 		_fade(_music, -80.0, 0.6)
 		_fade(_reggae, REGGAE_DB, 0.8)
 
 
 func reggae_stop() -> void:
 	_reggae_count = maxi(0, _reggae_count - 1)
-	if _reggae_count == 0:
+	if _reggae_count == 0 and not _dj_on:
 		_fade(_reggae, -80.0, 1.2)
 		if _music_on:
 			_fade(_music, MUSIC_DB, 2.0)
+
+
+## Der DJ legt auf: seine Musik übertönt alles andere (auch den Reggae).
+func dj_start() -> void:
+	_dj_on = true
+	_fade(_music, -80.0, 0.4)
+	_fade(_reggae, -80.0, 0.4)
+	_dj.stop()
+	_dj.volume_db = DJ_DB
+	_dj.play()
+
+
+func dj_stop() -> void:
+	if not _dj_on:
+		return
+	_dj_on = false
+	_fade(_dj, -80.0, 0.8)
+	if _reggae_count > 0:
+		_fade(_reggae, REGGAE_DB, 1.0)
+	elif _music_on:
+		_fade(_music, MUSIC_DB, 2.0)
+
+
+## Taktschläge seit Beginn des DJ-Stücks (zum Tanzen im Takt).
+func dj_beat() -> float:
+	if _dj.playing:
+		return _dj.get_playback_position() * DJ_BPM / 60.0
+	return Time.get_ticks_msec() / 1000.0 * DJ_BPM / 60.0
 
 
 ## Spielt einen Effekt. min_gap = Mindestabstand in Sekunden zum letzten gleichen Sound.
@@ -275,6 +309,9 @@ func reset_loops() -> void:
 	if _reggae_count > 0:
 		_reggae_count = 0
 		_fade(_reggae, -80.0, 0.8)
+	if _dj_on:
+		_dj_on = false
+		_fade(_dj, -80.0, 0.5)
 
 
 ## Zählerstand einer Schleife (für Tests).

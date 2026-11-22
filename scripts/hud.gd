@@ -7,6 +7,7 @@ signal start_wave_pressed
 signal speed_pressed
 signal sound_pressed
 signal sheep_pressed
+signal dj_pressed
 signal upgrades_pressed
 signal build_pressed(type_id: String)
 signal upgrade_pressed
@@ -31,6 +32,27 @@ class SheepIcon extends Control:
 
 	func _draw() -> void:
 		Sheep.paint(self, Vector2(size.x / 2.0 - 3.0, size.y * 0.4), 0.72, 0.0, false)
+
+
+## DJ-Pult-Symbol für den Kauf-Knopf oben.
+class DJIcon extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(size.x / 2.0, size.y * 0.42)
+		# Schallplatte
+		draw_circle(c, 15.0, Color(0.06, 0.06, 0.08), true, -1.0, true)
+		for r: float in [8.5, 11.0, 13.5]:
+			draw_arc(c, r, 0.0, TAU, 24, Color(0.3, 0.3, 0.36), 1.0, true)
+		draw_circle(c, 5.5, Color(1.0, 0.35, 0.65), true, -1.0, true)
+		draw_circle(c, 1.5, Color(0.06, 0.06, 0.08), true, -1.0, true)
+		draw_arc(c, 12.0, -2.4, -1.7, 8, Color(1.6, 1.6, 1.9, 0.7), 1.5, true)
+		# Kopfhörer darüber
+		draw_arc(c + Vector2(0, -1), 18.0, PI + 0.3, TAU - 0.3, 18, Color(0.85, 0.85, 0.95), 3.0, true)
+		for side: float in [-1.0, 1.0]:
+			draw_colored_polygon(DrawUtil.ellipse(c + Vector2(side * 17.5, 2), Vector2(4.5, 7.5)), Color(0.85, 0.85, 0.95))
+			draw_circle(c + Vector2(side * 17.5, 2), 2.2, Color(2.0, 0.6, 2.0), true, -1.0, true)
 
 
 class TowerPreview extends Control:
@@ -68,6 +90,8 @@ var speed_button: Button
 var sound_button: Button
 var sheep_button: Button
 var sheep_price: Label
+var dj_button: Button
+var dj_price: Label
 var upgrades_button: Button
 var menu_panel: PanelContainer
 var menu_box: VBoxContainer
@@ -252,6 +276,18 @@ func _build_top_bar() -> void:
 	sheep_price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sheep_button.add_child(sheep_price)
 	row.add_child(sheep_button)
+	dj_button = _button("", Vector2(66, 52), 0, func(): dj_pressed.emit())
+	dj_button.tooltip_text = L.t("DJ_TIP")
+	var dj_icon := DJIcon.new()
+	dj_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dj_button.add_child(dj_icon)
+	dj_price = _label("100", 12, Color(1.0, 0.85, 0.4))
+	dj_price.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	dj_price.offset_top = -17
+	dj_price.offset_bottom = -1
+	dj_price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dj_button.add_child(dj_price)
+	row.add_child(dj_button)
 	wave_button = _button(L.t("WAVE_START") % 1, Vector2(180, 52), 0, func(): start_wave_pressed.emit())
 	row.add_child(wave_button)
 
@@ -626,6 +662,13 @@ func set_sheep(enabled: bool, cost: int) -> void:
 	sheep_button.disabled = not enabled
 	sheep_price.text = str(cost)
 	for c in sheep_button.get_children():
+		c.modulate = Color(1, 1, 1, 1.0 if enabled else 0.4)
+
+
+func set_dj(enabled: bool, cost: int) -> void:
+	dj_button.disabled = not enabled
+	dj_price.text = str(cost)
+	for c in dj_button.get_children():
 		c.modulate = Color(1, 1, 1, 1.0 if enabled else 0.4)
 
 

@@ -12,6 +12,8 @@ const MAX_SLEEP := 100.0
 const WAVE_COUNTS := [6, 12, 18]   ## wählbare Spiellängen
 const ENDLESS_AFTER := 12            ## Endlosmodus beginnt nach so vielen Wellen
 const SHEEP_SLEEP := 20.0
+const DJ_TIME := 15.0     ## so lange legt der DJ auf (Sekunden Spielzeit)
+const DJ_SLOW := 0.5      ## Gegner kommen beim Tanzen nur halb so schnell voran
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
@@ -30,6 +32,8 @@ var sleep := MAX_SLEEP
 var wave := 0
 var over := false
 var sheep_bought := 0
+var dj_bought := 0
+var disco_level := 0.0   ## 0..1: wie stark gerade Disco ist (DJ legt auf)
 var kills := 0
 var kill_points := 0
 
@@ -44,6 +48,7 @@ var loadout: Array = DEFAULT_LOADOUT.duplicate()   ## die gewählten Türme
 var bricks = null          ## liegende Steine der Klötzlikanone (BrickField)
 var slime = null           ## Schleimspur der Schnecken (SlimeTrail)
 var space := false         ## Mond-Karte: Weltraumhauben für alle
+var xmas := false          ## Weihnachtsstube: Nikolausmützen für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var persist := true        ## false in automatischen Tests: nichts speichern
 
@@ -54,6 +59,10 @@ var path_curve: Curve2D
 
 func _ready() -> void:
 	load_settings()
+	# Im Manifest ist die Ausrichtung frei (sonst warnt der Play Store wegen grosser Bildschirme),
+	# gespielt wird aber immer quer - in beide Richtungen.
+	if OS.has_feature("android"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
 
 
 func diff() -> Dictionary:
@@ -66,6 +75,8 @@ func reset() -> void:
 	wave = 0
 	over = false
 	sheep_bought = 0
+	dj_bought = 0
+	disco_level = 0.0
 	kills = 0
 	kill_points = 0
 	endless_time = 0.0
@@ -114,6 +125,16 @@ func disturb(amount: float) -> void:
 ## Schafe gibt es auch während der Wellen, auch sie werden teurer.
 func sheep_cost() -> int:
 	return 50 + sheep_bought * 25
+
+
+## Der DJ kostet 100 Leckerlis und wird jedes Mal teurer.
+func dj_cost() -> int:
+	return 100 + dj_bought * 50
+
+
+## Tempo-Faktor für Gegner: beim Tanzen langsamer.
+func disco_speed() -> float:
+	return lerpf(1.0, DJ_SLOW, disco_level)
 
 
 ## Speedy schläft wieder tiefer (z.B. nach Nassfutter).

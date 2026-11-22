@@ -16,7 +16,9 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Musik - Garten, Wohnzimmer, Büro, Schlafzimmer (Spieluhr).mp3 | freesound_community-music-box-34179.mp3 | lullaby |
 | Musik - Stadt.mp3 | City Music.mp3 | music_city |
 | Musik - Mond.mp3 | Moon Music.mp3 | music_moon |
+| Musik - Weihnachten.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | music_xmas |
 | Musik - Trailrunner (Reggae).mp3 | Reggae.mp3 | reggae |
+| DJ - Slowdown.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | dj (ab dem Drop, 15.97-47.5 s) |
 | Turm - Bauen und Verkaufen.mp3 | Build.mp3 | build |
 | Turm - Tauschen.mp3 | Upgrade.mp3 | swap |
 | Turm - Upgrade auf Stufe 2.mp3 | Upgrade 1.mp3 | upgrade_1 |
@@ -43,6 +45,8 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Gegner - Kuh (Muh).mp3 | Moo.mp3 | moo |
 | Gegner - Kuh wütend.mp3 | crazy moo.mp3 | moo_angry |
 | Gegner - Schnecke (Schleim).mp3 | Slime Snail.mp3 | slime_1..3 |
+| Gegner - Postbote Fahrzeug.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | scooter |
+| Gegner - Postbote Türklingel.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | doorbell |
 | Gegner - Huhn (Gackern).mp3 | Chicken.mp3 | chicken |
 | Gegner - Ente (Quaken).mp3 | Duck.mp3 | duck |
 | Gegner - Gewitterwolke (Regen und Donner).mp3 | Cloud.mp3 | rain, thunder_1..3 |

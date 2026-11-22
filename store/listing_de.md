@@ -37,8 +37,9 @@ STÖRENFRIEDE MIT EIGENEN TRICKS
 • Waschbären klauen Leckerlis und fressen deine Gurken
 • Dazu Mäuse, Kätzchen, Krähen, Bienenschwärme und Terrier
 
-ACHT ENDGEGNER IN WECHSELNDER REIHENFOLGE
+NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE
 • Der Staubsaugerroboter
+• Der Postbote auf seinem Elektro-Töffli: „Ding-Dong! Paket!“
 • Nichte und Neffe: klein, blond und sehr, sehr laut
 • Der Nachbar mit seinem Rasenmäher
 • Der Trailrunner, der seinen eigenen Reggae mitbringt
@@ -47,11 +48,11 @@ ACHT ENDGEGNER IN WECHSELNDER REIHENFOLGE
 • Zwei äusserst hartnäckige Besucher mit Zeitschriften-Trolley
 • Speedys Doppelgänger, der sich als Speedy ausgibt
 
-SCHÄFCHEN ZÄHLEN
-Wird es knapp, kauf mit deinen Leckerlis ein Schaf: Es springt über Speedy, und er schläft wieder tiefer.
+SCHÄFCHEN ZÄHLEN UND DISCO
+Wird es knapp, kauf mit deinen Leckerlis ein Schaf: Es springt über Speedy, und er schläft wieder tiefer. Oder hol den DJ: Bei Discolicht tanzen alle Gegner zur Musik und kommen kaum noch vorwärts.
 
 SECHS SCHAUPLÄTZE
-Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube.
+Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Und nur im Dezember: die Weihnachtsstube, in der alle eine Nikolausmütze tragen.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen

@@ -32,9 +32,10 @@ const WAVE_PLANS := {
 	12: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
 	18: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
 }
-const BOSSES := ["robot", "mistress", "master", "doppelganger", "neighbor", "rasta", "witnesses", "kids"]
-## Die ersten beiden Endgegner kommen immer aus der leichteren Gruppe, danach die stärkeren.
-const EASY_BOSSES := ["robot", "kids", "neighbor", "rasta"]
+const BOSSES := ["robot", "postman", "mistress", "master", "doppelganger", "neighbor", "rasta", "witnesses", "kids"]
+## Stufen: der erste Endgegner ist leicht, der zweite mittel, danach kommen die schweren.
+const EASY_BOSSES := ["robot", "postman"]
+const MEDIUM_BOSSES := ["kids", "neighbor", "rasta"]
 const HARD_BOSSES := ["mistress", "master", "doppelganger", "witnesses"]
 
 const VIGNETTE_SHADER := """
@@ -118,6 +119,7 @@ var shake := 0.0
 var hit_pulse := 0.0
 var last_sleep := Game.MAX_SLEEP
 var sheep_active := false
+var dj_active := false
 var endless_active := false
 var endless_acc := 0.0
 var endless_boss_t := 0.0
@@ -168,6 +170,7 @@ func _ready() -> void:
 	add_child(bricks)
 	Game.bricks = bricks
 	Game.space = map.get("space", false)
+	Game.xmas = map.get("xmas", false)
 	Sfx.set_space(Game.space)
 	Sfx.set_music(map.get("music", "lullaby"))
 
@@ -192,6 +195,10 @@ func _ready() -> void:
 
 	_add_particles(map["particles"])
 
+	var disco := DiscoLights.new()
+	disco.z_index = 44
+	add_child(disco)
+
 	camera = Camera2D.new()
 	camera.position = Vector2(640, 360)
 	add_child(camera)
@@ -205,6 +212,7 @@ func _ready() -> void:
 	hud.speed_pressed.connect(_toggle_speed)
 	hud.sound_pressed.connect(_toggle_sound)
 	hud.sheep_pressed.connect(_buy_sheep)
+	hud.dj_pressed.connect(_buy_dj)
 	hud.upgrades_pressed.connect(_next_upgrade)
 	hud.build_pressed.connect(_on_build)
 	hud.upgrade_pressed.connect(_on_upgrade)
@@ -270,6 +278,16 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 8.0
 			p.scale_amount_min = 0.05
 			p.scale_amount_max = 0.12
+		"snow":
+			# Glitzer, der wie Schnee langsam herunterrieselt
+			col = Color(1.8, 1.8, 2.1, 0.7)
+			p.amount = 45
+			p.lifetime = 12.0
+			p.direction = Vector2(0.15, 1)
+			p.initial_velocity_min = 8.0
+			p.initial_velocity_max = 18.0
+			p.scale_amount_min = 0.05
+			p.scale_amount_max = 0.13
 		"stars":
 			col = Color(1.5, 1.6, 2.2, 0.8)
 			p.amount = 40
@@ -481,12 +499,14 @@ func _next_boss() -> String:
 	if boss_bag.is_empty():
 		if _boss_round == 0:
 			var easy: Array = EASY_BOSSES.duplicate()
+			var medium: Array = MEDIUM_BOSSES.duplicate()
 			var hard: Array = HARD_BOSSES.duplicate()
 			easy.shuffle()
+			medium.shuffle()
 			hard.shuffle()
-			var rest: Array = easy.slice(2) + hard.slice(2)
+			var rest: Array = easy.slice(1) + medium.slice(1) + hard.slice(2)
 			rest.shuffle()
-			boss_bag = easy.slice(0, 2) + hard.slice(0, 2) + rest
+			boss_bag = [easy[0], medium[0]] + hard.slice(0, 2) + rest
 		else:
 			boss_bag = BOSSES.duplicate()
 			boss_bag.shuffle()
@@ -511,6 +531,9 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.4)
 		"robot":
 			Fx.float_text(Vector2(640, 170), L.t("ROBOT_START"), Color(0.6, 1.6, 2.2), 24, 40, 2.2)
+			Game.shake(0.4)
+		"postman":
+			Fx.float_text(Vector2(640, 170), L.t("POSTMAN_START"), Color(2.2, 1.9, 0.5), 24, 40, 2.2)
 			Game.shake(0.4)
 		"master":
 			Game.shake(0.4)
@@ -638,6 +661,54 @@ func _template_value(index: int) -> int:
 func _refresh_sheep() -> void:
 	if hud != null:
 		hud.set_sheep(_sheep_available(), Game.sheep_cost())
+		hud.set_dj(_dj_available(), Game.dj_cost())
+
+
+## Den DJ gibt es nur, wenn Gegner unterwegs sind (sonst tanzt ja keiner), und nur einen aufs Mal.
+func _dj_available() -> bool:
+	return not Game.over and not Game.show_setup and not dj_active \
+		and (wave_active or endless_active) and Game.treats >= Game.dj_cost()
+
+
+## Platz fürs DJ-Pult in Speedys Nähe, möglichst weit weg von Weg und Bauplätzen.
+func _dj_spot() -> Vector2:
+	var best := speedy_pos + Vector2(-20, 150)
+	var best_score := -1.0
+	var pts: PackedVector2Array = curve.get_baked_points()
+	for off: Vector2 in [Vector2(-20, 170), Vector2(-20, -170), Vector2(-190, 120), Vector2(-190, -120),
+			Vector2(-210, 0), Vector2(-120, 190), Vector2(-120, -190), Vector2(40, 190), Vector2(40, -190),
+			Vector2(-300, 60), Vector2(-300, -60), Vector2(-60, 240), Vector2(-60, -240), Vector2(30, 260)]:
+		var p := speedy_pos + off
+		if p.x < 80.0 or p.x > 1210.0 or p.y < 190.0 or p.y > 600.0:
+			continue
+		var d := 1000.0
+		for s in spots:
+			d = minf(d, p.distance_to(s["pos"]) * 0.7)
+		for k: Vector2 in map.get("keep_free", []):
+			d = minf(d, p.distance_to(k) * 0.7)
+		for q in pts:
+			d = minf(d, p.distance_to(q))
+		if d > best_score:
+			best_score = d
+			best = p
+	return best
+
+
+func _buy_dj() -> void:
+	if not _dj_available():
+		return
+	Game.spend(Game.dj_cost())
+	Game.dj_bought += 1
+	dj_active = true
+	var dj := DJ.new()
+	dj.z_index = 30
+	add_child(dj)
+	dj.start(_dj_spot())
+	dj.tree_exited.connect(func():
+		dj_active = false
+		if is_inside_tree():
+			_refresh_sheep())
+	_refresh_sheep()
 
 
 ## Schafe gibt es jederzeit (auch während einer Welle), aber immer nur eines aufs Mal.

@@ -3,7 +3,7 @@ extends SceneTree
 ## Er baut reihum die gewählten Türme auf die Plätze mit der besten Wegabdeckung,
 ## rüstet mit dem Rest auf und kauft ein Schaf, wenn Speedy unruhig wird.
 ## Umgebungsvariablen: SN_MAP, SN_DIFF, SN_WAVES, SN_LOADOUT (kommagetrennt),
-## SN_HP (Faktor auf die Gegner-Lebenspunkte, zum Vergleichen).
+## SN_HP (Faktor auf die Gegner-Lebenspunkte, zum Vergleichen), SN_BOSSES (feste Endgegner-Reihenfolge).
 
 var main
 var Game
@@ -38,6 +38,8 @@ func _process(_d: float) -> bool:
 		if OS.get_environment("SN_LOADOUT") != "":
 			Game.loadout = Array(OS.get_environment("SN_LOADOUT").split(","))
 		main._on_setup_play()
+		if OS.get_environment("SN_BOSSES") != "":
+			main.boss_bag = Array(OS.get_environment("SN_BOSSES").split(","))
 		# Plätze nach Wegabdeckung sortieren
 		var pts: PackedVector2Array = main.curve.get_baked_points()
 		for i in main.spots.size():

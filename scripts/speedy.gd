@@ -118,11 +118,10 @@ func _draw() -> void:
 		_draw_back()
 	else:
 		_draw_side()
-	if space:
-		if on_back and not awake:
-			DrawUtil.helmet(self, Vector2(-46, 4), Vector2(29, 30))
-		else:
-			DrawUtil.helmet(self, Vector2(-38, -24), Vector2(30, 32))
+	if on_back and not awake:
+		DrawUtil.headwear(self, Vector2(-46, 4), Vector2(29, 30))
+	else:
+		DrawUtil.headwear(self, Vector2(-38, -24), Vector2(30, 32))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_bed_front()
 

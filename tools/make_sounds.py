@@ -43,14 +43,18 @@ CLIPS = {
     "bricks_2": ("Turm - Klötzlikanone.mp3", 5.34, 7.04, -16, False),
     "upgrade_1": ("Turm - Upgrade auf Stufe 2.mp3", 0.18, 1.70, -15, False),
     "upgrade_2": ("Turm - Upgrade auf Stufe 3.mp3", 0.0, 2.25, -15, False),
+    "scooter": ("Gegner - Postbote Fahrzeug.mp3", 14.0, 30.0, -19, True),
+    "doorbell": ("Gegner - Postbote Türklingel.mp3", 0.0, 2.7, -14, False),
 }
 MUSIC = {
     "music_city": ("Musik - Stadt.mp3", 0.0, 159.0),
     "music_moon": ("Musik - Mond.mp3", 0.0, 144.8),
+    "dj": ("DJ - Slowdown.mp3", 15.97, 47.5),
+    "music_xmas": ("Musik - Weihnachten.mp3", 0.0, 27.94),   # ab dem Drop, Hauptteil (120 BPM)
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain"}
-NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter"}
+NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas"}
 
 
 def run(args):
@@ -127,7 +131,7 @@ if __name__ == "__main__":
     names = [a for a in sys.argv[1:] if not a.startswith("--")]
     if names:
         CLIPS = {k: v for k, v in CLIPS.items() if k in names}
-        MUSIC = {}
+        MUSIC = {k: v for k, v in MUSIC.items() if k in names}
     if "--only-space" not in sys.argv:
         make_clips()
     make_space(names)

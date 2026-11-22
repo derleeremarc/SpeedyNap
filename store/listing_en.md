@@ -37,8 +37,9 @@ PESTS WITH THEIR OWN TRICKS
 • Raccoons steal treats and eat your cucumbers
 • Plus mice, kittens, crows, bee swarms and terriers
 
-EIGHT BOSSES IN CHANGING ORDER
+NINE BOSSES IN CHANGING ORDER
 • The robot vacuum
+• The mailman on his electric three-wheeler: "Ding-dong! Parcel!"
 • Niece and nephew: small, blond and very, very loud
 • The neighbor with his lawnmower
 • The trail runner who brings his own reggae
@@ -47,11 +48,11 @@ EIGHT BOSSES IN CHANGING ORDER
 • Two extremely persistent visitors with a magazine trolley
 • Speedy's doppelganger, who pretends to be Speedy
 
-COUNTING SHEEP
-When things get tight, spend your treats on a sheep: it jumps over Speedy and he sleeps deeper again.
+COUNTING SHEEP AND DISCO
+When things get tight, spend your treats on a sheep: it jumps over Speedy and he sleeps deeper again. Or call the DJ: under the disco lights every enemy dances to the music and barely moves forward.
 
 SIX LOCATIONS
-Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course.
+Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course. And in December only: the Christmas room, where everyone wears a Santa hat.
 
 FOR QUICK BREAKS AND LONG EVENINGS
 • 6, 12 or 18 waves on three difficulty levels
