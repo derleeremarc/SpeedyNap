@@ -12,40 +12,50 @@ Protect Speedy the cat's nap with cucumbers, chilis and disco lasers!
 
 Shh... Speedy is asleep.
 
-Speedy, the black cat, is curled up on his cushion, dreaming of tuna. But the whole neighborhood seems determined to wake him up: mice, crows, raccoons, a yappy terrier – and worst of all, the neighbor's cat, who looks exactly like him.
+Speedy, the black cat, is curled up on his cushion, dreaming of tuna. But the whole neighborhood seems determined to wake him up: mice, cows, chickens, a yappy terrier, the neighbor with his lawnmower – and worst of all, the neighbor's cat, who looks exactly like him.
 
 Build towers, upgrade them and keep the pests away before they reach Speedy. Because if he wakes up, he'll be seriously grumpy.
 
-TOWERS THAT GET CRAZIER AND CRAZIER
+SIX TOWERS – TAKE FOUR WITH YOU
+Pick your four towers before every game:
 • Yarn Launcher – all the way up to the Twin Yarn Gatling
 • Lawn Sprinkler – all the way up to the Monsoon Machine 3000
 • Cucumber Catapult – lays explosive cucumbers on the path. Cats hate them!
 • Chili Flamethrower – all the way up to the Carolina Reaper Inferno
 • Laser Pointer – all the way up to the Disco Laser Inferno. Cats chase the dot!
+• Waffle Iron – hurls sticky waffles and loves bosses
 
 PESTS WITH THEIR OWN TRICKS
+• Cows get angry and charge with glowing red eyes
+• Snails lay slippery slime trails and hide in their shells
+• Chickens lose their heads and keep flying anyway
+• Ducks crash and waddle on
+• Thunderclouds zap Speedy until you chase them away
 • Marmots pop up out of the ground anywhere
-• Beavers gnaw on wood and knock out towers with their tails
+• Beavers knock out towers with their tails
 • Raccoons steal treats and eat your cucumbers
-• Bee swarms and crows fly straight at Speedy
-• Little kittens pad along in whole swarms
+• Plus mice, kittens, crows, bee swarms and terriers
 
-FOUR BOSSES
+EIGHT BOSSES IN CHANGING ORDER
 • The robot vacuum
+• Niece and nephew: small, blond and very, very loud
+• The neighbor with his lawnmower
+• The trail runner who brings his own reggae
 • Cat Mom on her indoor bike
 • Cat Dad on crutches with a cast on his leg: "Bad kitty!"
+• Two extremely persistent visitors with a magazine trolley
 • Speedy's doppelganger, who pretends to be Speedy
 
 COUNTING SHEEP
-When things get tight, buy a sheep: it jumps over Speedy and he sleeps deeper again.
+When things get tight, spend your treats on a sheep: it jumps over Speedy and he sleeps deeper again.
 
-FOUR LOCATIONS
-Garden, living room, office and bedroom – each with its own path and its own sleeping spot for Speedy.
+SIX LOCATIONS
+Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course.
 
 FOR QUICK BREAKS AND LONG EVENINGS
-• 12 waves on three difficulty levels
+• 6, 12 or 18 waves on three difficulty levels
 • Endless mode: how long can Speedy sleep?
-• Scores and high scores for every level
+• Scores and high scores for every level and game length
 • English and German
 • No ads, no in-app purchases, works offline
 

@@ -9,16 +9,23 @@ extends SceneTree
 ##          Endgegner direkt auf den Weg setzen: [[Typ, Wegstrecke, Frame]]]
 const SHOTS := [
 	["01_menu", "garden", {}, 0, 40, "menu", []],
-	["02_garden_robot", "garden", {0: ["sprinkler", 1], 1: ["yarn", 1], 3: ["yarn", 1], 4: ["yarn", 2],
-		6: ["laser", 1], 7: ["sprinkler", 0], 8: ["laser", 0], 9: ["laser", 0]}, 5, 520, "", [["robot", 1180.0, 380]]],
-	["03_living_chili", "living", {0: ["chili", 2], 1: ["yarn", 1], 2: ["chili", 1], 3: ["cucumber", 1], 5: ["laser", 2],
-		6: ["sprinkler", 1], 7: ["chili", 0], 9: ["yarn", 1], 10: ["cucumber", 0]}, 8, 560, "", []],
-	["04_office_master", "office", {1: ["yarn", 2], 2: ["cucumber", 1], 3: ["yarn", 1], 4: ["laser", 1],
-		5: ["chili", 1], 6: ["sprinkler", 2], 9: ["laser", 0], 10: ["yarn", 1], 11: ["cucumber", 1]}, 10, 372, "", [["master", 1400.0, 330]]],
-	["05_bedroom_sheep", "bedroom", {0: ["yarn", 1], 2: ["cucumber", 1], 3: ["chili", 1], 4: ["laser", 1],
-		5: ["sprinkler", 0], 6: ["yarn", 2], 8: ["chili", 0], 9: ["laser", 1]}, 7, 470, "sheep", [["mistress", 760.0, 300]]],
-	["06_build_menu", "living", {0: ["chili", 1], 1: ["yarn", 1], 3: ["cucumber", 0], 5: ["laser", 1]}, 3, 420, "build", []],
-	["07_score", "office", {1: ["yarn", 2], 3: ["chili", 2], 4: ["laser", 2], 6: ["chili", 1], 9: ["laser", 1]}, 12, 300, "score", []],
+	["02_garden_animals", "garden", {0: ["sprinkler", 1], 1: ["yarn", 1], 3: ["yarn", 1], 4: ["yarn", 2],
+		6: ["laser", 1], 7: ["sprinkler", 0], 8: ["laser", 0], 9: ["waffle", 1]}, 5, 520, "",
+		[["robot", 1180.0, 380], ["chicken", 700.0, 470], ["duck", 520.0, 480], ["cow", 900.0, 430]]],
+	["03_moon_kids", "moon", {0: ["yarn", 1], 2: ["waffle", 2], 3: ["laser", 1], 4: ["yarn", 1],
+		5: ["yarn", 1], 6: ["waffle", 1], 7: ["yarn", 2], 9: ["laser", 0]}, 8, 520, "",
+		[["kids", 1400.0, 300], ["snail", 820.0, 400], ["cow", 1100.0, 420]]],
+	["04_city_neighbor", "city", {0: ["yarn", 1], 2: ["cucumber", 1], 3: ["yarn", 1], 4: ["waffle", 2],
+		6: ["sprinkler", 1], 7: ["yarn", 2], 8: ["waffle", 1], 11: ["sprinkler", 0]}, 8, 500, "",
+		[["neighbor", 430.0, 260], ["rasta", 860.0, 300]]],
+	["05_office_master", "office", {1: ["yarn", 2], 2: ["cucumber", 1], 3: ["yarn", 1], 4: ["laser", 1],
+		5: ["yarn", 1], 6: ["sprinkler", 2], 9: ["laser", 0], 10: ["yarn", 1], 11: ["cucumber", 1]}, 8, 372, "",
+		[["master", 1400.0, 330]]],
+	["06_bedroom_sheep", "bedroom", {0: ["yarn", 1], 2: ["cucumber", 1], 3: ["chili", 1], 4: ["laser", 1],
+		5: ["yarn", 0], 6: ["yarn", 2], 8: ["chili", 0], 9: ["laser", 1]}, 7, 470, "sheep",
+		[["mistress", 760.0, 300], ["cloud", 99999.0, 440]]],
+	["07_towers", "living", {}, 0, 60, "loadout", []],
+	["08_score", "city", {1: ["yarn", 2], 3: ["chili", 2], 4: ["laser", 2], 6: ["chili", 1], 8: ["laser", 1]}, 12, 300, "score", []],
 ]
 
 var lang := "de"
@@ -44,6 +51,9 @@ func _next() -> void:
 	Game.show_setup = true
 	Game.difficulty = 0
 	Game.endless = false
+	Game.wave_count = 12
+	Game.loadout = ["yarn", "cucumber", "laser", "waffle"]
+	Game.highscores.fill(0)
 	Engine.time_scale = 1.0
 	if step == 0:
 		change_scene_to_file("res://scenes/main.tscn")
@@ -67,10 +77,20 @@ func _process(_delta: float) -> bool:
 		main = current_scene
 		if s[5] == "menu":
 			return false
+		if s[5] == "loadout":
+			main.hud.show_loadout()
+			return false
 		main._on_setup_play()
-		Game.loadout = Game.ALL_TOWERS.duplicate()  # Screenshots zeigen alle Türme
-		Game.add_treats(4000)
+		main.boss_bag = ["robot", "kids", "mistress", "master"]  # feste, storetaugliche Auswahl
 		var towers: Dictionary = s[2]
+		# Wie im Spiel: höchstens 4 Turmarten pro Bild
+		var used: Array = []
+		for i in towers:
+			if not used.has(towers[i][0]):
+				used.append(towers[i][0])
+		assert(used.size() <= Game.MAX_TOWER_TYPES)
+		Game.loadout = used
+		Game.add_treats(4000)
 		for i in towers:
 			main.selected_spot = i
 			main._on_build(towers[i][0])
@@ -88,12 +108,8 @@ func _process(_delta: float) -> bool:
 			var boss = main.world.get_child(main.world.get_child_count() - 1)
 			boss.progress = b[1]
 			boss.position = boss._sample(b[1])
-	if s[5] == "sheep" and frames == s[4] - 70:
+	if s[5] == "sheep" and frames == s[4] - 52:
 		main._buy_sheep()
-	if s[5] == "build" and frames == s[4] - 10:
-		Game.add_treats(100)
-		main.selected_spot = 7
-		main.hud.show_build_menu()
 	if s[5] == "score" and frames == s[4] - 150:
 		main._deselect()
 		Game.kills = 382
