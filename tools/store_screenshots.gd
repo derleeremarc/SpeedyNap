@@ -6,28 +6,29 @@ extends SceneTree
 ## Ergebnis: store/screenshots/<sprache>/01_... .png
 
 ## Szenen: [Name, Karte, Türme {Platz: [Typ, Upgrades]}, Welle (die gestartet wird), Bildzeitpunkt in Frames, Extra,
-##          Endgegner direkt auf den Weg setzen: [[Typ, Wegstrecke, Frame]]]
+##          Endgegner direkt auf den Weg setzen: [[Typ, Wegstrecke, Frame, (Aktion so viele Frames vor dem Bild)]]]
+## Wellen ohne eigenen Endgegner (12er-Spiel: 4, 7, 10 und 12 haben einen) - die Bosse setzen wir selbst.
 const SHOTS := [
 	["01_menu", "garden", {}, 0, 40, "menu", []],
 	["02_garden_animals", "garden", {0: ["sprinkler", 1], 1: ["yarn", 1], 3: ["yarn", 1], 4: ["yarn", 2],
 		6: ["laser", 1], 7: ["sprinkler", 0], 8: ["laser", 0], 9: ["waffle", 1]}, 5, 520, "",
 		[["robot", 1180.0, 380], ["chicken", 700.0, 470], ["duck", 520.0, 480], ["cow", 900.0, 430]]],
-	["03_moon_kids", "moon", {0: ["yarn", 1], 2: ["waffle", 2], 3: ["laser", 1], 4: ["yarn", 1],
+	["03_mountain_snowcat", "mountain", {0: ["snowball", 1], 2: ["snowball", 2], 3: ["yarn", 1], 4: ["waffle", 1],
+		6: ["snowball", 1], 7: ["laser", 1], 9: ["yarn", 2], 11: ["snowball", 0]}, 8, 520, "",
+		[["snowcat", 420.0, 300, 30], ["skier", 1150.0, 380, 40]]],
+	["04_dino_trex", "dino", {1: ["bubbles", 1], 2: ["dryer", 1], 3: ["yarn", 2], 5: ["bubbles", 2],
+		6: ["chili", 1], 8: ["dryer", 0], 9: ["yarn", 1], 10: ["chili", 0]}, 6, 520, "",
+		[["trex", 1150.0, 300, 24]]],
+	["05_school_teacher", "school", {0: ["catnip", 1], 2: ["yarn", 1], 3: ["catnip", 0], 4: ["laser", 1],
+		5: ["cucumber", 1], 7: ["yarn", 2], 8: ["laser", 0], 9: ["yarn", 1]}, 5, 500, "",
+		[["teacher", 1250.0, 300, 24], ["kids", 600.0, 380]]],
+	["06_xmas_disco", "xmas", {0: ["bricks", 1], 1: ["yarn", 1], 2: ["waffle", 1], 3: ["bricks", 0], 5: ["yarn", 2],
+		6: ["waffle", 2], 7: ["laser", 1], 9: ["bricks", 1]}, 9, 540, "dj",
+		[["santa", 900.0, 330], ["krampus", 480.0, 360]]],
+	["07_moon_kids", "moon", {0: ["yarn", 1], 2: ["waffle", 2], 3: ["laser", 1], 4: ["yarn", 1],
 		5: ["yarn", 1], 6: ["waffle", 1], 7: ["yarn", 2], 9: ["laser", 0]}, 8, 520, "",
 		[["kids", 1400.0, 300], ["snail", 820.0, 400], ["cow", 1100.0, 420]]],
-	["04_city_neighbor", "city", {0: ["yarn", 1], 2: ["cucumber", 1], 3: ["yarn", 1], 4: ["waffle", 2],
-		6: ["sprinkler", 1], 7: ["yarn", 2], 8: ["waffle", 1], 11: ["sprinkler", 0]}, 8, 500, "",
-		[["neighbor", 430.0, 260], ["rasta", 860.0, 300]]],
-	["05_office_master", "office", {1: ["yarn", 2], 2: ["cucumber", 1], 3: ["yarn", 1], 4: ["laser", 1],
-		5: ["yarn", 1], 6: ["sprinkler", 2], 9: ["laser", 0], 10: ["yarn", 1], 11: ["cucumber", 1]}, 8, 372, "",
-		[["master", 1400.0, 330]]],
-	["06_bedroom_sheep", "bedroom", {0: ["yarn", 1], 2: ["cucumber", 1], 3: ["chili", 1], 4: ["laser", 1],
-		5: ["yarn", 0], 6: ["yarn", 2], 8: ["chili", 0], 9: ["laser", 1]}, 7, 470, "sheep",
-		[["mistress", 760.0, 300], ["cloud", 99999.0, 440]]],
-	["07_living_bricks", "living", {0: ["bricks", 2], 1: ["yarn", 1], 2: ["bricks", 1], 3: ["cucumber", 1], 5: ["bricks", 2],
-		6: ["yarn", 2], 7: ["laser", 1], 9: ["chili", 0]}, 8, 520, "",
-		[["kids", 1150.0, 300], ["cow", 700.0, 380]]],
-	["08_score", "city", {1: ["yarn", 2], 3: ["chili", 2], 4: ["laser", 2], 6: ["chili", 1], 8: ["laser", 1]}, 12, 300, "score", []],
+	["08_campaign_win", "garden", {1: ["yarn", 2], 3: ["cucumber", 2], 4: ["laser", 2], 6: ["bubbles", 1], 8: ["sprinkler", 1]}, 7, 300, "win", []],
 ]
 
 var lang := "de"
@@ -54,7 +55,13 @@ func _next() -> void:
 	Game.difficulty = 0
 	Game.endless = false
 	Game.wave_count = 12
-	Game.loadout = ["yarn", "cucumber", "laser", "waffle", "bricks"]
+	# Startmenü und Siegesbild zeigen die Kampagne (Level 4: Garten), sonst freies Spiel
+	var kind: String = SHOTS[step][5]
+	Game.campaign = kind == "menu" or kind == "win"
+	Game.campaign_done = 3
+	Game.campaign_level = 3
+	Game.campaign_loadout = ["yarn", "sprinkler", "cucumber", "laser", "bubbles"]
+	Game.loadout = ["yarn", "sprinkler", "cucumber", "laser", "bubbles"] if Game.campaign else ["yarn", "cucumber", "laser", "waffle", "bricks"]
 	Game.highscores.fill(0)
 	Engine.time_scale = 1.0
 	if step == 0:
@@ -79,8 +86,6 @@ func _process(_delta: float) -> bool:
 		main = current_scene
 		if s[5] == "menu":
 			return false
-		main._on_setup_play()
-		main.boss_bag = ["robot", "kids", "mistress", "master"]  # feste, storetaugliche Auswahl
 		var towers: Dictionary = s[2]
 		# Wie im Spiel: nicht mehr Turmarten als erlaubt
 		var used: Array = []
@@ -89,6 +94,7 @@ func _process(_delta: float) -> bool:
 				used.append(towers[i][0])
 		assert(used.size() <= Game.MAX_TOWER_TYPES)
 		Game.loadout = used
+		main._on_setup_play()
 		Game.add_treats(4000)
 		for i in towers:
 			main.selected_spot = i
@@ -107,15 +113,25 @@ func _process(_delta: float) -> bool:
 			var boss = main.world.get_child(main.world.get_child_count() - 1)
 			boss.progress = b[1]
 			boss.position = boss._sample(b[1])
-	if s[5] == "sheep" and frames == s[4] - 52:
-		main._buy_sheep()
-	if s[5] == "score" and frames == s[4] - 150:
+			if b.size() > 3:
+				boss.ability_t = 999.0   # Aktion erst kurz vor dem Bild (siehe unten)
+		# nach Frames getimt, nicht nach Sekunden: das Fenster läuft nicht genau mit 60 fps
+		if b.size() > 3 and frames == s[4] - int(b[3]):
+			for e in main.get_tree().get_nodes_in_group("enemies"):
+				if e.type_id == b[0]:
+					e.ability_t = 0.0
+	if s[5] == "dj" and frames == s[4] - 200:
+		Game.add_treats(100)
+		main._buy_dj()
+	if s[5] == "win" and frames == s[4] - 150:
 		main._deselect()
-		Game.kills = 382
-		Game.kill_points = 15240
-		Game.treats = 264
-		Game.sleep = 72.0
-		main.hud.show_end(true, Game.final_score())
+		Game.kills = 214
+		Game.kill_points = 7480
+		Game.treats = 187
+		Game.sleep = 81.0
+		var score: Dictionary = Game.final_score()
+		score["unlocked"] = Game.campaign_win()
+		main.hud.show_end(true, score)
 	if frames == s[4]:
 		var img := root.get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
