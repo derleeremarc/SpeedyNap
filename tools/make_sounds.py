@@ -51,18 +51,17 @@ CLIPS = {
     "krampus_1": ("Boss - Krampus.mp3", 0.35, 3.4, -13, False),
     "krampus_2": ("Boss - Krampus.mp3", 4.2, 8.1, -13, False),
     "krampus_3": ("Boss - Krampus.mp3", 8.6, 12.9, -13, False),
-    "ski": ("Skier.mp3", 14.0, 30.0, -21, True),
-    "skier_yeah": ("Skier Yeah.mp3", 0.2, 1.75, -13, False),
-    "snowcat": ("Snowcat.mp3", 0.3, 6.6, -19, True),
-    "trex": ("T-Rex.mp3", 0.05, 3.5, -12, False),
-    "ptero": ("Flugsaurier.mp3", 0.05, 0.7, -15, False),
-    "snowball_throw": ("Snowball Throw.mp3", 0.0, 0.5, -18, False),
-    "snowball_hit": ("Snowball Hit.mp3", 0.0, 0.5, -16, False),
-    # Die Aufnahme klingt nach einer jungen Frau. Älter wirkt sie vor allem durch
-    # zittriges Vibrato, schwankende Lautstärke, weniger Brillanz und etwas Nasalität;
-    # die Tonhöhe nur wenig tiefer (Klangfarbe bleibt weiblich), etwas langsamer
-    "telefono": ("Boss - Italienischlehrerin.m4a", 3.35, 4.95, -12, False,
-                 "rubberband=pitch=0.91:tempo=0.94:formant=preserved,vibrato=f=6.5:d=0.22,"
+    "ski": ("Boss - Skifahrer (Fahrgeräusch).mp3", 14.0, 30.0, -21, True),
+    "skier_yeah": ("Boss - Skifahrer (Yeah).mp3", 0.2, 1.75, -13, False),
+    "snowcat": ("Boss - Pistenbully (Motor).mp3", 0.3, 6.6, -19, True),
+    "trex": ("Boss - T-Rex (Brüllen).mp3", 0.05, 3.5, -12, False),
+    "ptero": ("Gegner - Flugsaurier (Kreischen).mp3", 0.05, 0.7, -15, False),
+    "snowball_throw": ("Turm - Schneeballwerfer (Wurf).mp3", 0.0, 0.5, -18, False),
+    "snowball_hit": ("Turm - Schneeballwerfer (Treffer).mp3", 0.0, 0.5, -16, False),
+    # Etwas tiefer (Klangfarbe bleibt weiblich) und älter: zittriges Vibrato,
+    # schwankende Lautstärke, weniger Brillanz, etwas Nasalität
+    "telefono": ("Boss - Italienischlehrerin (Telefono).mp3", 0.05, 1.42, -12, False,
+                 "rubberband=pitch=0.85:formant=preserved,vibrato=f=6.5:d=0.22,"
                  "tremolo=f=7:d=0.18,highpass=f=170,equalizer=f=1300:t=q:w=1.0:g=4,"
                  "equalizer=f=3000:t=q:w=1.5:g=2,lowpass=f=6500"),
 }
@@ -71,8 +70,8 @@ MUSIC = {
     "music_moon": ("Musik - Mond.mp3", 0.0, 144.8),
     "dj": ("DJ - Slowdown.mp3", 15.97, 47.5),
     "music_xmas": ("Musik - Weihnachten.mp3", 0.0, 27.94),   # ab dem Drop, Hauptteil (120 BPM)
-    "music_mountain": ("Mountain Music.mp3", 0.0, 175.39),
-    "music_dino": ("Dinosaur Music.mp3", 1.418, 27.93),        # ab dem ersten Schlag, 14 Takte (~127 BPM)
+    "music_mountain": ("Musik - Berg.mp3", 0.0, 175.39),
+    "music_dino": ("Musik - Urzeit.mp3", 1.418, 27.93),        # ab dem ersten Schlag, 14 Takte (~127 BPM)
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
 LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat"}
