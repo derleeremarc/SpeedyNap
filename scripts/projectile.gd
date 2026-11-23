@@ -9,6 +9,9 @@ var damage := 10.0
 var color := Color.WHITE
 var spin := 0.0
 var trail: Array[Vector2] = []
+var snow := false      ## Schneeball statt Wollknäuel: klebt im Gesicht und bremst
+var slow := 1.0
+var slow_time := 0.0
 
 
 func _process(delta: float) -> void:
@@ -30,11 +33,22 @@ func _process(delta: float) -> void:
 func _hit() -> void:
 	if is_instance_valid(target) and not target.dead:
 		target.take_damage(damage)
+		if snow and not target.dead:
+			target.snow_hit(slow, slow_time)
+	if snow:
+		Sfx.play("snowball_hit", -9.0, 1.0, 0.12, 0.06)
 	Fx.burst(target_pos, Color(color.r * 2.0, color.g * 2.0, color.b * 2.0), 10, 150.0, 0.35, 0.35)
 	queue_free()
 
 
 func _draw() -> void:
+	if snow:
+		for i in trail.size():
+			DrawUtil.dot(self, trail[i] - global_position, 1.0 + i * 0.4, Color(1.2, 1.25, 1.4, 0.15 + i * 0.05))
+		draw_circle(Vector2.ZERO, 7.0, Color(0.7, 0.76, 0.9), true, -1.0, true)
+		draw_circle(Vector2(-1, -1), 6.0, color, true, -1.0, true)
+		draw_circle(Vector2(-2.5, -2.5), 2.0, Color(1.6, 1.6, 1.8), true, -1.0, true)
+		return
 	if trail.size() > 1:
 		var pts := PackedVector2Array()
 		for p in trail:

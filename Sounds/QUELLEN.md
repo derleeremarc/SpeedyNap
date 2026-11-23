@@ -50,6 +50,16 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Gegner - Rentier.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | reindeer (Schleife) |
 | Boss - Santa.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | santa_intro, sleigh (Schleife) |
 | Boss - Krampus.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | krampus_1..3 |
+| Skier.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | ski (Schleife) |
+| Skier Yeah.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | skier_yeah |
+| Snowcat.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | snowcat (Schleife) |
+| T-Rex.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | trex |
+| Flugsaurier.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | ptero |
+| Snowball Throw.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | snowball_throw |
+| Snowball Hit.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | snowball_hit |
+| Boss - Italienischlehrerin.m4a | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | telefono (tiefer, älter und strenger gemacht, `tools/make_sounds.py`) |
+| Mountain Music.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | music_mountain |
+| Dinosaur Music.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | music_dino |
 | Gegner - Huhn (Gackern).mp3 | Chicken.mp3 | chicken |
 | Gegner - Ente (Quaken).mp3 | Duck.mp3 | duck |
 | Gegner - Gewitterwolke (Regen und Donner).mp3 | Cloud.mp3 | rain, thunder_1..3 |

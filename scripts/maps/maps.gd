@@ -98,11 +98,62 @@ const MAPS := {
 		"clear": Color(0.24, 0.16, 0.1),
 		"music": "xmas",
 		"xmas": true,
+		"bosses": {"medium": ["santa"], "hard": ["krampus"]},
+		"swap": {"duck": "reindeer", "terrier": "reindeer"},
 		"keep_free": [Vector2(1165, 520), Vector2(1165, 620)],   # Christbaum (DJ-Pult nicht davor)
+	},
+	# Verschneiter Berg: alle tragen Schal
+	"mountain": {
+		"name": "MAP_MOUNTAIN",
+		"path": [Vector2(-220, 560), Vector2(240, 560), Vector2(240, 140), Vector2(560, 140),
+			Vector2(560, 600), Vector2(860, 600), Vector2(860, 330), Vector2(1095, 330)],
+		"spots": [Vector2(130, 450), Vector2(130, 660), Vector2(350, 250), Vector2(350, 450),
+			Vector2(460, 320), Vector2(460, 520), Vector2(700, 340), Vector2(700, 480),
+			Vector2(700, 50), Vector2(980, 460), Vector2(980, 640), Vector2(1060, 190)],
+		"speedy": Vector2(1165, 318),
+		"bed": "sled",
+		"script": "res://scripts/maps/mountain.gd",
+		"particles": "snow",
+		"clear": Color(0.6, 0.66, 0.8),
+		"music": "mountain",
+		"scarf": true,
+		"bosses": {"medium": ["skier"], "hard": ["snowcat"]},
+	},
+	# Urzeit: Flugsaurier statt Krähen, der T-Rex als Endgegner
+	"dino": {
+		"name": "MAP_DINO",
+		"path": [Vector2(-220, 200), Vector2(320, 200), Vector2(320, 560), Vector2(620, 560),
+			Vector2(620, 140), Vector2(900, 140), Vector2(900, 560), Vector2(1095, 560)],
+		"spots": [Vector2(180, 100), Vector2(180, 320), Vector2(430, 330), Vector2(430, 470),
+			Vector2(520, 250), Vector2(760, 280), Vector2(760, 440), Vector2(760, 660),
+			Vector2(1020, 300), Vector2(1020, 440), Vector2(470, 670), Vector2(760, 40)],
+		"speedy": Vector2(1165, 545),
+		"bed": "nest",
+		"script": "res://scripts/maps/dino.gd",
+		"particles": "embers",
+		"clear": Color(0.27, 0.33, 0.17),
+		"music": "dino",
+		"bosses": {"hard": ["trex"]},
+		"swap": {"crow": "ptero"},
+	},
+	# Klassenzimmer: hier unterrichtet die Italienischlehrerin
+	"school": {
+		"name": "MAP_SCHOOL",
+		"path": [Vector2(-220, 380), Vector2(200, 380), Vector2(200, 130), Vector2(520, 130),
+			Vector2(520, 600), Vector2(840, 600), Vector2(840, 250), Vector2(1095, 250)],
+		"spots": [Vector2(100, 280), Vector2(100, 480), Vector2(310, 260), Vector2(400, 420),
+			Vector2(640, 320), Vector2(640, 480), Vector2(740, 420), Vector2(960, 380),
+			Vector2(960, 560), Vector2(1000, 130), Vector2(380, 690), Vector2(1000, 690)],
+		"speedy": Vector2(1165, 240),
+		"bed": "box",
+		"script": "res://scripts/maps/classroom.gd",
+		"particles": "dust",
+		"clear": Color(0.3, 0.34, 0.3),
+		"bosses": {"medium": ["teacher"]},
 	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school"]
 
 
 static func get_map(id: String) -> Dictionary:

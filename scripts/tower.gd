@@ -13,6 +13,16 @@ const TYPES := {
 			{"title": "T_YARN_3", "cost": 150, "range": 210.0, "cooldown": 0.38, "damage": 22.0, "shots": 2},
 		],
 	},
+	"snowball": {
+		"name": "T_SNOWBALL",
+		"desc": "T_SNOWBALL_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_SNOWBALL", "cost": 60, "range": 165.0, "cooldown": 0.9, "damage": 11.0, "shots": 1, "slow": 0.75, "slow_time": 1.0},
+			{"title": "T_SNOWBALL_2", "cost": 80, "range": 185.0, "cooldown": 0.7, "damage": 16.0, "shots": 1, "slow": 0.7, "slow_time": 1.2},
+			{"title": "T_SNOWBALL_3", "cost": 160, "range": 205.0, "cooldown": 0.45, "damage": 18.0, "shots": 2, "slow": 0.65, "slow_time": 1.4},
+		],
+	},
 	"sprinkler": {
 		"name": "T_SPRINKLER",
 		"desc": "T_SPRINKLER_DESC",
@@ -114,6 +124,7 @@ var ko_time := 0.0     ## vom Biber k.o. gehauen: Sekunden seit dem Schlag
 var ko_dir := 0.0      ## in diese Richtung kippt er (0 = steht)
 var salvo_left := 0    ## Klötzlikanone: Steine, die in dieser Salve noch kommen
 var barrel_spin := 0.0
+var snow_t := 0.0      ## vom Pistenbully eingeschneit
 
 
 func setup(id: String) -> void:
@@ -134,6 +145,12 @@ func setup(id: String) -> void:
 ## Turm kurzzeitig ausser Gefecht setzen (Biber-Schwanzschlag).
 func stun(duration: float) -> void:
 	stunned_t = maxf(stunned_t, duration)
+
+
+## Pistenbully: unter einem Schneehaufen begraben, bis er weggeschmolzen ist.
+func bury(duration: float) -> void:
+	stun(duration)
+	snow_t = maxf(snow_t, duration)
 
 
 ## Schwanzschlag: plattgedrückt, dann liegt der Turm k.o. schief, bis er sich aufrappelt.
@@ -212,6 +229,7 @@ func _find_targets(count: int) -> Array:
 
 func _process(delta: float) -> void:
 	anim_t += delta
+	snow_t = maxf(0.0, snow_t - delta)
 	if stunned_t > 0.0:
 		stunned_t -= delta
 		_animate_ko(delta)
@@ -226,7 +244,7 @@ func _process(delta: float) -> void:
 	var s := stats()
 	match type_id:
 		"sprinkler": _process_sprinkler(delta, s)
-		"yarn": _process_yarn(delta, s)
+		"yarn", "snowball": _process_yarn(delta, s)
 		"cucumber": _process_cucumber(delta, s)
 		"chili": _process_chili(delta, s)
 		"laser": _process_laser(delta, s)
@@ -464,7 +482,10 @@ func _process_yarn(delta: float, s: Dictionary) -> void:
 		return
 	cooldown = s["cooldown"]
 	recoil = 1.0
-	Sfx.play("shot", -16.0, 1.9, 0.12, 0.07)
+	if type_id == "snowball":
+		Sfx.play("snowball_throw", -8.0, 1.0, 0.12, 0.07)
+	else:
+		Sfx.play("shot", -16.0, 1.9, 0.12, 0.07)
 	for i in int(s["shots"]):
 		var tgt: Enemy = targets[mini(i, targets.size() - 1)]
 		_launch(tgt, s["damage"], i)
@@ -476,6 +497,12 @@ func _launch(tgt: Enemy, dmg: float, idx: int) -> void:
 	p.target_pos = tgt.global_position
 	p.damage = dmg
 	p.color = YARN_COLORS[randi() % YARN_COLORS.size()]
+	if type_id == "snowball":
+		p.snow = true
+		p.color = Color(0.95, 0.97, 1.05)
+		p.slow = float(stats()["slow"])
+		p.slow_time = float(stats()["slow_time"])
+		p.speed = 480.0
 	p.position = position + Vector2(0, -6) + Vector2.from_angle(aim) * 26.0 + Vector2(0, idx * 8.0)
 	p.z_index = 10
 	get_parent().add_child(p)
@@ -517,6 +544,7 @@ func _draw() -> void:
 	match type_id:
 		"sprinkler": _draw_sprinkler()
 		"yarn": _draw_yarn()
+		"snowball": _draw_snowball()
 		"cucumber": _draw_cucumber()
 		"chili": _draw_chili()
 		"laser": _draw_laser()
@@ -525,7 +553,9 @@ func _draw() -> void:
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
 		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
-	if stunned_t > 0.0:
+	if snow_t > 0.0:
+		_draw_buried()
+	elif stunned_t > 0.0:
 		# Benommen: kreisende Sterne
 		for k in 3:
 			var a := anim_t * 5.0 + k * TAU / 3.0
@@ -569,6 +599,47 @@ func _draw_yarn() -> void:
 		draw_line(base, tip, Color(0.4, 0.26, 0.14), 6.0, true)
 		draw_circle(tip, 7, Color(0.32, 0.2, 0.1), true, -1.0, true)
 		draw_circle(base, 5, Color(0.32, 0.32, 0.36), true, -1.0, true)
+
+
+## Schneeballwerfer: Schneemauer mit Vorrat an Schneebällen und einer Wurfschaufel.
+func _draw_snowball() -> void:
+	var snow := Color(0.9, 0.93, 1.0)
+	var shade := Color(0.68, 0.74, 0.88)
+	# halbrunde Schneemauer aus Blöcken
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 5), Vector2(25, 15)), shade)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 3), Vector2(23, 13)), snow)
+	for k in 5:
+		var a := PI * 0.15 + k * PI * 0.175
+		var p := Vector2(cos(a) * 20.0, 3.0 + sin(a) * 11.0)
+		draw_line(p, p * 0.75 + Vector2(0, 1), shade, 1.5, true)
+	# Vorrat: kleine Pyramide aus Schneebällen
+	for b: Vector2 in [Vector2(-12, 2), Vector2(-4, 4), Vector2(-8, -4)]:
+		draw_circle(b, 5.0, shade, true, -1.0, true)
+		draw_circle(b + Vector2(-1, -1), 4.2, snow, true, -1.0, true)
+	# Wurfschaufel(n) mit Schneeball, schnellt beim Wurf vor
+	var arms := 2 if level >= 2 else 1
+	for k in arms:
+		var base := Vector2(6, -2) + Vector2(0, k * 8.0 - (arms - 1) * 4.0)
+		var arm_len := 22.0 + level * 4.0 - recoil * 8.0
+		var tip := base + Vector2.from_angle(aim) * arm_len
+		draw_line(base, tip, Color(0.4, 0.55, 0.85), 5.0, true)
+		draw_circle(tip, 7.0, Color(0.3, 0.45, 0.75), true, -1.0, true)
+		if recoil < 0.5:
+			draw_circle(tip, 5.0, snow, true, -1.0, true)
+		draw_circle(base, 4.5, Color(0.3, 0.32, 0.4), true, -1.0, true)
+	# Stufe 3: Mütze mit Bommel auf der Mauer
+	if level >= 2:
+		draw_circle(Vector2(14, -10), 4.0, Color(0.85, 0.15, 0.2), true, -1.0, true)
+
+
+## Eingeschneit: Schneehaufen über dem Turm, schmilzt zum Schluss zusammen.
+func _draw_buried() -> void:
+	var k := clampf(snow_t / 0.6, 0.0, 1.0)
+	var h := 30.0 * k
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 6), Vector2(32, 14 + h * 0.3)), Color(0.7, 0.76, 0.9))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 2 - h * 0.5), Vector2(30, 10 + h * 0.6)), Color(0.92, 0.95, 1.0))
+	draw_circle(Vector2(-10, -4 - h * 0.7), 9.0 * k + 2.0, Color(0.95, 0.97, 1.0), true, -1.0, true)
+	draw_circle(Vector2(9, -2 - h * 0.6), 8.0 * k + 2.0, Color(0.95, 0.97, 1.0), true, -1.0, true)
 
 
 func _draw_cucumber() -> void:

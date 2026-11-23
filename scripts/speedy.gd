@@ -206,6 +206,33 @@ func _draw_bed_back() -> void:
 			for k in 7:
 				var a := PI + k * PI / 6.0
 				DrawUtil.dot(self, Vector2(cos(a) * 86.0, 16.0 + sin(a) * 30.0), 3.0, Color(0.6, 1.2, 2.2))
+		"sled":
+			# Holzschlitten mit karierter Wolldecke
+			for x: float in [-60.0, 60.0]:
+				draw_line(Vector2(x, 34), Vector2(x, 20), Color(0.35, 0.2, 0.1), 5.0, true)
+			for y: float in [36.0, 24.0]:
+				draw_line(Vector2(-92, y), Vector2(82, y), Color(0.55, 0.55, 0.6), 4.0, true)
+				draw_arc(Vector2(82, y - 8), 8.0, -PI / 2.0, PI / 2.0, 8, Color(0.55, 0.55, 0.6), 4.0, true)
+			draw_rect(Rect2(-90, -6, 172, 28), Color(0.5, 0.3, 0.15))
+			for x in range(-86, 80, 22):
+				draw_line(Vector2(x, -6), Vector2(x, 22), Color(0.4, 0.23, 0.11), 2.0)
+			_e(Vector2(-4, 4), Vector2(78, 18), Color(0.7, 0.15, 0.15))
+			for k in 5:
+				draw_line(Vector2(-70 + k * 32, -10), Vector2(-70 + k * 32, 20), Color(0.95, 0.85, 0.5, 0.5), 3.0, true)
+		"nest":
+			# grosses Nest aus Zweigen und Farnwedeln, daneben ein Ei
+			_e(Vector2(0, 18), Vector2(92, 32), Color(0.32, 0.22, 0.12))
+			_e(Vector2(0, 12), Vector2(80, 25), Color(0.45, 0.33, 0.18))
+			var r := RandomNumberGenerator.new()
+			r.seed = 5
+			for k in 26:
+				var a := r.randf() * TAU
+				var c := Vector2(cos(a) * 82.0, 14.0 + sin(a) * 28.0)
+				draw_line(c, c + Vector2.from_angle(a + r.randf_range(1.2, 1.9)) * r.randf_range(18, 30), Color(0.38, 0.26, 0.13), 3.0, true)
+			_e(Vector2(0, 10), Vector2(64, 18), Color(0.3, 0.45, 0.2))
+			_e(Vector2(70, 26), Vector2(13, 17), Color(0.9, 0.88, 0.75))
+			DrawUtil.dot(self, Vector2(66, 20), 2.5, Color(0.45, 0.55, 0.3))
+			DrawUtil.dot(self, Vector2(74, 32), 2.0, Color(0.45, 0.55, 0.3))
 		"pillow":
 			_e(Vector2(0, 14), Vector2(84, 30), Color(0.78, 0.78, 0.86))
 			_e(Vector2(0, 10), Vector2(80, 26), Color(0.95, 0.95, 0.99))
@@ -226,6 +253,14 @@ func _draw_bed_front() -> void:
 			draw_line(Vector2(-84, 18), Vector2(84, 18), Color(0.66, 0.5, 0.3), 3.0)
 			draw_rect(Rect2(-24, 24, 48, 12), Color(0.85, 0.8, 0.7))
 			draw_string(ThemeDB.fallback_font, Vector2(-22, 34), "SPEEDY", HORIZONTAL_ALIGNMENT_CENTER, 44, 10, Color(0.3, 0.2, 0.1))
+		"nest":
+			# vorderer Nestrand aus Zweigen
+			var r := RandomNumberGenerator.new()
+			r.seed = 9
+			for k in 14:
+				var a := lerpf(0.25, PI - 0.25, k / 13.0)
+				var c := Vector2(cos(a) * 84.0, 14.0 + sin(a) * 28.0)
+				draw_line(c + Vector2(-14, r.randf_range(-3, 3)), c + Vector2(14, r.randf_range(-3, 3)), Color(0.4, 0.27, 0.13), 4.0, true)
 		"basket":
 			var rim := PackedVector2Array()
 			for i in 17:

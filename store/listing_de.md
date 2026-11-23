@@ -16,9 +16,10 @@ Der schwarze Kater Speedy liegt zusammengerollt auf seinem Kissen und träumt vo
 
 Baue Türme, rüste sie auf und halte die Störenfriede fern, bevor sie Speedy erreichen. Denn wenn er aufwacht, ist er richtig sauer.
 
-SIEBEN TÜRME – FÜNF DÜRFEN MIT
+ACHT TÜRME – FÜNF DÜRFEN MIT
 Wähle vor jedem Spiel deine fünf Türme:
 • Wollknäuel-Werfer – bis zur Doppel-Knäuel-Gatling
+• Schneeballwerfer – trifft mitten ins Gesicht und bremst
 • Rasensprenger – bis zur Monsun-Maschine 3000
 • Gurkenkatapult – legt explosive Gurken auf den Weg. Katzen hassen das!
 • Chili-Flammenwerfer – bis zum Carolina-Reaper-Inferno
@@ -35,9 +36,9 @@ STÖRENFRIEDE MIT EIGENEN TRICKS
 • Murmeltiere tauchen irgendwo aus dem Boden auf
 • Biber legen Türme mit dem Schwanz lahm
 • Waschbären klauen Leckerlis und fressen deine Gurken
-• Dazu Mäuse, Kätzchen, Krähen, Bienenschwärme und Terrier
+• Dazu Mäuse, Kätzchen, Krähen, Bienenschwärme, Terrier und kleine Flugsaurier
 
-NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE
+NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND SECHS MIT EIGENEM SCHAUPLATZ
 • Der Staubsaugerroboter
 • Der Postbote auf seinem Elektro-Töffli: „Ding-Dong! Paket!“
 • Nichte und Neffe: klein, blond und sehr, sehr laut
@@ -47,12 +48,13 @@ NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE
 • Herrchen an Krücken, mit Gips am Bein: „Böser Büsi!“
 • Zwei äusserst hartnäckige Besucher mit Zeitschriften-Trolley
 • Speedys Doppelgänger, der sich als Speedy ausgibt
+• Dazu der Weihnachtsmann, der Krampus, ein Skifahrer, der Pistenbully, der T-Rex und die Italienischlehrerin: „TELEEEFONO!“
 
 SCHÄFCHEN ZÄHLEN UND DISCO
 Wird es knapp, kauf mit deinen Leckerlis ein Schaf: Es springt über Speedy, und er schläft wieder tiefer. Oder hol den DJ: Bei Discolicht tanzen alle Gegner zur Musik und kommen kaum noch vorwärts.
 
-SIEBEN SCHAUPLÄTZE
-Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus.
+ZEHN SCHAUPLÄTZE
+Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, und im Klassenzimmer wartet die strenge Italienischlehrerin.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen

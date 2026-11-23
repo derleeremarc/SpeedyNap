@@ -17,13 +17,15 @@ const DJ_SLOW := 0.5      ## Gegner kommen beim Tanzen nur halb so schnell voran
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
+## "boss_ramp": jeder weitere Endgegner im Spiel hat so viel mehr Leben (bis BOSS_RAMP_MAX Stufen).
 const DIFFICULTIES := [
-	{"key": "EASY", "hp": 0.8, "speed": 0.95, "treats": 200, "auto": 0.0, "mult": 1.0},
-	{"key": "MEDIUM", "hp": 1.15, "speed": 1.0, "treats": 200, "auto": 10.0, "mult": 1.5},
-	{"key": "HARD", "hp": 1.55, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0},
+	{"key": "EASY", "hp": 0.8, "speed": 0.95, "treats": 200, "auto": 0.0, "mult": 1.0, "boss_ramp": 0.0},
+	{"key": "MEDIUM", "hp": 1.22, "speed": 1.0, "treats": 200, "auto": 10.0, "mult": 1.5, "boss_ramp": 0.1},
+	{"key": "HARD", "hp": 1.65, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0, "boss_ramp": 0.15},
 ]
+const BOSS_RAMP_MAX := 5
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks"]
+const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks"]
 const MAX_TOWER_TYPES := 5
 const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "bricks"]
 
@@ -49,6 +51,7 @@ var bricks = null          ## liegende Steine der Klötzlikanone (BrickField)
 var slime = null           ## Schleimspur der Schnecken (SlimeTrail)
 var space := false         ## Mond-Karte: Weltraumhauben für alle
 var xmas := false          ## Weihnachtsstube: Nikolausmützen für alle
+var scarf := false         ## Berg: Schals für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var persist := true        ## false in automatischen Tests: nichts speichern
 

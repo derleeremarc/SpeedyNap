@@ -127,6 +127,34 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		helmet(ci, c, r)
 	elif Game.xmas:
 		santa_hat(ci, c, r, swing)
+	elif Game.scarf:
+		scarf(ci, c, r, swing)
+
+
+const SCARF_COLORS := [Color(0.85, 0.12, 0.15), Color(0.2, 0.45, 0.9), Color(0.15, 0.6, 0.35), Color(0.95, 0.7, 0.15), Color(0.6, 0.25, 0.75)]
+
+## Gestreifter Wollschal unter dem Kopf; das Ende flattert nach hinten.
+## Die Farbe hängt an der Figur, damit nicht alle gleich aussehen.
+static func scarf(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var col: Color = SCARF_COLORS[ci.get_instance_id() % SCARF_COLORS.size()]
+	var stripe := Color(0.97, 0.97, 1.0)
+	var neck := Vector2(c.x, c.y + r.y * 0.82)
+	var w := maxf(2.5, r.y * 0.24)
+	# Ende hinten, schwingt mit
+	var root := neck + Vector2(-r.x * 0.45, w * 0.3)
+	var tail_dir := Vector2(-0.45, 1.0).normalized().rotated(swing * 0.8)
+	var tail_len := r.y * 0.95
+	var side := tail_dir.orthogonal() * w * 0.8
+	var end := root + tail_dir * tail_len
+	fill(ci, PackedVector2Array([root - side, root + side, end + side, end - side]), col.darkened(0.1))
+	line(ci, root.lerp(end, 0.55) - side, root.lerp(end, 0.55) + side, stripe, maxf(1.2, w * 0.35))
+	for k in 3:
+		var f := end + side * (k - 1.0) * 0.8
+		line(ci, f, f + tail_dir * w * 0.9, col.lightened(0.3), maxf(1.0, w * 0.22))   # Fransen
+	# Wickel um den Hals mit Streifen
+	DrawUtil.disc(ci, neck, Vector2(r.x * 0.82, w * 1.1), col)
+	line(ci, neck + Vector2(-r.x * 0.5, -w * 0.2), neck + Vector2(-r.x * 0.2, w * 0.4), stripe, maxf(1.2, w * 0.35))
+	line(ci, neck + Vector2(r.x * 0.15, -w * 0.4), neck + Vector2(r.x * 0.45, w * 0.3), stripe, maxf(1.2, w * 0.35))
 
 
 ## Rote Nikolausmütze auf einem Kopf (gleiche Mitte/Radien wie die Weltraumhaube),

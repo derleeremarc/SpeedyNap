@@ -41,10 +41,8 @@ const BOSSES := ["robot", "postman", "mistress", "master", "doppelganger", "neig
 const EASY_BOSSES := ["robot", "postman"]
 const MEDIUM_BOSSES := ["kids", "neighbor", "rasta"]
 const HARD_BOSSES := ["mistress", "master", "doppelganger", "witnesses"]
-## Weihnachtsstube: Weihnachtsmann (mittel) und Krampus (schwer) kommen sicher dran,
-## und statt Enten und Terriern kommen Rentiere.
-const XMAS_BOSSES := ["santa", "krampus"]
-const XMAS_SWAP := {"duck": "reindeer", "terrier": "reindeer"}
+## Manche Karten bringen eigene Endgegner mit ("bosses" in Maps: mittel/schwer) - die
+## kommen sicher dran - und tauschen Gegner aus ("swap", z.B. Rentiere statt Enten).
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -179,6 +177,7 @@ func _ready() -> void:
 	Game.bricks = bricks
 	Game.space = map.get("space", false)
 	Game.xmas = map.get("xmas", false)
+	Game.scarf = map.get("scarf", false)
 	Sfx.set_space(Game.space)
 	Sfx.set_music(map.get("music", "lullaby"))
 
@@ -295,6 +294,16 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 18.0
 			p.scale_amount_min = 0.05
 			p.scale_amount_max = 0.13
+		"embers":
+			# Glut und Asche vom Vulkan steigen auf
+			col = Color(2.4, 1.0, 0.35, 0.8)
+			p.amount = 30
+			p.lifetime = 9.0
+			p.direction = Vector2(-0.2, -1)
+			p.initial_velocity_min = 6.0
+			p.initial_velocity_max = 18.0
+			p.scale_amount_min = 0.04
+			p.scale_amount_max = 0.1
 		"stars":
 			col = Color(1.5, 1.6, 2.2, 0.8)
 			p.amount = 40
@@ -501,6 +510,7 @@ func _plan() -> Array:
 ## Erste Runde: zwei leichte, dann zwei starke, danach die übrigen gemischt.
 ## Ist der Beutel leer (Endlosmodus), kommen alle gemischt.
 var _boss_round := 0
+var bosses_seen := 0   ## so viele Endgegner sind in diesem Spiel schon gekommen
 
 func _next_boss() -> String:
 	if boss_bag.is_empty():
@@ -511,29 +521,40 @@ func _next_boss() -> String:
 			easy.shuffle()
 			medium.shuffle()
 			hard.shuffle()
-			if Game.xmas:
-				medium.push_front("santa")
-				hard.push_front("krampus")
+			var own: Dictionary = map.get("bosses", {})
+			for b in own.get("medium", []):
+				medium.push_front(b)
+			for b in own.get("hard", []):
+				hard.push_front(b)
 			var rest: Array = easy.slice(1) + medium.slice(1) + hard.slice(2)
 			rest.shuffle()
 			boss_bag = [easy[0], medium[0]] + hard.slice(0, 2) + rest
 		else:
-			boss_bag = BOSSES + (XMAS_BOSSES if Game.xmas else [])
+			boss_bag = BOSSES + _map_bosses()
 			boss_bag.shuffle()
 		_boss_round += 1
 	return boss_bag.pop_front()
 
 
+func _map_bosses() -> Array:
+	var own: Dictionary = map.get("bosses", {})
+	return own.get("medium", []) + own.get("hard", [])
+
+
 func _spawn(type_id: String) -> void:
-	if Game.xmas:
-		type_id = XMAS_SWAP.get(type_id, type_id)
+	type_id = map.get("swap", {}).get(type_id, type_id)
 	var e := Enemy.new()
 	var c := curve
 	if type_id == "cloud":
 		c = _flight_curve(Vector2(randf_range(-40.0, 30.0), -120.0))  # bleibt über Speedy stehen
 	elif Enemy.TYPES[type_id]["flying"]:
 		c = _flight_curve()
-	e.setup(type_id, c, hp_mult, float(Game.diff()["speed"]))
+	var hp := hp_mult
+	if Enemy.TYPES[type_id].get("boss", false):
+		# Spätere Endgegner werden auf Mittel und Schwer immer zäher
+		hp *= 1.0 + float(Game.diff()["boss_ramp"]) * mini(bosses_seen, Game.BOSS_RAMP_MAX)
+		bosses_seen += 1
+	e.setup(type_id, c, hp, float(Game.diff()["speed"]))
 	world.add_child(e)
 	if type_id == "marmot":
 		e.emerge_at(curve.get_baked_length() * randf_range(0.12, 0.6))
@@ -569,6 +590,18 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.4)
 		"kids":
 			Fx.float_text(Vector2(640, 170), L.t("KIDS_START"), Color(2.4, 1.2, 1.8), 24, 40, 2.2)
+			Game.shake(0.4)
+		"skier":
+			Fx.float_text(Vector2(640, 170), L.t("SKIER_START"), Color(1.0, 1.8, 2.4), 24, 40, 2.2)
+			Game.shake(0.4)
+		"snowcat":
+			Fx.float_text(Vector2(640, 170), L.t("SNOWCAT_START"), Color(2.4, 1.3, 0.4), 24, 40, 2.2)
+			Game.shake(0.6)
+		"trex":
+			Fx.float_text(Vector2(640, 170), L.t("TREX_START"), Color(1.4, 2.2, 0.6), 26, 40, 2.2)
+			Game.shake(0.8)
+		"teacher":
+			Fx.float_text(Vector2(640, 170), L.t("TEACHER_START"), Color(2.2, 1.6, 1.0), 24, 40, 2.2)
 			Game.shake(0.4)
 
 

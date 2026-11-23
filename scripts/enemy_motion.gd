@@ -13,12 +13,13 @@ const LAND_TIME := 0.22
 const GROUND := {"mouse": 9.0, "kitten": 9.0, "raccoon": 15.0, "marmot": 13.0, "beaver": 14.0, "terrier": 18.0,
 	"chicken": 14.0, "duck": 12.0, "cow": 25.0, "snail": 11.0, "reindeer": 14.0, "robot": 20.0, "postman": 18.0,
 	"mistress": 22.0, "master": 22.0, "doppelganger": 22.0, "neighbor": 20.0, "rasta": 20.0, "kids": 18.0,
-	"witnesses": 20.0, "santa": 14.0, "krampus": 14.0}
+	"witnesses": 20.0, "santa": 14.0, "krampus": 14.0, "skier": 14.0, "snowcat": 22.0, "trex": 20.0, "teacher": 16.0}
 
 ## Wie ein besiegter Gegner abgeht
 const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "marmot": "tumble", "beaver": "tumble",
 	"terrier": "tumble", "reindeer": "tumble", "chicken": "tumble",
-	"crow": "fall", "duck": "fall",
+	"crow": "fall", "duck": "fall", "ptero": "fall", "skier": "tumble",
+	"snowcat": "flee", "teacher": "flee", "trex": "topple",
 	"bees": "puff", "cloud": "puff",
 	"cow": "topple", "snail": "topple",
 	"robot": "break",
@@ -88,7 +89,7 @@ static func _squash(e: Enemy) -> Vector2:
 		"kitten":
 			# am Boden gestaucht, in der Luft gestreckt
 			return _stretch(absf(sin(e.gait_t * 10.0)) * 0.22 - 0.12)
-		"reindeer":
+		"reindeer", "skier":
 			if e.prep_t > 0.0:
 				return _stretch(-0.2 * (1.0 - e.prep_t / 0.22))
 			if e.leap_t > 0.0:
@@ -96,6 +97,14 @@ static func _squash(e: Enemy) -> Vector2:
 			return _stretch(sin(e.gait_t * 22.0) * 0.03)
 		"crow":
 			return _stretch(cos(e.gait_t * 14.0) * 0.06)
+		"ptero":
+			return _stretch(cos(e.gait_t * 11.0) * 0.06)
+		"snowcat":
+			return _stretch(-wind * 0.06 + _arc(act) * 0.08)
+		"trex":
+			return _stretch(cos(e.gait_t * 6.0) * 0.03 + wind * 0.1 - _arc(act) * 0.06)
+		"teacher":
+			return _stretch(cos(e.gait_t * 12.0) * 0.02 + wind * 0.08 - _arc(act) * 0.05)
 		"raccoon":
 			return _stretch(cos(e.gait_t * 22.0) * 0.06)
 		"marmot":
@@ -156,8 +165,14 @@ static func _lean(e: Enemy) -> float:
 			if e.leap_t > 0.0:
 				return lerpf(-0.28, 0.22, 1.0 - e.leap_t / 1.1)
 			return sin(e.gait_t * 11.0) * 0.06
+		"skier":
+			if e.leap_t > 0.0:
+				return lerpf(-0.2, 0.18, 1.0 - e.leap_t / 1.1)
+			return 0.08
 		"crow":
 			return sin(e.gait_t * 14.0) * 0.07
+		"trex":
+			return sin(e.gait_t * 3.0) * 0.03 - wind * 0.12 + _arc(act) * 0.08
 		"raccoon":
 			return sin(e.gait_t * 11.0) * 0.07
 		"marmot":

@@ -18,7 +18,7 @@ DST = os.path.join(ROOT, "assets", "sounds")
 SPACE = os.path.join(DST, "space")
 SR = 44100
 
-# Name im Spiel: (Quelldatei, Start, Ende, Lautheit LUFS, Schleife?)
+# Name im Spiel: (Quelldatei, Start, Ende, Lautheit LUFS, Schleife?[, Filter vorab])
 CLIPS = {
     "moo": ("Gegner - Kuh (Muh).mp3", 0.25, 1.65, -16, False),
     "moo_angry": ("Gegner - Kuh wütend.mp3", 0.0, 2.3, -14, False),
@@ -51,16 +51,31 @@ CLIPS = {
     "krampus_1": ("Boss - Krampus.mp3", 0.35, 3.4, -13, False),
     "krampus_2": ("Boss - Krampus.mp3", 4.2, 8.1, -13, False),
     "krampus_3": ("Boss - Krampus.mp3", 8.6, 12.9, -13, False),
+    "ski": ("Skier.mp3", 14.0, 30.0, -21, True),
+    "skier_yeah": ("Skier Yeah.mp3", 0.2, 1.75, -13, False),
+    "snowcat": ("Snowcat.mp3", 0.3, 6.6, -19, True),
+    "trex": ("T-Rex.mp3", 0.05, 3.5, -12, False),
+    "ptero": ("Flugsaurier.mp3", 0.05, 0.7, -15, False),
+    "snowball_throw": ("Snowball Throw.mp3", 0.0, 0.5, -18, False),
+    "snowball_hit": ("Snowball Hit.mp3", 0.0, 0.5, -16, False),
+    # Die Aufnahme klingt nach einer jungen Frau: tiefer (Klangfarbe bleibt weiblich),
+    # etwas langsamer und nachdrücklicher, mit leichtem Altersvibrato und mehr Schärfe
+    "telefono": ("Boss - Italienischlehrerin.m4a", 3.35, 4.95, -12, False,
+                 "rubberband=pitch=0.8:tempo=0.92:formant=preserved,vibrato=f=5.5:d=0.12,"
+                 "highpass=f=150,equalizer=f=1000:t=q:w=1.2:g=3,equalizer=f=2800:t=q:w=1.4:g=5,"
+                 "asoftclip=type=tanh:param=1.4"),
 }
 MUSIC = {
     "music_city": ("Musik - Stadt.mp3", 0.0, 159.0),
     "music_moon": ("Musik - Mond.mp3", 0.0, 144.8),
     "dj": ("DJ - Slowdown.mp3", 15.97, 47.5),
     "music_xmas": ("Musik - Weihnachten.mp3", 0.0, 27.94),   # ab dem Drop, Hauptteil (120 BPM)
+    "music_mountain": ("Mountain Music.mp3", 0.0, 175.39),
+    "music_dino": ("Dinosaur Music.mp3", 1.418, 27.93),        # ab dem ersten Schlag, 14 Takte (~127 BPM)
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh"}
-NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat"}
+NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino"}
 
 
 def run(args):
@@ -96,8 +111,9 @@ def seamless(x, fade_s=0.6):
 
 
 def make_clips():
-    for name, (src, a, b, lufs, loop) in CLIPS.items():
-        x = read_raw(os.path.join(SRC, src), a, b, f"loudnorm=I={lufs}:TP=-1.5:LRA=11")
+    for name, (src, a, b, lufs, loop, *pre) in CLIPS.items():
+        chain = (pre[0] + "," if pre else "") + f"loudnorm=I={lufs}:TP=-1.5:LRA=11"
+        x = read_raw(os.path.join(SRC, src), a, b, chain)
         fade = int(0.01 * SR)
         if loop:
             x = seamless(x)
