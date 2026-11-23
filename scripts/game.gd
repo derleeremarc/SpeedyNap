@@ -53,6 +53,11 @@ var space := false         ## Mond-Karte: Weltraumhauben für alle
 var xmas := false          ## Weihnachtsstube: Nikolausmützen für alle
 var scarf := false         ## Berg: Schals für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
+var campaign := false      ## Kampagne statt freiem Spiel
+var campaign_level := 0    ## gewähltes Level (0 = erstes)
+var campaign_done := 0     ## so viele Level sind geschafft
+var free_loadout: Array = DEFAULT_LOADOUT.duplicate()   ## Turmauswahl im freien Spiel
+var campaign_loadout: Array = []                        ## Turmauswahl in der Kampagne
 var persist := true        ## false in automatischen Tests: nichts speichern
 
 var fx_layer: Node2D
@@ -69,7 +74,68 @@ func _ready() -> void:
 
 
 func diff() -> Dictionary:
+	if campaign:
+		# Die Kampagne hat ihre eigene Schwierigkeit, die von Level zu Level steigt
+		var lv := Campaign.level(campaign_level)
+		return {"key": "CAMPAIGN", "hp": lv["hp"], "speed": lv["speed"], "treats": 200, "auto": 0.0, "mult": 1.0, "boss_ramp": 0.0}
 	return DIFFICULTIES[difficulty]
+
+
+## Türme, die man gerade wählen kann (Kampagne: nur die freigeschalteten).
+func available_towers() -> Array:
+	if campaign:
+		var open := Campaign.unlocked_towers(campaign_done)
+		return ALL_TOWERS.filter(func(t): return open.has(t))
+	return ALL_TOWERS
+
+
+## Höchstens so viele Türme pro Spiel.
+func max_towers() -> int:
+	return mini(MAX_TOWER_TYPES, available_towers().size())
+
+
+## Kampagne an/aus: die passende Turmauswahl laden.
+func set_campaign(on: bool) -> void:
+	campaign = on
+	if on:
+		endless = false
+		campaign_level = clampi(campaign_level, 0, playable_level())
+	sync_loadout()
+	save_settings()
+
+
+## Bis zu diesem Level darf man spielen (das nächste ungeschaffte).
+func playable_level() -> int:
+	return mini(campaign_done, Campaign.count() - 1)
+
+
+## Neue Turmauswahl übernehmen (und für den richtigen Modus merken).
+func set_loadout(types: Array) -> void:
+	loadout = ALL_TOWERS.filter(func(t): return types.has(t))
+	if campaign:
+		campaign_loadout = loadout.duplicate()
+	else:
+		free_loadout = loadout.duplicate()
+	save_settings()
+
+
+func sync_loadout() -> void:
+	if campaign:
+		loadout = complete_loadout(campaign_loadout.filter(func(t): return available_towers().has(t)))
+		campaign_loadout = loadout.duplicate()
+	else:
+		loadout = free_loadout.duplicate()
+
+
+## Level geschafft: das nächste freischalten. Gibt den neuen Turm zurück ("" wenn keiner).
+func campaign_win() -> String:
+	var reward: String = Campaign.level(campaign_level)["reward"]
+	var first_time := campaign_level >= campaign_done
+	if first_time:
+		campaign_done = campaign_level + 1
+		sync_loadout()   # solange noch Platz ist, kommt der neue Turm gleich dazu
+	save_settings()
+	return reward if first_time else ""
 
 
 func reset() -> void:
@@ -162,7 +228,7 @@ func final_score() -> Dictionary:
 	var endless_pts := int(endless_time) * 10
 	var base := kill_points + treat_pts + sleep_pts + endless_pts
 	var total := int(round(base * float(diff()["mult"])))
-	var record := total > int(highscores[record_index()])
+	var record := not campaign and total > int(highscores[record_index()])
 	if record:
 		highscores[record_index()] = total
 		save_settings()
@@ -177,6 +243,8 @@ func final_score() -> Dictionary:
 
 ## Wellen bis zum Sieg (bzw. bis zum Beginn der Endlos-Phase).
 func total_waves() -> int:
+	if campaign:
+		return int(Campaign.level(campaign_level)["waves"])
 	return ENDLESS_AFTER if endless else wave_count
 
 
@@ -202,9 +270,13 @@ func load_settings() -> void:
 		highscores.append(0)
 	endless = bool(cfg.get_value("game", "endless", false)) if ok else false
 	wave_count = int(cfg.get_value("game", "waves", 12)) if ok else 12
-	loadout = cfg.get_value("game", "loadout", DEFAULT_LOADOUT.duplicate()) if ok else DEFAULT_LOADOUT.duplicate()
-	loadout = loadout.filter(func(t): return ALL_TOWERS.has(t))
-	loadout = complete_loadout(loadout)
+	free_loadout = cfg.get_value("game", "loadout", DEFAULT_LOADOUT.duplicate()) if ok else DEFAULT_LOADOUT.duplicate()
+	free_loadout = complete_loadout(free_loadout.filter(func(t): return ALL_TOWERS.has(t)))
+	campaign = bool(cfg.get_value("game", "campaign", false)) if ok else false
+	campaign_done = clampi(int(cfg.get_value("game", "campaign_done", 0)), 0, Campaign.count()) if ok else 0
+	campaign_level = clampi(int(cfg.get_value("game", "campaign_level", 0)), 0, playable_level()) if ok else 0
+	campaign_loadout = cfg.get_value("game", "campaign_loadout", []) if ok else []
+	sync_loadout()
 	if not WAVE_COUNTS.has(wave_count):
 		wave_count = 12
 	Sfx.set_muted(bool(cfg.get_value("game", "muted", false)) if ok else false)
@@ -213,13 +285,14 @@ func load_settings() -> void:
 ## Bringt eine gespeicherte Auswahl auf die erlaubte Anzahl (früher waren es 4 Türme):
 ## die bisherigen Türme bleiben, der neueste kommt zuerst dazu.
 func complete_loadout(saved: Array) -> Array:
-	var picked: Array = saved.duplicate()
+	var avail := available_towers()
+	var picked: Array = saved.filter(func(t): return avail.has(t))
 	for t in ["bricks"] + DEFAULT_LOADOUT + ALL_TOWERS:
-		if picked.size() >= MAX_TOWER_TYPES:
+		if picked.size() >= max_towers():
 			break
-		if not picked.has(t):
+		if not picked.has(t) and avail.has(t):
 			picked.append(t)
-	picked = picked.slice(0, MAX_TOWER_TYPES)
+	picked = picked.slice(0, max_towers())
 	return ALL_TOWERS.filter(func(t): return picked.has(t))
 
 
@@ -232,6 +305,10 @@ func save_settings() -> void:
 	cfg.set_value("game", "highscores", highscores)
 	cfg.set_value("game", "endless", endless)
 	cfg.set_value("game", "waves", wave_count)
-	cfg.set_value("game", "loadout", loadout)
+	cfg.set_value("game", "loadout", free_loadout)
+	cfg.set_value("game", "campaign", campaign)
+	cfg.set_value("game", "campaign_done", campaign_done)
+	cfg.set_value("game", "campaign_level", campaign_level)
+	cfg.set_value("game", "campaign_loadout", campaign_loadout)
 	cfg.set_value("game", "muted", Sfx.muted)
 	cfg.save(SETTINGS_PATH)

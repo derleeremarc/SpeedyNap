@@ -22,11 +22,28 @@ func _initialize() -> void:
 	var g = root.get_node("Game")
 	g.persist = false
 	g.pending_map = OS.get_environment("SN_MAP") if OS.get_environment("SN_MAP") != "" else "garden"
+	# Szene erst im ersten Bild laden: dann sind die gespeicherten Einstellungen schon
+	# gelesen und werden nicht nachträglich über die Test-Einstellungen geschrieben.
+
+
+func _setup_first_frame() -> void:
+	var g = root.get_node("Game")
+	g.persist = false
+	g.campaign = false
+	# SN_CAMPAIGN=n: Kampagnen-Level n (0 = erstes) mit den bis dahin freigeschalteten Türmen
+	if OS.get_environment("SN_CAMPAIGN") != "":
+		g.campaign = true
+		g.campaign_done = int(OS.get_environment("SN_CAMPAIGN"))
+		g.campaign_level = g.campaign_done
+		g.campaign_loadout = []
+		g.sync_loadout()
 	change_scene_to_file("res://scenes/main.tscn")
 
 
 func _process(_d: float) -> bool:
 	frames += 1
+	if frames == 1:
+		_setup_first_frame()
 	if frames == 5:
 		main = current_scene
 		tower_types = load("res://scripts/tower.gd").TYPES
@@ -35,7 +52,7 @@ func _process(_d: float) -> bool:
 		Game.difficulty = diff
 		Game.endless = false
 		Game.wave_count = waves
-		if OS.get_environment("SN_LOADOUT") != "":
+		if OS.get_environment("SN_LOADOUT") != "" and not Game.campaign:
 			Game.loadout = Array(OS.get_environment("SN_LOADOUT").split(","))
 		main._on_setup_play()
 		if OS.get_environment("SN_BOSSES") != "":
@@ -62,7 +79,7 @@ func _process(_d: float) -> bool:
 	if not main.wave_active and not Game.over and Game.wave < Game.total_waves() and (Game.wave == 0 or diff == 0):
 		main._start_wave()
 	if Game.over or (Game.wave >= Game.total_waves() and not main.wave_active) or frames > 60000:
-		print("BALANCE ", Game.map_id, " diff=", diff, " hp*", hp_factor, " loadout=", ",".join(Game.loadout),
+		print("BALANCE ", ("L%d " % (Game.campaign_level + 1)) if Game.campaign else "", Game.map_id, " diff=", diff, " hp*", hp_factor, " loadout=", ",".join(Game.loadout),
 			" | Welle ", Game.wave, "/", Game.total_waves(), " | Schlaf ", int(Game.sleep), " | over=", Game.over,
 			" | Türme ", _tower_count(), " | Schafe ", Game.sheep_bought, " | Leckerlis ", Game.treats)
 		return true

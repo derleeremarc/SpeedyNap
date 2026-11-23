@@ -14,9 +14,11 @@ signal upgrade_pressed
 signal sell_pressed
 signal close_pressed
 signal restart_pressed
+signal next_pressed      ## Kampagne: weiter zum nächsten Level
+signal retry_pressed     ## Kampagne: Level nochmal
 signal setup_map(step: int)
 signal setup_difficulty(index: int)
-signal setup_mode(waves: int)   ## 6, 12, 18 oder 0 = Endlos
+signal setup_mode(waves: int)   ## 6, 12, 18, 0 = Endlos, -1 = Kampagne
 signal setup_privacy
 signal setup_language(lang: String)
 signal setup_play
@@ -464,37 +466,71 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
-	# Karte
-	box.add_child(_section(L.t("MAP")))
+	# Karte (Kampagne: Level)
+	box.add_child(_section(L.t("CAMPAIGN_LEVEL") % [Game.campaign_level + 1, Campaign.count()] if Game.campaign else L.t("MAP")))
 	var map_row := HBoxContainer.new()
 	map_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	map_row.add_theme_constant_override("separation", 10)
-	map_row.add_child(_button("<", Vector2(56, 50), 24, func(): setup_map.emit(-1)))
+	var prev := _button("<", Vector2(56, 50), 24, func(): setup_map.emit(-1))
+	map_row.add_child(prev)
 	var map_label := _label(map_name, 26, Color(1, 1, 1))
 	map_label.custom_minimum_size = Vector2(240, 0)
 	map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_row.add_child(map_label)
-	map_row.add_child(_button(">", Vector2(56, 50), 24, func(): setup_map.emit(1)))
+	var next := _button(">", Vector2(56, 50), 24, func(): setup_map.emit(1))
+	map_row.add_child(next)
 	box.add_child(map_row)
+	if Game.campaign:
+		prev.disabled = Game.campaign_level <= 0
+		next.disabled = Game.campaign_level >= Game.playable_level()
+		var story := _label(L.t("STORY_%d" % (Game.campaign_level + 1)), 15, Color(0.9, 0.88, 1.0))
+		story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		story.custom_minimum_size = Vector2(520, 0)
+		box.add_child(story)
+		var info := _label(L.t("CAMPAIGN_INFO") % [Game.total_waves(), ", ".join(Campaign.boss_names(Game.campaign_level))], 14, Color(1.0, 0.75, 0.6))
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.custom_minimum_size = Vector2(520, 0)
+		box.add_child(info)
 
 	# Modus: 6, 12 oder 18 Wellen oder Endlos
 	box.add_child(_section(L.t("MODE")))
 	var mode_row := HBoxContainer.new()
 	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	mode_row.add_theme_constant_override("separation", 10)
-	for waves in [6, 12, 18, 0]:
-		var label: String = L.t("MODE_ENDLESS") if waves == 0 else L.t("MODE_WAVES") % waves
+	for waves in [-1, 6, 12, 18, 0]:
+		var label: String = L.t("MODE_CAMPAIGN") if waves < 0 else (L.t("MODE_ENDLESS") if waves == 0 else L.t("MODE_WAVES") % waves)
 		var mb := _button(label, Vector2(118, 46), 0, func(): setup_mode.emit(waves))
-		var chosen: bool = Game.endless if waves == 0 else (not Game.endless and Game.wave_count == waves)
+		var chosen: bool = Game.campaign if waves < 0 else (not Game.campaign and (Game.endless if waves == 0 else (not Game.endless and Game.wave_count == waves)))
 		if chosen:
 			mb.theme_type_variation = "SelectedButton"
 		mode_row.add_child(mb)
 	box.add_child(mode_row)
-	var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC") % Game.wave_count, 14, Color(0.8, 0.8, 0.95))
-	mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(mode_desc)
+	if not Game.campaign:
+		var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC") % Game.wave_count, 14, Color(0.8, 0.8, 0.95))
+		mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(mode_desc)
+		_setup_difficulty(box, diff_index)
 
-	# Schwierigkeit
+	# Türme
+	box.add_child(_section(L.t("LOADOUT") % [Game.max_towers(), Game.available_towers().size()]))
+	var lo_row := HBoxContainer.new()
+	lo_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lo_row.add_theme_constant_override("separation", 6)
+	for id in Game.loadout:
+		var pv := TowerPreview.new()
+		pv.type_id = id
+		pv.scale_factor = 0.8
+		pv.custom_minimum_size = Vector2(62, 50)
+		lo_row.add_child(pv)
+	if Game.available_towers().size() > Game.max_towers():
+		lo_row.add_child(_button(L.t("SWAP"), Vector2(120, 46), 0, func(): loadout_open.emit()))
+	box.add_child(lo_row)
+	_setup_rest(box)
+
+
+func _setup_difficulty(box: VBoxContainer, diff_index: int) -> void:
 	box.add_child(_section(L.t("DIFFICULTY")))
 	var diff_row := HBoxContainer.new()
 	diff_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -516,20 +552,8 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rec)
 
-	# Türme: 4 von 6
-	box.add_child(_section(L.t("LOADOUT") % [Game.MAX_TOWER_TYPES, Game.ALL_TOWERS.size()]))
-	var lo_row := HBoxContainer.new()
-	lo_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	lo_row.add_theme_constant_override("separation", 6)
-	for id in Game.loadout:
-		var pv := TowerPreview.new()
-		pv.type_id = id
-		pv.scale_factor = 0.8
-		pv.custom_minimum_size = Vector2(62, 50)
-		lo_row.add_child(pv)
-	lo_row.add_child(_button(L.t("SWAP"), Vector2(120, 46), 0, func(): loadout_open.emit()))
-	box.add_child(lo_row)
 
+func _setup_rest(box: VBoxContainer) -> void:
 	# Sprache
 	box.add_child(_section(L.t("LANGUAGE")))
 	var lang_row := HBoxContainer.new()
@@ -572,14 +596,16 @@ func show_loadout() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	var title := _label(L.t("LOADOUT_TITLE") % Game.MAX_TOWER_TYPES, 30, Color(1.0, 0.86, 0.45))
+	var towers: Array = Game.available_towers()
+	var max_n: int = Game.max_towers()
+	var title := _label(L.t("LOADOUT_TITLE") % max_n, 30, Color(1.0, 0.86, 0.45))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var hint := _label(L.t("LOADOUT_HINT"), 15, Color(0.8, 0.8, 0.95))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	var grid := GridContainer.new()
-	grid.columns = 6 if Game.ALL_TOWERS.size() > 8 else 4
+	grid.columns = 6 if towers.size() > 8 else 4
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -600,15 +626,15 @@ func show_loadout() -> void:
 			c.theme_type_variation = "PickedCard" if on else ""
 			for ch in c.get_children():
 				ch.modulate = Color(1, 1, 1, 1.0 if on else 0.5)
-		count.text = L.t("LOADOUT_COUNT") % [picked.size(), Game.MAX_TOWER_TYPES]
-		done.disabled = picked.size() != Game.MAX_TOWER_TYPES
-	for id in Game.ALL_TOWERS:
+		count.text = L.t("LOADOUT_COUNT") % [picked.size(), max_n]
+		done.disabled = picked.size() != max_n
+	for id in towers:
 		var info: Dictionary = Tower.TYPES[id]
-		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 178 if Game.ALL_TOWERS.size() > 8 else 200)
+		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 178 if towers.size() > 8 else 200)
 		card.pressed.connect(func():
 			if picked.has(id):
 				picked.erase(id)
-			elif picked.size() < Game.MAX_TOWER_TYPES:
+			elif picked.size() < max_n:
 				picked.append(id)
 			else:
 				return
@@ -718,6 +744,8 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	title.add_theme_constant_override("outline_size", 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	if Game.campaign and victory:
+		title.text = L.t("CAMPAIGN_ALL_DONE") if Game.campaign_level >= Campaign.count() - 1 else L.t("CAMPAIGN_WIN")
 	var sub_text: String = L.t("END_WIN_SUB") % Game.total_waves() if victory else L.t("END_LOSE_SUB") % Game.wave
 	if score.get("endless", false) and int(score["endless_time"]) > 0:
 		sub_text = L.t("END_ENDLESS_SUB") % Game.format_time(score["endless_time"])
@@ -755,17 +783,41 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	var tw_total := total.create_tween()
 	tw_total.tween_method(func(v: float): total.text = str(int(v)), 0.0, float(target), 1.4).set_delay(0.5)
 
-	var rec_text: String = L.t("NEW_RECORD") if score["record"] else L.t("RECORD") % Game.highscores[Game.record_index()]
-	var rec := _label(rec_text, 22 if score["record"] else 17, Color(2.0, 1.6, 0.5) if score["record"] else Color(0.8, 0.78, 1.0))
-	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(rec)
-
-	var again := _button(L.t("PLAY_AGAIN"), Vector2(280, 60), 0, func(): restart_pressed.emit())
-	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(again)
+	if Game.campaign:
+		_end_campaign_buttons(box, victory, str(score.get("unlocked", "")))
+	else:
+		var rec_text: String = L.t("NEW_RECORD") if score["record"] else L.t("RECORD") % Game.highscores[Game.record_index()]
+		var rec := _label(rec_text, 22 if score["record"] else 17, Color(2.0, 1.6, 0.5) if score["record"] else Color(0.8, 0.78, 1.0))
+		rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(rec)
+		var again := _button(L.t("PLAY_AGAIN"), Vector2(280, 60), 0, func(): restart_pressed.emit())
+		again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(again)
 	overlay.modulate.a = 0.0
 	var tw := overlay.create_tween()
 	tw.tween_property(overlay, "modulate:a", 1.0, 0.6)
+
+
+## Kampagne: neu freigeschalteter Turm, dann Weiter / Nochmal / Menü.
+func _end_campaign_buttons(box: VBoxContainer, victory: bool, unlocked: String) -> void:
+	if unlocked != "":
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 10)
+		var pv := TowerPreview.new()
+		pv.type_id = unlocked
+		pv.custom_minimum_size = Vector2(80, 64)
+		row.add_child(pv)
+		row.add_child(_label(L.t("UNLOCKED") % L.t(Tower.TYPES[unlocked]["name"]), 24, Color(2.0, 1.7, 0.6)))
+		box.add_child(row)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 12)
+	box.add_child(buttons)
+	if victory and Game.campaign_level < Campaign.count() - 1:
+		buttons.add_child(_button(L.t("NEXT_LEVEL"), Vector2(220, 60), 0, func(): next_pressed.emit()))
+	buttons.add_child(_button(L.t("RETRY"), Vector2(180, 60), 0, func(): retry_pressed.emit()))
+	buttons.add_child(_button(L.t("MENU"), Vector2(150, 60), 0, func(): restart_pressed.emit()))
 
 
 # ---------------------------------------------------------------- Signale

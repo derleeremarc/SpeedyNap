@@ -149,6 +149,8 @@ var vignette_mat: ShaderMaterial
 func _ready() -> void:
 	# Karte: beim Wechsel im Startmenü die gewählte, sonst zufällig
 	Game.map_id = Game.pending_map if Game.pending_map != "" else Maps.random_id()
+	if Game.campaign:
+		Game.map_id = Campaign.level(Game.campaign_level)["map"]
 	Game.pending_map = ""
 	map = Maps.get_map(Game.map_id)
 	RenderingServer.set_default_clear_color(map["clear"])
@@ -225,6 +227,8 @@ func _ready() -> void:
 	hud.sell_pressed.connect(_on_sell)
 	hud.close_pressed.connect(_deselect)
 	hud.restart_pressed.connect(_restart)
+	hud.next_pressed.connect(_campaign_next)
+	hud.retry_pressed.connect(_campaign_retry)
 	hud.setup_map.connect(_on_setup_map)
 	hud.setup_difficulty.connect(_on_setup_difficulty)
 	hud.setup_language.connect(_on_setup_language)
@@ -253,7 +257,7 @@ func _ready() -> void:
 	if Game.show_setup:
 		_show_setup()
 	else:
-		hud.banner(L.t("BANNER_START"), Color(0.85, 0.8, 1.0), 40)
+		_start_banner()
 
 
 func _add_particles(kind: String) -> void:
@@ -370,7 +374,11 @@ func _show_setup() -> void:
 
 
 func _on_setup_map(step: int) -> void:
-	Game.pending_map = Maps.next_id(Game.map_id, step)
+	if Game.campaign:
+		Game.campaign_level = clampi(Game.campaign_level + step, 0, Game.playable_level())
+		Game.save_settings()
+	else:
+		Game.pending_map = Maps.next_id(Game.map_id, step)
 	get_tree().reload_current_scene()
 
 
@@ -386,11 +394,20 @@ func _on_setup_privacy() -> void:
 
 ## Modus: 6, 12 oder 18 Wellen, 0 = Endlos.
 func _on_setup_mode(waves: int) -> void:
-	Game.endless = waves == 0
-	if waves > 0:
-		Game.wave_count = waves
+	var was_campaign := Game.campaign
+	if waves < 0:
+		Game.set_campaign(true)
+	else:
+		Game.endless = waves == 0
+		if waves > 0:
+			Game.wave_count = waves
+		Game.set_campaign(false)
 	Game.wave_changed.emit(0, Game.total_waves())
-	Game.save_settings()
+	if was_campaign != Game.campaign:
+		# andere Karte bzw. andere Türme: neu laden
+		Game.pending_map = Game.map_id
+		get_tree().reload_current_scene()
+		return
 	_show_setup()
 
 
@@ -406,9 +423,7 @@ func _on_setup_language(code: String) -> void:
 ## Neue Turmauswahl. Schon gebaute Türme, die nicht mehr dabei sind, gibt es voll zurück
 ## (geht nur vor der ersten Welle).
 func _on_loadout_done(types: Array) -> void:
-	# Reihenfolge wie im Baumenü
-	Game.loadout = Game.ALL_TOWERS.filter(func(t): return types.has(t))
-	Game.save_settings()
+	Game.set_loadout(types)
 	for s in spots:
 		var t = s["tower"]
 		if t != null and is_instance_valid(t) and not Game.loadout.has(t.type_id):
@@ -429,7 +444,30 @@ func _on_setup_play() -> void:
 	Game.reset()
 	_refresh_sheep()
 	hud.hide_setup()
-	hud.banner(L.t("BANNER_START"), Color(0.85, 0.8, 1.0), 40)
+	_start_banner()
+
+
+func _start_banner() -> void:
+	if Game.campaign:
+		hud.banner(L.t("STORY_%d" % (Game.campaign_level + 1)), Color(0.85, 0.8, 1.0), 26)
+	else:
+		hud.banner(L.t("BANNER_START"), Color(0.85, 0.8, 1.0), 40)
+
+
+## Kampagne: nächstes Level im Menü anzeigen (dort kann man noch Türme tauschen).
+func _campaign_next() -> void:
+	Engine.time_scale = 1.0
+	Game.campaign_level = mini(Game.campaign_level + 1, Game.playable_level())
+	Game.save_settings()
+	Game.show_setup = true
+	get_tree().reload_current_scene()
+
+
+## Kampagne: dasselbe Level gleich nochmal.
+func _campaign_retry() -> void:
+	Engine.time_scale = 1.0
+	Game.show_setup = false
+	get_tree().reload_current_scene()
 
 
 # ---------------------------------------------------------------- Ablauf
@@ -481,10 +519,12 @@ func _start_wave() -> void:
 	spawn_queue.clear()
 	var first := true
 	var boss_names: Array = []
-	for group in WAVES[template]:
+	var groups: Array = Campaign.wave_groups(Game.campaign_level, Game.wave, WAVES) if Game.campaign else WAVES[template]
+	for group in groups:
 		var type_id: String = group[0]
 		if type_id == "BOSS":
 			type_id = _next_boss()
+		if Enemy.TYPES[type_id].get("boss", false):
 			boss_names.append(L.t(Enemy.TYPES[type_id]["name"]))
 		for i in int(group[1]):
 			var delay: float = group[2]
@@ -503,6 +543,8 @@ func _start_wave() -> void:
 
 
 func _plan() -> Array:
+	if Game.campaign:
+		return Campaign.templates(Game.campaign_level)
 	return WAVE_PLANS[Game.total_waves()]
 
 
@@ -553,6 +595,8 @@ func _spawn(type_id: String) -> void:
 	if Enemy.TYPES[type_id].get("boss", false):
 		# Spätere Endgegner werden auf Mittel und Schwer immer zäher
 		hp *= 1.0 + float(Game.diff()["boss_ramp"]) * mini(bosses_seen, Game.BOSS_RAMP_MAX)
+		if Game.campaign:
+			hp *= Campaign.boss_scale(Game.campaign_level, type_id, Game.wave)
 		bosses_seen += 1
 	e.setup(type_id, c, hp, float(Game.diff()["speed"]))
 	world.add_child(e)
@@ -688,7 +732,10 @@ func _wave_done() -> void:
 		Engine.time_scale = 1.0
 		_deselect()
 		speedy.snore()
-		hud.show_end(true, Game.final_score())
+		var score := Game.final_score()
+		if Game.campaign:
+			score["unlocked"] = Game.campaign_win()
+		hud.show_end(true, score)
 		return
 	var auto: float = Game.diff()["auto"]
 	if auto > 0.0:

@@ -60,6 +60,7 @@ ZEHN SCHAUPLÄTZE
 Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, und im Klassenzimmer wartet die strenge Italienischlehrerin.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
+• Kampagne: zehn Level vom Wohnzimmer bis auf den Mond – mit jedem Sieg kommt ein neuer Turm dazu
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen
 • Endlosmodus: Wie lange schläft Speedy durch?
 • Punkte und Rekorde für jede Stufe und Spiellänge

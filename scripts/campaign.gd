@@ -1,0 +1,140 @@
+class_name Campaign
+## Kampagne: Level für Level vom Wohnzimmer bis auf den Mond. Jedes Level hat eine
+## eigene Karte, Wellenzahl, feste Endgegner, erlaubte Gegner und schaltet einen Turm frei.
+
+## Mit diesen Türmen beginnt die Kampagne
+const START_TOWERS := ["yarn", "sprinkler"]
+
+## map: Karte, waves: Anzahl Wellen, cap: höchste Wellen-Vorlage (Main.WAVES),
+## hp/speed: Zähigkeit und Tempo, bosses: {Welle: [Endgegner]}, enemies: neu erlaubte Gegner,
+## reward: dieser Turm wird nach dem Sieg freigeschaltet.
+const LEVELS := [
+	{"map": "living", "waves": 4, "cap": 3, "hp": 0.7, "speed": 0.95,
+		"bosses": {4: ["robot"]}, "enemies": ["mouse", "kitten", "chicken"], "reward": "cucumber"},
+	{"map": "bedroom", "waves": 5, "cap": 4, "hp": 0.75, "speed": 0.95,
+		"bosses": {5: ["kids"]}, "enemies": ["crow", "snail"], "reward": "laser"},
+	{"map": "office", "waves": 6, "cap": 5, "hp": 0.8, "speed": 1.0,
+		"bosses": {3: ["robot"], 6: ["mistress"]}, "enemies": ["raccoon", "bees"], "reward": "bubbles"},
+	{"map": "garden", "waves": 7, "cap": 6, "hp": 0.85, "speed": 1.0,
+		"bosses": {4: ["master"], 7: ["neighbor"]}, "enemies": ["marmot", "beaver", "duck", "cow"], "reward": "catnip"},
+	{"map": "city", "waves": 8, "cap": 7, "hp": 0.9, "speed": 1.0,
+		"bosses": {4: ["postman"], 8: ["witnesses"]}, "enemies": ["terrier", "cloud"], "reward": "chili"},
+	{"map": "xmas", "waves": 8, "cap": 8, "hp": 0.95, "speed": 1.0,
+		"bosses": {4: ["santa"], 8: ["krampus"]}, "enemies": [], "reward": "waffle"},
+	{"map": "school", "waves": 9, "cap": 9, "hp": 1.0, "speed": 1.0,
+		"bosses": {5: ["kids"], 9: ["teacher"]}, "enemies": [], "reward": "snowball"},
+	{"map": "mountain", "waves": 10, "cap": 10, "hp": 1.05, "speed": 1.02,
+		"bosses": {4: ["skier"], 7: ["rasta"], 10: ["snowcat"]}, "enemies": [], "reward": "bricks"},
+	{"map": "dino", "waves": 11, "cap": 11, "hp": 1.12, "speed": 1.04,
+		"bosses": {6: ["neighbor"], 11: ["trex"]}, "enemies": [], "reward": "dryer"},
+	{"map": "moon", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
+		"bosses": {4: ["robot"], 8: ["mistress"], 12: ["doppelganger"]}, "enemies": [], "reward": ""},
+]
+
+
+static func count() -> int:
+	return LEVELS.size()
+
+
+static func level(i: int) -> Dictionary:
+	return LEVELS[clampi(i, 0, LEVELS.size() - 1)]
+
+
+## Türme, die nach so vielen geschafften Levels zur Verfügung stehen.
+static func unlocked_towers(done: int) -> Array:
+	var list: Array = START_TOWERS.duplicate()
+	for i in mini(done, LEVELS.size()):
+		var r: String = LEVELS[i]["reward"]
+		if r != "":
+			list.append(r)
+	return list
+
+
+## Gegner, die in Level i vorkommen dürfen (was frühere Level eingeführt haben, bleibt).
+## Ab Level 6 sind alle dabei.
+static func allowed_enemies(i: int) -> Array:
+	if i >= 5:
+		return []   # leer = alle
+	var list: Array = []
+	for k in i + 1:
+		list.append_array(LEVELS[k]["enemies"])
+	return list
+
+
+## Welche Wellen-Vorlage in welcher Welle gespielt wird: gleichmässig von 0 bis "cap".
+static func templates(i: int) -> Array:
+	var lv := level(i)
+	var n: int = lv["waves"]
+	var cap: int = lv["cap"]
+	var list: Array = []
+	for w in n:
+		list.append(int(round(float(w) * cap / maxf(1.0, n - 1.0))))
+	return list
+
+
+## Gegnergruppen einer Welle: die Vorlage ohne ihre Endgegner, nicht erlaubte Gegner
+## durch erlaubte ersetzt (mit gleich viel Leben insgesamt), dazu die Endgegner des Levels.
+static func wave_groups(i: int, wave: int, waves_table: Array) -> Array:
+	var lv := level(i)
+	var tpl: int = templates(i)[wave - 1]
+	var allowed := allowed_enemies(i)
+	var out: Array = []
+	for group in waves_table[tpl]:
+		var type_id: String = group[0]
+		if type_id == "BOSS":
+			continue
+		var n: int = group[1]
+		var delay: float = group[2]
+		if not allowed.is_empty() and not allowed.has(type_id):
+			var repl := _replacement(type_id, allowed)
+			var ratio := float(Enemy.TYPES[type_id]["hp"]) / float(Enemy.TYPES[repl]["hp"])
+			n = clampi(int(round(n * ratio)), 1, n * 3)
+			delay = delay * float(group[1]) / float(n)
+			type_id = repl
+		out.append([type_id, n, delay])
+	var bosses: Array = lv["bosses"].get(wave, [])
+	for b in bosses:
+		# Endgegner kommt nach der ersten Gruppe, wie in den normalen Wellen
+		out.insert(mini(1, out.size()), [b, 1, 1.0])
+	return out
+
+
+## Erlaubter Ersatz: fliegt, wenn das Original fliegt (falls möglich), und hat
+## möglichst ähnlich viel Leben.
+static func _replacement(type_id: String, allowed: Array) -> String:
+	var flying: bool = Enemy.TYPES[type_id]["flying"]
+	var hp: float = Enemy.TYPES[type_id]["hp"]
+	var best := ""
+	var best_d := INF
+	for pass_flying in [true, false]:
+		for a in allowed:
+			if pass_flying and bool(Enemy.TYPES[a]["flying"]) != flying:
+				continue
+			var d := absf(log(float(Enemy.TYPES[a]["hp"]) / hp))
+			if d < best_d:
+				best_d = d
+				best = a
+		if best != "":
+			return best
+	return allowed[0]
+
+
+## Endgegner kommen in der Kampagne oft früher als im freien Spiel. Ihr Leben richtet
+## sich deshalb nach dem Level: am Anfang etwa so zäh wie der Saugroboter, auf dem Mond voll.
+## Bosse mitten im Level (nicht in der letzten Welle) sind nochmals etwas schwächer.
+static func boss_scale(i: int, type_id: String, wave: int) -> float:
+	var target := 850.0 + 170.0 * i
+	var mid := 0.8 if wave < int(level(i)["waves"]) else 1.0
+	return minf(1.0, target / float(Enemy.TYPES[type_id]["hp"])) * mid
+
+
+## Namen der Endgegner eines Levels (für das Menü).
+static func boss_names(i: int) -> Array:
+	var names: Array = []
+	var bosses: Dictionary = level(i)["bosses"]
+	var keys := bosses.keys()
+	keys.sort()
+	for w in keys:
+		for b in bosses[w]:
+			names.append(L.t(Enemy.TYPES[b]["name"]))
+	return names

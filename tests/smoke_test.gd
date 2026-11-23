@@ -19,10 +19,14 @@ func _initialize() -> void:
 	g.persist = false
 
 	g.pending_map = map_id if map_id != "" else "garden"
-	change_scene_to_file("res://scenes/main.tscn")
 
 func _process(_delta: float) -> bool:
 	frames += 1
+	if frames == 1:
+		# erst jetzt: die gespeicherten Einstellungen sind gelesen (sonst überschreiben sie den Test)
+		root.get_node("Game").campaign = false
+		root.get_node("Game").persist = false
+		change_scene_to_file("res://scenes/main.tscn")
 	if frames == 5:
 		main = current_scene
 		Game = root.get_node("Game")
