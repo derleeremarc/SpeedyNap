@@ -16,7 +16,7 @@ Speedy, the black cat, is curled up on his cushion, dreaming of tuna. But the wh
 
 Build towers, upgrade them and keep the pests away before they reach Speedy. Because if he wakes up, he'll be seriously grumpy.
 
-EIGHT TOWERS – TAKE FIVE WITH YOU
+ELEVEN TOWERS – TAKE FIVE WITH YOU
 Pick your five towers before every game:
 • Yarn Launcher – all the way up to the Twin Yarn Gatling
 • Snowball Thrower – hits right in the face and slows them down
@@ -26,6 +26,9 @@ Pick your five towers before every game:
 • Laser Pointer – all the way up to the Disco Laser Inferno. Cats chase the dot!
 • Brick Cannon – fires in volleys and leaves painful bricks lying around. Kids just want to play with them
 • Waffle Iron – hurls sticky waffles and loves bosses
+• Hair Dryer – blows pests back and the thundercloud away
+• Catnip – makes nearby towers faster, cats roll around in bliss
+• Bubble Machine – small pests float back in bubbles
 
 PESTS WITH THEIR OWN TRICKS
 • Cows get angry and charge with glowing red eyes

@@ -49,6 +49,8 @@ static func base(e: Enemy, lift: float, shift: Vector2, dance: float, draw_scale
 
 ## Wie hoch die Figur gerade über dem Weg ist (negativ = oben).
 static func lift(e: Enemy) -> float:
+	if e.bubble_t > 0.0:
+		return -18.0 + sin(e.anim_t * 4.0) * 4.0   # schwebt in der Blase
 	if e.knock_t > 0.0:
 		return -sin(e.knock_t / 0.35 * PI) * 18.0
 	if e.leap_t > 0.0:

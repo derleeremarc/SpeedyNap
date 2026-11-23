@@ -23,6 +23,36 @@ const TYPES := {
 			{"title": "T_SNOWBALL_3", "cost": 160, "range": 205.0, "cooldown": 0.45, "damage": 18.0, "shots": 2, "slow": 0.65, "slow_time": 1.4},
 		],
 	},
+	"dryer": {
+		"name": "T_DRYER",
+		"desc": "T_DRYER_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_DRYER", "cost": 80, "range": 140.0, "cone": 0.5, "dps": 6.0, "slow": 0.65, "push": 45.0},
+			{"title": "T_DRYER_2", "cost": 100, "range": 160.0, "cone": 0.55, "dps": 10.0, "slow": 0.55, "push": 60.0},
+			{"title": "T_DRYER_3", "cost": 200, "range": 185.0, "cone": 0.62, "dps": 16.0, "slow": 0.45, "push": 80.0},
+		],
+	},
+	"catnip": {
+		"name": "T_CATNIP",
+		"desc": "T_CATNIP_DESC",
+		"air": false, "ground": false,
+		"levels": [
+			{"title": "T_CATNIP", "cost": 90, "range": 130.0, "boost": 1.2, "daze": 1.5, "daze_cd": 6.0},
+			{"title": "T_CATNIP_2", "cost": 110, "range": 150.0, "boost": 1.3, "daze": 2.0, "daze_cd": 5.0},
+			{"title": "T_CATNIP_3", "cost": 220, "range": 175.0, "boost": 1.45, "daze": 2.5, "daze_cd": 4.0},
+		],
+	},
+	"bubbles": {
+		"name": "T_BUBBLES",
+		"desc": "T_BUBBLES_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_BUBBLES", "cost": 70, "range": 175.0, "cooldown": 2.2, "damage": 4.0, "back": 150.0, "float": 1.4, "shots": 1},
+			{"title": "T_BUBBLES_2", "cost": 90, "range": 195.0, "cooldown": 1.8, "damage": 6.0, "back": 210.0, "float": 1.6, "shots": 1},
+			{"title": "T_BUBBLES_3", "cost": 180, "range": 215.0, "cooldown": 1.4, "damage": 9.0, "back": 280.0, "float": 1.8, "shots": 2},
+		],
+	},
 	"sprinkler": {
 		"name": "T_SPRINKLER",
 		"desc": "T_SPRINKLER_DESC",
@@ -125,6 +155,8 @@ var ko_dir := 0.0      ## in diese Richtung kippt er (0 = steht)
 var salvo_left := 0    ## Klötzlikanone: Steine, die in dieser Salve noch kommen
 var barrel_spin := 0.0
 var snow_t := 0.0      ## vom Pistenbully eingeschneit
+var boost := 1.0       ## Katzenminze in der Nähe: arbeitet so viel schneller
+var boost_t := 0.0
 
 
 func setup(id: String) -> void:
@@ -242,7 +274,16 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	var s := stats()
+	# Katzenminze in der Nähe: alles läuft schneller (Nachladen, Dauerschaden)
+	if boost_t > 0.0:
+		boost_t -= delta
+		delta *= boost
+	else:
+		boost = 1.0
 	match type_id:
+		"dryer": _process_dryer(delta, s)
+		"catnip": _process_catnip(delta, s)
+		"bubbles": _process_bubbles(delta, s)
 		"sprinkler": _process_sprinkler(delta, s)
 		"yarn", "snowball": _process_yarn(delta, s)
 		"cucumber": _process_cucumber(delta, s)
@@ -470,6 +511,94 @@ func _process_sprinkler(delta: float, s: Dictionary) -> void:
 	Fx.burst(global_position, Color(0.6, 1.4, 2.6), 26 + level * 10, r * 2.0, 0.45, 0.55)
 
 
+## Föhn: warmer Luftkegel. Bodengegner kommen kaum voran, Fliegendes wird
+## zurückgeblasen (auch die Gewitterwolke von Speedy weg), dazu etwas Schaden.
+func _process_dryer(delta: float, s: Dictionary) -> void:
+	var targets := _find_targets(1)
+	firing = not targets.is_empty()
+	if not firing:
+		return
+	var first: Enemy = targets[0]
+	aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 8.0))
+	Sfx.dryer_ping()
+	var nozzle := Vector2(0, -14) + Vector2.from_angle(aim) * 26.0
+	var r: float = s["range"]
+	var cone: float = s["cone"]
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or not e.is_targetable(true, true):
+			continue
+		var to := e.global_position - (global_position + nozzle)
+		if to.length() > r + e.radius:
+			continue
+		if absf(angle_difference(aim, to.angle())) > cone and to.length() > e.radius + 10.0:
+			continue
+		e.take_damage(float(s["dps"]) * delta, false)
+		if e.flying:
+			e.blow(float(s["push"]))
+		else:
+			e.apply_slow(float(s["slow"]), 0.25)
+
+
+## Katzenminze: schiesst nicht. Türme in der Nähe arbeiten schneller,
+## Katzen in der Nähe bleiben ab und zu verzückt stehen.
+func _process_catnip(delta: float, s: Dictionary) -> void:
+	pulse = maxf(0.0, pulse - delta * 1.5)
+	var r: float = s["range"]
+	for t in get_tree().get_nodes_in_group("towers"):
+		if t == self or t.type_id == "catnip" or t.global_position.distance_to(global_position) > r:
+			continue
+		t.boost = maxf(t.boost if t.boost_t > 0.0 else 1.0, float(s["boost"]))
+		t.boost_t = 0.3
+	cooldown -= delta
+	if cooldown > 0.0:
+		return
+	var dazed := 0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e != null and not e.dead and e.family == "cat" and e.global_position.distance_to(global_position) < r + e.radius:
+			e.catnip(float(s["daze"]))
+			dazed += 1
+	if dazed > 0:
+		cooldown = s["daze_cd"]
+		pulse = 1.0
+		Sfx.play("catnip", -6.0, 1.0, 0.08, 1.5)
+		Fx.ring(global_position, Color(0.6, 2.0, 0.8, 0.6), r, 0.6, 3.0)
+	else:
+		cooldown = 0.3
+
+
+## Seifenblasen: langsame Blasen. Kleine Gegner schweben darin ein Stück
+## zurück, grosse kleben kurz im Schaum.
+func _process_bubbles(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	recoil = maxf(0.0, recoil - delta * 2.0)
+	var targets := _find_targets(int(s["shots"]))
+	if targets.is_empty():
+		return
+	var first: Enemy = targets[0]
+	aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 8.0))
+	if cooldown > 0.0:
+		return
+	cooldown = s["cooldown"]
+	recoil = 1.0
+	Sfx.play("bubbles", -8.0, 1.0, 0.1, 0.25)
+	for i in int(s["shots"]):
+		var tgt: Enemy = targets[mini(i, targets.size() - 1)]
+		var p := Projectile.new()
+		p.target = tgt
+		p.target_pos = tgt.global_position
+		p.damage = s["damage"]
+		p.bubble = true
+		p.back = s["back"]
+		p.float_time = s["float"]
+		p.speed = 260.0
+		p.color = Color(0.75, 0.9, 1.3, 0.55)
+		p.position = position + Vector2(0, -20) + Vector2.from_angle(aim) * 24.0 + Vector2(0, i * 10.0)
+		p.z_index = 10
+		get_parent().add_child(p)
+
+
 func _process_yarn(delta: float, s: Dictionary) -> void:
 	cooldown -= delta
 	recoil = maxf(0.0, recoil - delta * 4.0)
@@ -545,6 +674,9 @@ func _draw() -> void:
 		"sprinkler": _draw_sprinkler()
 		"yarn": _draw_yarn()
 		"snowball": _draw_snowball()
+		"dryer": _draw_dryer()
+		"catnip": _draw_catnip()
+		"bubbles": _draw_bubbles()
 		"cucumber": _draw_cucumber()
 		"chili": _draw_chili()
 		"laser": _draw_laser()
@@ -553,6 +685,12 @@ func _draw() -> void:
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
 		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
+	if boost_t > 0.0 and stunned_t <= 0.0:
+		# Katzenminze wirkt: grüne Blättchen kreisen über dem Turm
+		for k in 3:
+			var a := anim_t * 3.0 + k * TAU / 3.0
+			var c := Vector2(cos(a) * 14.0, -40.0 + sin(a) * 4.0)
+			draw_colored_polygon(DrawUtil.ellipse(c, Vector2(4, 2), a, 8), Color(0.5, 1.8, 0.6, 0.8))
 	if snow_t > 0.0:
 		_draw_buried()
 	elif stunned_t > 0.0:
@@ -630,6 +768,72 @@ func _draw_snowball() -> void:
 	# Stufe 3: Mütze mit Bommel auf der Mauer
 	if level >= 2:
 		draw_circle(Vector2(14, -10), 4.0, Color(0.85, 0.15, 0.2), true, -1.0, true)
+
+
+## Föhn auf einem Ständer, dreht sich zum Ziel; beim Blasen wehen Luftschlieren.
+func _draw_dryer() -> void:
+	var body_col: Color = [Color(0.95, 0.45, 0.65), Color(0.35, 0.8, 0.85), Color(0.75, 0.55, 0.95)][level]
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 6), Vector2(16, 7)), Color(0.3, 0.3, 0.36))
+	draw_line(Vector2(0, 6), Vector2(0, -12), Color(0.5, 0.5, 0.56), 4.0, true)
+	var right := cos(aim) >= 0.0
+	draw_set_transform(Vector2(0, -14), aim, Vector2(1, 1 if right else -1))
+	# Griff, Gehäuse, Düse
+	draw_colored_polygon(PackedVector2Array([Vector2(-4, 4), Vector2(4, 4), Vector2(2, 20), Vector2(-6, 20)]), body_col.darkened(0.25))
+	draw_circle(Vector2(-4, 0), 12.0, body_col, true, -1.0, true)
+	draw_circle(Vector2(-6, 0), 6.0, body_col.darkened(0.3), true, -1.0, true)
+	for k in 3:
+		draw_line(Vector2(-10, -4 + k * 4), Vector2(-2, -4 + k * 4), body_col.darkened(0.45), 1.5, true)
+	var w := 7.0 + level * 2.0
+	draw_colored_polygon(PackedVector2Array([Vector2(4, -7), Vector2(26, -w), Vector2(26, w), Vector2(4, 7)]), body_col.lightened(0.15))
+	draw_rect(Rect2(24, -w - 1, 5, w * 2 + 2), Color(0.25, 0.25, 0.3))
+	if firing:
+		# Luftschlieren laufen aus der Düse
+		for k in 6:
+			var u := fposmod(anim_t * 3.0 + k / 6.0, 1.0)
+			var y := (k - 2.5) * 5.0 * (0.4 + u)
+			var x := 32.0 + u * 70.0
+			draw_line(Vector2(x, y), Vector2(x + 14.0, y + sin(anim_t * 20.0 + k) * 2.0), Color(1.6, 1.5, 1.2, 0.85 * (1.0 - u)), 3.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Katzenminze: Tontopf mit wippenden Blättern; ab Stufe 2 mit Blüten.
+func _draw_catnip() -> void:
+	draw_colored_polygon(PackedVector2Array([Vector2(-15, -6), Vector2(15, -6), Vector2(11, 14), Vector2(-11, 14)]), Color(0.75, 0.4, 0.25))
+	draw_rect(Rect2(-17, -10, 34, 6), Color(0.68, 0.35, 0.2))
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, -8), Vector2(14, 3)), Color(0.3, 0.2, 0.12))
+	var leaves := 7 + level * 3
+	for k in leaves:
+		var a := -PI / 2.0 + (k - (leaves - 1) / 2.0) * 0.32 + sin(anim_t * 2.0 + k) * 0.08
+		var leaf_len := 16.0 + (k % 3) * 5.0 + level * 3.0
+		var c := Vector2(0, -8) + Vector2.from_angle(a) * leaf_len * 0.6
+		draw_colored_polygon(DrawUtil.ellipse(c, Vector2(leaf_len * 0.5, 4.0), a, 10), Color(0.25, 0.6, 0.3).lerp(Color(0.45, 0.8, 0.4), (k % 2) * 0.6))
+	if level >= 1:
+		for k in 2 + level * 2:
+			var a := -PI / 2.0 + (k - level) * 0.5
+			draw_circle(Vector2(0, -8) + Vector2.from_angle(a) * (26.0 + level * 3.0), 3.0, Color(0.75, 0.6, 1.2), true, -1.0, true)
+	if pulse > 0.0:
+		draw_arc(Vector2(0, -14), 18.0 + 22.0 * (1.0 - pulse), 0.0, TAU, 20, Color(0.6, 1.6, 0.8, pulse * 0.6), 2.5, true)
+
+
+## Seifenblasen-Maschine: Kasten mit Lüfterrad, der Ring schwenkt zum Ziel,
+## dazwischen steigen kleine Blasen auf.
+func _draw_bubbles() -> void:
+	var box := Color(0.3, 0.55, 0.9).lerp(Color(0.95, 0.45, 0.7), level * 0.5)
+	draw_rect(Rect2(-18, -14, 36, 26), box.darkened(0.3))
+	draw_rect(Rect2(-16, -12, 32, 22), box)
+	draw_circle(Vector2(-6, -1), 8.0, Color(0.2, 0.22, 0.3), true, -1.0, true)
+	for k in 3:
+		var a := anim_t * 12.0 + k * TAU / 3.0
+		draw_line(Vector2(-6, -1), Vector2(-6, -1) + Vector2.from_angle(a) * 7.0, Color(0.8, 0.85, 0.95), 2.0, true)
+	# Ring an einem Arm
+	var tip := Vector2(6, -16) + Vector2.from_angle(aim) * (18.0 - recoil * 4.0)
+	draw_line(Vector2(6, -12), tip, Color(0.85, 0.85, 0.9), 3.0, true)
+	draw_arc(tip, 7.0 + level, 0.0, TAU, 16, Color(1.6, 1.4, 0.6), 2.0, true)
+	# aufsteigende Blasen
+	for k in 3 + level:
+		var u := fposmod(anim_t * 0.5 + k * 0.29, 1.0)
+		var p := Vector2(sin(anim_t * 2.0 + k * 1.7) * 10.0 + (k - 1) * 6.0, -24.0 - u * 34.0)
+		draw_arc(p, 3.0 + (k % 2) * 2.0, 0.0, TAU, 12, Color(1.2, 1.4, 1.8, 0.6 * (1.0 - u)), 1.2, true)
 
 
 ## Eingeschneit: Schneehaufen über dem Turm, schmilzt zum Schluss zusammen.

@@ -163,6 +163,12 @@ var play_text_t := 0.0 ## Kinder: Zeit bis zum nächsten Spruch über die Bauste
 var rally_t := 0.0     ## vom Gebrüll des T-Rex aufgescheucht: schneller
 var snow_t := 0.0      ## Schneeball im Gesicht
 var snow_side := 0.0   ## wo genau er klebt
+var bubble_t := 0.0    ## in einer Seifenblase: schwebt zurück
+var bubble_back := 0.0 ## so schnell (Pixel/s) geht es zurück
+var daze_t := 0.0      ## Katze im Katzenminze-Rausch
+var bubble_cd := 0.0   ## nach einer Blase kurz nicht gleich wieder einfangen
+var blow_push := 0.0   ## stärkster Föhn in diesem Bild (mehrere addieren sich nicht)
+var blown_t := 0.0     ## eben noch angeföhnt (Gewitterwolke kann so nicht über Speedy bleiben)
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -283,6 +289,12 @@ func _process(delta: float) -> void:
 	land_t = maxf(0.0, land_t - delta)
 	blink_t = maxf(0.0, blink_t - delta)
 	snow_t = maxf(0.0, snow_t - delta)
+	daze_t = maxf(0.0, daze_t - delta)
+	bubble_cd = maxf(0.0, bubble_cd - delta)
+	blown_t = maxf(0.0, blown_t - delta)
+	if blow_push > 0.0:
+		progress = maxf(0.0, progress - blow_push * delta)
+		blow_push = 0.0
 	ear_t = maxf(0.0, ear_t - delta)
 	blink_cd -= delta
 	if blink_cd <= 0.0:
@@ -320,6 +332,14 @@ func _process(delta: float) -> void:
 			mult *= 0.35
 		if shell_t > 0.0:
 			mult = 0.0
+		if bubble_t > 0.0:
+			mult = 0.0
+			bubble_t -= delta
+			progress = maxf(0.0, progress - bubble_back * delta)
+			if bubble_t <= 0.0:
+				land_t = EnemyMotion.LAND_TIME
+				bubble_cd = 1.5
+				Fx.burst(position + Vector2(0, -16), Color(1.2, 1.5, 2.2, 0.8), 10, 110.0, 0.3, 0.4)
 		# Auf der Schleimspur rutschen alle anderen Bodengegner schneller
 		if not flying and type_id != "snail" and Game.slime != null and Game.slime.is_slimy(progress):
 			mult *= SlimeTrail.BOOST
@@ -367,7 +387,7 @@ func _process(delta: float) -> void:
 	if progress >= path_length:
 		if type_id == "cloud":
 			progress = path_length
-			if not hovering:
+			if not hovering and blown_t <= 0.0:
 				hovering = true
 				zap_t = 0.8
 				rain_on = true
@@ -923,6 +943,42 @@ func snow_hit(factor: float, duration: float) -> void:
 	apply_slow(factor, duration)
 
 
+## Seifenblase: kleine Gegner schweben ein Stück zurück, grosse kleben kurz im Schaum.
+func trap_bubble(distance: float, duration: float) -> void:
+	if bubble_t > 0.0 or bubble_cd > 0.0:
+		return
+	if boss or radius > 16.0 or burrowed:
+		apply_slow(0.7, 1.0)
+		Fx.burst(position + Vector2(0, -radius), Color(1.2, 1.5, 2.2, 0.8), 8, 90.0, 0.3, 0.4)
+		return
+	bubble_t = duration
+	bubble_back = distance / duration
+
+
+## Föhn: Fliegendes wird zurückgeblasen, eine Gewitterwolke über Speedy weggepustet.
+func blow(push: float) -> void:
+	if boss:
+		push *= 0.3
+	blow_push = maxf(blow_push, push)
+	blown_t = 0.2
+	if hovering:
+		hovering = false
+		if rain_on:
+			rain_on = false
+			Sfx.loop_stop("rain")
+
+
+## Katzenminze: Katzen bleiben verzückt stehen (Endgegner nur halb so lange).
+func catnip(duration: float) -> void:
+	if family != "cat" or dead:
+		return
+	if boss:
+		duration *= 0.5
+	pause_t = maxf(pause_t, duration)
+	daze_t = duration
+	Fx.float_text(position + Vector2(0, -40 - radius), L.arr("CATNIP_LINES").pick_random(), Color(0.8, 2.0, 0.9), 16, 30, 1.2)
+
+
 ## Schreckhafter Sprung nach hinten (z.B. Katzen vor Gurken).
 func knockback(distance: float) -> void:
 	if boss or flying:
@@ -982,6 +1038,8 @@ func _vanish() -> void:
 	burn_t = 0.0
 	zap_show = 0.0
 	snow_t = 0.0
+	bubble_t = 0.0
+	daze_t = 0.0
 	rally_t = 0.0
 	waffles.clear()
 	burrowed = false
@@ -1177,6 +1235,18 @@ func _draw() -> void:
 		_draw_helmets()
 	if snow_t > 0.0:
 		_draw_snow_face()
+	if daze_t > 0.0:
+		_body()
+		for k in 3:
+			var a := anim_t * 4.0 + k * TAU / 3.0
+			DrawUtil.dot(self, Vector2(cos(a) * radius * 0.8, -radius * 1.9 + sin(a) * 4.0), 3.0, Color(0.7, 2.0, 0.8, 0.8))
+	if bubble_t > 0.0:
+		_body()
+		var br := radius * 1.35
+		var c := Vector2(0, -radius * 0.6)
+		DrawUtil.disc(self, c, Vector2(br, br), Color(0.7, 0.85, 1.2, 0.16))
+		DrawUtil.arc(self, c, br, 0.0, TAU, 20, Color(1.1, 1.0, 1.6, 0.6), 1.8)
+		DrawUtil.arc(self, c, br * 0.7, -2.4, -1.4, 6, Color(2.0, 2.0, 2.2, 0.7), 2.0)
 	draw_set_transform(shift + Vector2(0, hop), 0.0, Vector2.ONE)
 	if zap_show > 0.0:
 		_draw_bolt()

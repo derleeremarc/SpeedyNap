@@ -52,6 +52,8 @@ const SOUNDS := {
 	"telefono": ["telefono"],
 	"snowball_throw": ["snowball_throw"],
 	"snowball_hit": ["snowball_hit"],
+	"bubbles": ["bubbles"],
+	"catnip": ["catnip"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
 const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0}
@@ -79,6 +81,9 @@ var _dj_on := false
 var _flame: AudioStreamPlayer
 var _flame_ping := -10.0
 var _flame_on := false
+var _dryer: AudioStreamPlayer
+var _dryer_ping := -10.0
+var _dryer_on := false
 var space := false
 var muted := false
 
@@ -91,6 +96,7 @@ func _ready() -> void:
 		_pool.append(p)
 	_purr = _make_loop("purr")
 	_flame = _make_loop("flame")
+	_dryer = _make_loop("dryer")
 	for key in LOOPS:
 		_loops[key] = _make_loop(key)
 		_loop_count[key] = 0
@@ -107,11 +113,21 @@ func _process(_delta: float) -> void:
 	if active != _flame_on:
 		_flame_on = active
 		_fade(_flame, -9.0 if active else -80.0, 0.12 if active else 0.35)
+	# Föhn genauso: läuft, solange irgendein Föhn bläst
+	var blowing := Time.get_ticks_msec() / 1000.0 - _dryer_ping < 0.15
+	if blowing != _dryer_on:
+		_dryer_on = blowing
+		_fade(_dryer, -12.0 if blowing else -80.0, 0.15 if blowing else 0.4)
 
 
 ## Von feuernden Chili-Türmen jedes Bild aufgerufen.
 func flame_ping() -> void:
 	_flame_ping = Time.get_ticks_msec() / 1000.0
+
+
+## Von blasenden Föhns jedes Bild aufgerufen.
+func dryer_ping() -> void:
+	_dryer_ping = Time.get_ticks_msec() / 1000.0
 
 
 # ---------------------------------------------------------------- Weltraum
@@ -138,6 +154,7 @@ func set_space(on: bool) -> void:
 	_load_effects()
 	_set_loop_stream(_purr, "purr")
 	_set_loop_stream(_flame, "flame")
+	_set_loop_stream(_dryer, "dryer")
 	for key in _loops:
 		_set_loop_stream(_loops[key], key)
 

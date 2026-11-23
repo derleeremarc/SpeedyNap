@@ -55,6 +55,9 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Boss - Pistenbully (Motor).mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | snowcat (Schleife) |
 | Boss - T-Rex (Brüllen).mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | trex |
 | Gegner - Flugsaurier (Kreischen).mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | ptero |
+| Turm - Föhn (Gebläse).mp3 | Föhn.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | dryer (Schleife) |
+| Turm - Seifenblasen-Maschine (Blubbern).mp3 | Blasen.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | bubbles |
+| Turm - Katzenminze.mp3 | Katzenminze.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | catnip |
 | Turm - Schneeballwerfer (Wurf).mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | snowball_throw |
 | Turm - Schneeballwerfer (Treffer).mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | snowball_hit |
 | Boss - Italienischlehrerin (Telefono).mp3 | Teleeeefono.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | telefono (etwas tiefer und älter gemacht, `tools/make_sounds.py`) |

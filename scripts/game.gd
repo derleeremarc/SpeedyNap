@@ -25,7 +25,7 @@ const DIFFICULTIES := [
 ]
 const BOSS_RAMP_MAX := 5
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks"]
+const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles"]
 const MAX_TOWER_TYPES := 5
 const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "bricks"]
 

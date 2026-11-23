@@ -556,7 +556,7 @@ func show_setup(map_name: String, diff_index: int) -> void:
 	box.add_child(privacy)
 
 
-## Turmauswahl: genau 4 von 6 Türmen. Liegt über allem anderen.
+## Turmauswahl: genau MAX_TOWER_TYPES von allen Türmen. Liegt über allem anderen.
 func show_loadout() -> void:
 	var picked: Array = Game.loadout.duplicate()
 	var overlay := ColorRect.new()
@@ -579,7 +579,7 @@ func show_loadout() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 6 if Game.ALL_TOWERS.size() > 8 else 4
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -604,7 +604,7 @@ func show_loadout() -> void:
 		done.disabled = picked.size() != Game.MAX_TOWER_TYPES
 	for id in Game.ALL_TOWERS:
 		var info: Dictionary = Tower.TYPES[id]
-		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 200)
+		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 178 if Game.ALL_TOWERS.size() > 8 else 200)
 		card.pressed.connect(func():
 			if picked.has(id):
 				picked.erase(id)

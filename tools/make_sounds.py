@@ -57,6 +57,9 @@ CLIPS = {
     "trex": ("Boss - T-Rex (Brüllen).mp3", 0.05, 3.5, -12, False),
     "ptero": ("Gegner - Flugsaurier (Kreischen).mp3", 0.05, 0.7, -15, False),
     "snowball_throw": ("Turm - Schneeballwerfer (Wurf).mp3", 0.0, 0.5, -18, False),
+    "dryer": ("Turm - Föhn (Gebläse).mp3", 1.0, 8.6, -20, True),
+    "bubbles": ("Turm - Seifenblasen-Maschine (Blubbern).mp3", 0.15, 1.6, -18, False),
+    "catnip": ("Turm - Katzenminze.mp3", 0.0, 3.4, -17, False),
     "snowball_hit": ("Turm - Schneeballwerfer (Treffer).mp3", 0.0, 0.5, -16, False),
     # Etwas tiefer (Klangfarbe bleibt weiblich) und älter: zittriges Vibrato,
     # schwankende Lautstärke, weniger Brillanz, etwas Nasalität
@@ -74,7 +77,7 @@ MUSIC = {
     "music_dino": ("Musik - Urzeit.mp3", 1.418, 27.93),        # ab dem ersten Schlag, 14 Takte (~127 BPM)
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer"}
 NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino"}
 
 
