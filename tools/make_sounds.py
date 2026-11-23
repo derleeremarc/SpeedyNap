@@ -58,12 +58,13 @@ CLIPS = {
     "ptero": ("Flugsaurier.mp3", 0.05, 0.7, -15, False),
     "snowball_throw": ("Snowball Throw.mp3", 0.0, 0.5, -18, False),
     "snowball_hit": ("Snowball Hit.mp3", 0.0, 0.5, -16, False),
-    # Die Aufnahme klingt nach einer jungen Frau: tiefer (Klangfarbe bleibt weiblich),
-    # etwas langsamer und nachdrücklicher, mit leichtem Altersvibrato und mehr Schärfe
+    # Die Aufnahme klingt nach einer jungen Frau. Älter wirkt sie vor allem durch
+    # zittriges Vibrato, schwankende Lautstärke, weniger Brillanz und etwas Nasalität;
+    # die Tonhöhe nur wenig tiefer (Klangfarbe bleibt weiblich), etwas langsamer
     "telefono": ("Boss - Italienischlehrerin.m4a", 3.35, 4.95, -12, False,
-                 "rubberband=pitch=0.8:tempo=0.92:formant=preserved,vibrato=f=5.5:d=0.12,"
-                 "highpass=f=150,equalizer=f=1000:t=q:w=1.2:g=3,equalizer=f=2800:t=q:w=1.4:g=5,"
-                 "asoftclip=type=tanh:param=1.4"),
+                 "rubberband=pitch=0.91:tempo=0.94:formant=preserved,vibrato=f=6.5:d=0.22,"
+                 "tremolo=f=7:d=0.18,highpass=f=170,equalizer=f=1300:t=q:w=1.0:g=4,"
+                 "equalizer=f=3000:t=q:w=1.5:g=2,lowpass=f=6500"),
 }
 MUSIC = {
     "music_city": ("Musik - Stadt.mp3", 0.0, 159.0),
