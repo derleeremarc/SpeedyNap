@@ -82,6 +82,7 @@ const MAPS := {
 		"clear": Color(0.3, 0.3, 0.34),
 		"music": "moon",
 		"space": true,
+		"bosses": {"hard": ["ufo"]},
 	},
 	# Das Wohnzimmer in Weihnachtsstimmung
 	"xmas": {

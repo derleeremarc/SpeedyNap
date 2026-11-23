@@ -15,6 +15,7 @@ var slow_time := 0.0
 var bubble := false    ## Seifenblase: schliesst kleine Gegner ein
 var back := 0.0
 var float_time := 0.0
+var portal := false    ## Portal-Kugel: schickt den Gegner ein Stück zurück
 
 
 func _process(delta: float) -> void:
@@ -34,12 +35,16 @@ func _process(delta: float) -> void:
 
 
 func _hit() -> void:
+	if portal and is_instance_valid(target):
+		target.warp_pending = maxi(0, target.warp_pending - 1)
 	if is_instance_valid(target) and not target.dead:
 		target.take_damage(damage)
 		if snow and not target.dead:
 			target.snow_hit(slow, slow_time)
 		if bubble and not target.dead:
 			target.trap_bubble(back, float_time)
+		if portal and not target.dead:
+			target.warp(back)
 	if snow:
 		Sfx.play("snowball_hit", -9.0, 1.0, 0.12, 0.06)
 	Fx.burst(target_pos, Color(color.r * 2.0, color.g * 2.0, color.b * 2.0), 10, 150.0, 0.35, 0.35)
@@ -47,6 +52,14 @@ func _hit() -> void:
 
 
 func _draw() -> void:
+	if portal:
+		for i in trail.size():
+			DrawUtil.dot(self, trail[i] - global_position, 1.5 + i * 0.6, Color(color.r, color.g, color.b, 0.08 + i * 0.05))
+		draw_set_transform(Vector2.ZERO, spin, Vector2.ONE)
+		draw_circle(Vector2.ZERO, 8.0, Color(color.r, color.g, color.b, 0.3), true, -1.0, true)
+		draw_arc(Vector2.ZERO, 6.0, 0.0, 4.4, 10, color, 2.5, true)
+		draw_circle(Vector2.ZERO, 2.5, Color(2.6, 2.6, 2.6), true, -1.0, true)
+		return
 	if bubble:
 		var wob := sin(spin * 0.7) * 0.08
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0 + wob, 1.0 - wob))

@@ -62,6 +62,8 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Turm - Schneeballwerfer (Treffer).mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | snowball_hit |
 | Boss - Italienischlehrerin (Telefono).mp3 | Teleeeefono.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | telefono (etwas tiefer und älter gemacht, `tools/make_sounds.py`) |
 | Boss - Italienischlehrerin (alte Aufnahme, nicht verwendet).m4a | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | – |
+| Boss - Ufo (Wabern).mp3 | UFO.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | ufo (Schleife) |
+| Turm - Portal-Kanone.mp3 | Portal.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | portal |
 | Musik - Berg.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | music_mountain |
 | Musik - Urzeit.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | music_dino |
 | Gegner - Huhn (Gackern).mp3 | Chicken.mp3 | chicken |

@@ -6,29 +6,29 @@ class_name Campaign
 const START_TOWERS := ["yarn", "sprinkler"]
 
 ## map: Karte, waves: Anzahl Wellen, cap: höchste Wellen-Vorlage (Main.WAVES),
-## hp/speed: Zähigkeit und Tempo, bosses: {Welle: [Endgegner]}, enemies: neu erlaubte Gegner,
-## reward: dieser Turm wird nach dem Sieg freigeschaltet.
+## hp/speed: Zähigkeit und Tempo (auf Leicht), bosses: {Welle: [Endgegner]}, enemies: neu erlaubte Gegner,
+## reward: diese Türme werden nach dem Sieg freigeschaltet.
 const LEVELS := [
 	{"map": "living", "waves": 4, "cap": 3, "hp": 0.7, "speed": 0.95,
-		"bosses": {4: ["robot"]}, "enemies": ["mouse", "kitten", "chicken"], "reward": "cucumber"},
+		"bosses": {4: ["robot"]}, "enemies": ["mouse", "kitten", "chicken"], "reward": ["cucumber"]},
 	{"map": "bedroom", "waves": 5, "cap": 4, "hp": 0.75, "speed": 0.95,
-		"bosses": {5: ["kids"]}, "enemies": ["crow", "snail"], "reward": "laser"},
+		"bosses": {5: ["kids"]}, "enemies": ["crow", "snail"], "reward": ["laser"]},
 	{"map": "office", "waves": 6, "cap": 5, "hp": 0.8, "speed": 1.0,
-		"bosses": {3: ["robot"], 6: ["mistress"]}, "enemies": ["raccoon", "bees"], "reward": "bubbles"},
+		"bosses": {3: ["robot"], 6: ["mistress"]}, "enemies": ["raccoon", "bees"], "reward": ["bubbles"]},
 	{"map": "garden", "waves": 7, "cap": 6, "hp": 0.85, "speed": 1.0,
-		"bosses": {4: ["master"], 7: ["neighbor"]}, "enemies": ["marmot", "beaver", "duck", "cow"], "reward": "catnip"},
+		"bosses": {4: ["master"], 7: ["neighbor"]}, "enemies": ["marmot", "beaver", "duck", "cow"], "reward": ["catnip"]},
 	{"map": "city", "waves": 8, "cap": 7, "hp": 0.9, "speed": 1.0,
-		"bosses": {4: ["postman"], 8: ["witnesses"]}, "enemies": ["terrier", "cloud"], "reward": "chili"},
+		"bosses": {4: ["postman"], 8: ["witnesses"]}, "enemies": ["terrier", "cloud"], "reward": ["chili"]},
 	{"map": "xmas", "waves": 8, "cap": 8, "hp": 0.95, "speed": 1.0,
-		"bosses": {4: ["santa"], 8: ["krampus"]}, "enemies": [], "reward": "waffle"},
+		"bosses": {4: ["santa"], 8: ["krampus"]}, "enemies": [], "reward": ["waffle", "snowball"]},
 	{"map": "school", "waves": 9, "cap": 9, "hp": 1.0, "speed": 1.0,
-		"bosses": {5: ["kids"], 9: ["teacher"]}, "enemies": [], "reward": "snowball"},
+		"bosses": {5: ["kids"], 9: ["teacher"]}, "enemies": [], "reward": ["bricks"]},
 	{"map": "mountain", "waves": 10, "cap": 10, "hp": 1.05, "speed": 1.02,
-		"bosses": {4: ["skier"], 7: ["rasta"], 10: ["snowcat"]}, "enemies": [], "reward": "bricks"},
+		"bosses": {4: ["skier"], 7: ["rasta"], 10: ["snowcat"]}, "enemies": [], "reward": ["dryer"]},
 	{"map": "dino", "waves": 11, "cap": 11, "hp": 1.12, "speed": 1.04,
-		"bosses": {6: ["neighbor"], 11: ["trex"]}, "enemies": [], "reward": "dryer"},
+		"bosses": {6: ["neighbor"], 11: ["trex"]}, "enemies": [], "reward": ["portal"]},
 	{"map": "moon", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
-		"bosses": {4: ["robot"], 8: ["mistress"], 12: ["doppelganger"]}, "enemies": [], "reward": ""},
+		"bosses": {4: ["mistress"], 8: ["doppelganger"], 12: ["ufo"]}, "enemies": [], "reward": []},
 ]
 
 
@@ -44,9 +44,7 @@ static func level(i: int) -> Dictionary:
 static func unlocked_towers(done: int) -> Array:
 	var list: Array = START_TOWERS.duplicate()
 	for i in mini(done, LEVELS.size()):
-		var r: String = LEVELS[i]["reward"]
-		if r != "":
-			list.append(r)
+		list.append_array(LEVELS[i]["reward"])
 	return list
 
 

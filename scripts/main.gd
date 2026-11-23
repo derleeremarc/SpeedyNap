@@ -370,7 +370,7 @@ func _add_vignette() -> void:
 # ---------------------------------------------------------------- Startmenü
 
 func _show_setup() -> void:
-	hud.show_setup(L.t(map["name"]), Game.difficulty)
+	hud.show_setup(L.t(map["name"]), Game.current_difficulty())
 
 
 func _on_setup_map(step: int) -> void:
@@ -589,8 +589,8 @@ func _spawn(type_id: String) -> void:
 	var c := curve
 	if type_id == "cloud":
 		c = _flight_curve(Vector2(randf_range(-40.0, 30.0), -120.0))  # bleibt über Speedy stehen
-	elif Enemy.TYPES[type_id]["flying"]:
-		c = _flight_curve()
+	elif Enemy.TYPES[type_id]["flying"] and type_id != "ufo":
+		c = _flight_curve()   # das Ufo fliegt dem Weg entlang
 	var hp := hp_mult
 	if Enemy.TYPES[type_id].get("boss", false):
 		# Spätere Endgegner werden auf Mittel und Schwer immer zäher
@@ -646,6 +646,9 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.8)
 		"teacher":
 			Fx.float_text(Vector2(640, 170), L.t("TEACHER_START"), Color(2.2, 1.6, 1.0), 24, 40, 2.2)
+			Game.shake(0.4)
+		"ufo":
+			Fx.float_text(Vector2(640, 170), L.t("UFO_START"), Color(0.8, 2.4, 0.9), 24, 40, 2.2)
 			Game.shake(0.4)
 
 

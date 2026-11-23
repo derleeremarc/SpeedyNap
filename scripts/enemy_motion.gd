@@ -25,7 +25,7 @@ const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "mar
 	"robot": "break",
 	"postman": "flee", "mistress": "flee", "master": "flee", "doppelganger": "flee", "neighbor": "flee",
 	"rasta": "flee", "kids": "flee", "witnesses": "flee",
-	"santa": "fly",
+	"santa": "fly", "ufo": "fly",
 	"krampus": "sink"}
 const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0}
 
@@ -65,6 +65,8 @@ static func lift(e: Enemy) -> float:
 			return cos(e.gait_t * 16.0) * 3.0 if e.flying else 0.0
 		"bees":
 			return sin(e.anim_t * 4.0) * 5.0
+		"ufo":
+			return -24.0 + sin(e.anim_t * 2.2) * 6.0 - _arc(act) * 10.0
 		"cloud":
 			return sin(e.anim_t * 1.8) * 4.0
 		"chicken":
@@ -101,6 +103,8 @@ static func _squash(e: Enemy) -> Vector2:
 			return _stretch(cos(e.gait_t * 14.0) * 0.06)
 		"ptero":
 			return _stretch(cos(e.gait_t * 11.0) * 0.06)
+		"ufo":
+			return _stretch(sin(e.anim_t * 3.0) * 0.03 - wind * 0.08 + _arc(act) * 0.1)
 		"snowcat":
 			return _stretch(-wind * 0.06 + _arc(act) * 0.08)
 		"trex":
@@ -173,6 +177,8 @@ static func _lean(e: Enemy) -> float:
 			return 0.08
 		"crow":
 			return sin(e.gait_t * 14.0) * 0.07
+		"ufo":
+			return sin(e.anim_t * 1.6) * 0.1 + wind * 0.12 - _arc(act) * 0.1
 		"trex":
 			return sin(e.gait_t * 3.0) * 0.03 - wind * 0.12 + _arc(act) * 0.08
 		"raccoon":

@@ -16,7 +16,7 @@ Speedy, the black cat, is curled up on his cushion, dreaming of tuna. But the wh
 
 Build towers, upgrade them and keep the pests away before they reach Speedy. Because if he wakes up, he'll be seriously grumpy.
 
-ELEVEN TOWERS – TAKE FIVE WITH YOU
+TWELVE TOWERS – TAKE FIVE WITH YOU
 Pick your five towers before every game:
 • Yarn Launcher – all the way up to the Twin Yarn Gatling
 • Snowball Thrower – hits right in the face and slows them down
@@ -29,6 +29,7 @@ Pick your five towers before every game:
 • Hair Dryer – blows pests back and the thundercloud away
 • Catnip – makes nearby towers faster, cats roll around in bliss
 • Bubble Machine – small pests float back in bubbles
+• Portal Cannon – slow, but whatever it hits falls through a portal and has to go back a stretch
 
 PESTS WITH THEIR OWN TRICKS
 • Cows get angry and charge with glowing red eyes
@@ -41,7 +42,7 @@ PESTS WITH THEIR OWN TRICKS
 • Raccoons steal treats and eat your cucumbers
 • Plus mice, kittens, crows, bee swarms, terriers and little pterosaurs
 
-NINE BOSSES IN CHANGING ORDER – AND SIX MORE WITH THEIR OWN LOCATION
+NINE BOSSES IN CHANGING ORDER – AND SEVEN MORE WITH THEIR OWN LOCATION
 • The robot vacuum
 • The mailman on his electric three-wheeler: "Ding-dong! Parcel!"
 • Niece and nephew: small, blond and very, very loud
@@ -51,7 +52,7 @@ NINE BOSSES IN CHANGING ORDER – AND SIX MORE WITH THEIR OWN LOCATION
 • Cat Dad on crutches with a cast on his leg: "Bad kitty!"
 • Two extremely persistent visitors with a magazine trolley
 • Speedy's doppelganger, who pretends to be Speedy
-• Plus Santa Claus, Krampus, a skier, the snowcat, the T. rex and the Italian teacher: "TELEEEFONO!"
+• Plus Santa Claus, Krampus, a skier, the snowcat, the T. rex, the Italian teacher ("TELEEEFONO!") and, on the moon, a UFO that abducts your towers
 
 COUNTING SHEEP AND DISCO
 When things get tight, spend your treats on a sheep: it jumps over Speedy and he sleeps deeper again. Or call the DJ: under the disco lights every enemy dances to the music and barely moves forward.
@@ -60,7 +61,7 @@ TEN LOCATIONS
 Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course. Plus the Christmas room, where everyone wears a Santa hat – with leaping reindeer, Santa Claus and Krampus. On the snowy mountain everyone wears a scarf, in the prehistoric valley the T. rex stomps around, and in the classroom the strict Italian teacher is waiting.
 
 FOR QUICK BREAKS AND LONG EVENINGS
-• Campaign: ten levels from the living room all the way to the moon – every win unlocks a new tower
+• Campaign: ten levels from the living room all the way to the moon – on three difficulty levels, every win unlocks new towers
 • 6, 12 or 18 waves on three difficulty levels
 • Endless mode: how long can Speedy sleep?
 • Scores and high scores for every level and game length

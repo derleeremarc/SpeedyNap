@@ -24,8 +24,11 @@ const DIFFICULTIES := [
 	{"key": "HARD", "hp": 1.65, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0, "boss_ramp": 0.15},
 ]
 const BOSS_RAMP_MAX := 5
+## Kampagne auf Mittel und Schwer: so viel zäher und schneller als auf Leicht
+const CAMPAIGN_HP := [1.0, 1.4, 1.85]
+const CAMPAIGN_SPEED := [1.0, 1.02, 1.06]
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles"]
+const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal"]
 const MAX_TOWER_TYPES := 5
 const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "bricks"]
 
@@ -56,6 +59,8 @@ var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var campaign := false      ## Kampagne statt freiem Spiel
 var campaign_level := 0    ## gewähltes Level (0 = erstes)
 var campaign_done := 0     ## so viele Level sind geschafft
+var campaign_diff := 0     ## Schwierigkeit in der Kampagne
+var campaign_best: Array = []   ## je Level: höchste geschaffte Schwierigkeit (-1 = noch nicht)
 var free_loadout: Array = DEFAULT_LOADOUT.duplicate()   ## Turmauswahl im freien Spiel
 var campaign_loadout: Array = []                        ## Turmauswahl in der Kampagne
 var persist := true        ## false in automatischen Tests: nichts speichern
@@ -75,10 +80,25 @@ func _ready() -> void:
 
 func diff() -> Dictionary:
 	if campaign:
-		# Die Kampagne hat ihre eigene Schwierigkeit, die von Level zu Level steigt
+		# Die Kampagne wird von Level zu Level schwieriger; Mittel und Schwer legen noch etwas drauf
 		var lv := Campaign.level(campaign_level)
-		return {"key": "CAMPAIGN", "hp": lv["hp"], "speed": lv["speed"], "treats": 200, "auto": 0.0, "mult": 1.0, "boss_ramp": 0.0}
+		var base: Dictionary = DIFFICULTIES[campaign_diff]
+		return {"key": base["key"], "hp": float(lv["hp"]) * CAMPAIGN_HP[campaign_diff],
+			"speed": float(lv["speed"]) * CAMPAIGN_SPEED[campaign_diff], "treats": 200,
+			"auto": base["auto"], "mult": base["mult"], "boss_ramp": 0.0}
 	return DIFFICULTIES[difficulty]
+
+
+## Gewählte Schwierigkeit im aktuellen Modus.
+func current_difficulty() -> int:
+	return campaign_diff if campaign else difficulty
+
+
+## Höchste Schwierigkeit, auf der ein Level geschafft wurde (-1 = noch nicht).
+func campaign_best_of(level_index: int) -> int:
+	if level_index < campaign_best.size():
+		return int(campaign_best[level_index])
+	return 0 if level_index < campaign_done else -1
 
 
 ## Türme, die man gerade wählen kann (Kampagne: nur die freigeschalteten).
@@ -127,15 +147,18 @@ func sync_loadout() -> void:
 		loadout = free_loadout.duplicate()
 
 
-## Level geschafft: das nächste freischalten. Gibt den neuen Turm zurück ("" wenn keiner).
-func campaign_win() -> String:
-	var reward: String = Campaign.level(campaign_level)["reward"]
+## Level geschafft: das nächste freischalten. Gibt die neuen Türme zurück (leer wenn keine).
+func campaign_win() -> Array:
+	var reward: Array = Campaign.level(campaign_level)["reward"]
 	var first_time := campaign_level >= campaign_done
+	while campaign_best.size() < Campaign.count():
+		campaign_best.append(0 if campaign_best.size() < campaign_done else -1)   # früher geschafft: Leicht
+	campaign_best[campaign_level] = maxi(campaign_best_of(campaign_level), campaign_diff)
 	if first_time:
 		campaign_done = campaign_level + 1
-		sync_loadout()   # solange noch Platz ist, kommt der neue Turm gleich dazu
+		sync_loadout()   # solange noch Platz ist, kommen die neuen Türme gleich dazu
 	save_settings()
-	return reward if first_time else ""
+	return reward.duplicate() if first_time else []
 
 
 func reset() -> void:
@@ -156,7 +179,10 @@ func reset() -> void:
 
 
 func set_difficulty(index: int) -> void:
-	difficulty = clampi(index, 0, DIFFICULTIES.size() - 1)
+	if campaign:
+		campaign_diff = clampi(index, 0, DIFFICULTIES.size() - 1)
+	else:
+		difficulty = clampi(index, 0, DIFFICULTIES.size() - 1)
 	treats = int(diff()["treats"])
 	treats_changed.emit(treats)
 	save_settings()
@@ -276,6 +302,8 @@ func load_settings() -> void:
 	campaign_done = clampi(int(cfg.get_value("game", "campaign_done", 0)), 0, Campaign.count()) if ok else 0
 	campaign_level = clampi(int(cfg.get_value("game", "campaign_level", 0)), 0, playable_level()) if ok else 0
 	campaign_loadout = cfg.get_value("game", "campaign_loadout", []) if ok else []
+	campaign_diff = clampi(int(cfg.get_value("game", "campaign_diff", 0)), 0, DIFFICULTIES.size() - 1) if ok else 0
+	campaign_best = cfg.get_value("game", "campaign_best", []) if ok else []
 	sync_loadout()
 	if not WAVE_COUNTS.has(wave_count):
 		wave_count = 12
@@ -310,5 +338,7 @@ func save_settings() -> void:
 	cfg.set_value("game", "campaign_done", campaign_done)
 	cfg.set_value("game", "campaign_level", campaign_level)
 	cfg.set_value("game", "campaign_loadout", campaign_loadout)
+	cfg.set_value("game", "campaign_diff", campaign_diff)
+	cfg.set_value("game", "campaign_best", campaign_best)
 	cfg.set_value("game", "muted", Sfx.muted)
 	cfg.save(SETTINGS_PATH)

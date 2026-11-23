@@ -35,6 +35,7 @@ func _setup_first_frame() -> void:
 		g.campaign = true
 		g.campaign_done = int(OS.get_environment("SN_CAMPAIGN"))
 		g.campaign_level = g.campaign_done
+		g.campaign_diff = diff
 		g.campaign_loadout = []
 		g.sync_loadout()
 	change_scene_to_file("res://scenes/main.tscn")

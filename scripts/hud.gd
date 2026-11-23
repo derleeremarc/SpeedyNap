@@ -488,10 +488,13 @@ func show_setup(map_name: String, diff_index: int) -> void:
 		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		story.custom_minimum_size = Vector2(520, 0)
 		box.add_child(story)
-		var info := _label(L.t("CAMPAIGN_INFO") % [Game.total_waves(), ", ".join(Campaign.boss_names(Game.campaign_level))], 14, Color(1.0, 0.75, 0.6))
+		# Wellen, Endgegner und auf welcher Schwierigkeit das Level schon geschafft ist
+		var done := Game.campaign_best_of(Game.campaign_level)
+		var best_text: String = L.t("CAMPAIGN_BEST") % L.t(Game.DIFFICULTIES[done]["key"]) if done >= 0 else L.t("CAMPAIGN_NOT_DONE")
+		var info := _label(L.t("CAMPAIGN_INFO") % [Game.total_waves(), ", ".join(Campaign.boss_names(Game.campaign_level))] + " · " + best_text, 14, Color(1.0, 0.75, 0.6))
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info.custom_minimum_size = Vector2(520, 0)
+		info.custom_minimum_size = Vector2(600, 0)
 		box.add_child(info)
 
 	# Modus: 6, 12 oder 18 Wellen oder Endlos
@@ -511,7 +514,7 @@ func show_setup(map_name: String, diff_index: int) -> void:
 		var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC") % Game.wave_count, 14, Color(0.8, 0.8, 0.95))
 		mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(mode_desc)
-		_setup_difficulty(box, diff_index)
+	_setup_difficulty(box, diff_index)
 
 	# Türme
 	box.add_child(_section(L.t("LOADOUT") % [Game.max_towers(), Game.available_towers().size()]))
@@ -547,6 +550,8 @@ func _setup_difficulty(box: VBoxContainer, diff_index: int) -> void:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(440, 0)
 	box.add_child(desc)
+	if Game.campaign:
+		return   # statt Rekord: im Level-Info steht, auf welcher Stufe es geschafft ist
 	var best: int = Game.highscores[Game.record_index()]
 	var rec := _label(L.t("RECORD") % best if best > 0 else L.t("NO_RECORD"), 16, Color(1.0, 0.85, 0.4))
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -784,7 +789,7 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	tw_total.tween_method(func(v: float): total.text = str(int(v)), 0.0, float(target), 1.4).set_delay(0.5)
 
 	if Game.campaign:
-		_end_campaign_buttons(box, victory, str(score.get("unlocked", "")))
+		_end_campaign_buttons(box, victory, score.get("unlocked", []))
 	else:
 		var rec_text: String = L.t("NEW_RECORD") if score["record"] else L.t("RECORD") % Game.highscores[Game.record_index()]
 		var rec := _label(rec_text, 22 if score["record"] else 17, Color(2.0, 1.6, 0.5) if score["record"] else Color(0.8, 0.78, 1.0))
@@ -799,16 +804,19 @@ func show_end(victory: bool, score: Dictionary) -> void:
 
 
 ## Kampagne: neu freigeschalteter Turm, dann Weiter / Nochmal / Menü.
-func _end_campaign_buttons(box: VBoxContainer, victory: bool, unlocked: String) -> void:
-	if unlocked != "":
+func _end_campaign_buttons(box: VBoxContainer, victory: bool, unlocked: Array) -> void:
+	if not unlocked.is_empty():
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 10)
-		var pv := TowerPreview.new()
-		pv.type_id = unlocked
-		pv.custom_minimum_size = Vector2(80, 64)
-		row.add_child(pv)
-		row.add_child(_label(L.t("UNLOCKED") % L.t(Tower.TYPES[unlocked]["name"]), 24, Color(2.0, 1.7, 0.6)))
+		var names: Array = []
+		for id in unlocked:
+			var pv := TowerPreview.new()
+			pv.type_id = id
+			pv.custom_minimum_size = Vector2(80, 64)
+			row.add_child(pv)
+			names.append(L.t(Tower.TYPES[id]["name"]))
+		row.add_child(_label(L.t("UNLOCKED") % ", ".join(names), 24, Color(2.0, 1.7, 0.6)))
 		box.add_child(row)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -54,9 +54,10 @@ const SOUNDS := {
 	"snowball_hit": ["snowball_hit"],
 	"bubbles": ["bubbles"],
 	"catnip": ["catnip"],
+	"portal": ["portal"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
-const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0}
+const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0, "ufo": -10.0}
 const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon", "xmas": "music_xmas", "mountain": "music_mountain", "dino": "music_dino"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0

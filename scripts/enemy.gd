@@ -38,12 +38,14 @@ const TYPES := {
 	"trex": {"name": "E_TREX", "hp": 2500.0, "speed": 24.0, "reward": 200, "disturb": 95.0, "flying": false, "radius": 40.0, "boss": true},
 	# Klassenzimmer
 	"teacher": {"name": "E_TEACHER", "hp": 1400.0, "speed": 30.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 30.0, "boss": true},
+	# Mond: fliegt über dem Weg (nur Lufttürme treffen)
+	"ufo": {"name": "E_UFO", "hp": 2300.0, "speed": 28.0, "reward": 200, "disturb": 95.0, "flying": true, "radius": 40.0, "boss": true},
 }
 
 ## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
 const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35, "santa": 1.35, "krampus": 1.4,
-	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35}
-const BAR_TOP := {"skier": 104.0, "snowcat": 112.0, "trex": 150.0, "teacher": 124.0, "master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0}
+	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35, "ufo": 1.55}
+const BAR_TOP := {"ufo": 108.0, "skier": 104.0, "snowcat": 112.0, "trex": 150.0, "teacher": 124.0, "master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -78,12 +80,14 @@ const HEADS := {
 ## Höhe, auf der klebende Waffeln am Körper sitzen
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0,
-	"skier": -30.0, "snowcat": -20.0, "trex": -40.0, "teacher": -45.0}
+	"skier": -30.0, "snowcat": -20.0, "trex": -40.0, "teacher": -45.0, "ufo": -6.0}
 
 ## Biber-Schwanzschlag: Dauer, Moment des Treffers, Beginn des Rücksprungs
 const SLAP_TIME := 1.1
 const SLAP_HIT := 0.55
 const SLAP_BACK := 0.8
+## Portal: so lange dauert das Verschwinden und das Auftauchen
+const WARP_TIME := 0.28
 
 const BLACK := Color(0.06, 0.06, 0.08)
 const RIM := Color(0.34, 0.32, 0.46)
@@ -169,6 +173,13 @@ var daze_t := 0.0      ## Katze im Katzenminze-Rausch
 var bubble_cd := 0.0   ## nach einer Blase kurz nicht gleich wieder einfangen
 var blow_push := 0.0   ## stärkster Föhn in diesem Bild (mehrere addieren sich nicht)
 var blown_t := 0.0     ## eben noch angeföhnt (Gewitterwolke kann so nicht über Speedy bleiben)
+var beam_t := 0.0      ## Ufo: Traktorstrahl an
+var beam_target: Node2D   ## Ufo: diesen Turm hebt es gerade hoch
+var warp_in_t := 0.0   ## Portal: verschwindet gerade im orangen Portal
+var warp_out_t := 0.0  ## Portal: taucht gerade aus dem blauen Portal auf
+var warp_dist := 0.0   ## Portal: so weit geht es zurück
+var warp_cd := 0.0     ## Portal: kurz nicht gleich wieder teleportierbar
+var warp_pending := 0  ## Portal-Kugeln unterwegs zu diesem Gegner (andere Kanonen suchen sich ein anderes Ziel)
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -224,6 +235,9 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			Sfx.play("trex", 0.0, 1.0, 0.0, 0.0)
 		"ptero": Sfx.play("ptero", -9.0, 1.0, 0.1, 0.7)
 		"teacher": ability_t = 3.0
+		"ufo":
+			ability_t = 4.0
+			Sfx.loop_start("ufo")
 		"postman":
 			ability_t = 3.5
 			Sfx.loop_start("scooter")
@@ -292,6 +306,9 @@ func _process(delta: float) -> void:
 	daze_t = maxf(0.0, daze_t - delta)
 	bubble_cd = maxf(0.0, bubble_cd - delta)
 	blown_t = maxf(0.0, blown_t - delta)
+	warp_cd = maxf(0.0, warp_cd - delta)
+	if warp_in_t > 0.0 or warp_out_t > 0.0:
+		_process_warp(delta)
 	if blow_push > 0.0:
 		progress = maxf(0.0, progress - blow_push * delta)
 		blow_push = 0.0
@@ -331,6 +348,8 @@ func _process(delta: float) -> void:
 		elif prep_t > 0.0:
 			mult *= 0.35
 		if shell_t > 0.0:
+			mult = 0.0
+		if warp_in_t > 0.0:
 			mult = 0.0
 		if bubble_t > 0.0:
 			mult = 0.0
@@ -608,6 +627,37 @@ func _ability_new(delta: float) -> void:
 					var e := n as Enemy
 					if e != null and e != self and not e.dead and e.position.distance_to(position) < 280.0:
 						e.rally_t = 2.5
+		"ufo":
+			beam_t = maxf(0.0, beam_t - delta)
+			if beam_t <= 0.0 or not is_instance_valid(beam_target):
+				beam_target = null
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.5, 9.0)
+				pause_t = 1.8   # bleibt zum Entführen in der Luft stehen
+				Sfx.play("portal", -10.0, 0.6, 0.05, 1.0)
+				Fx.float_text(position + Vector2(0, -130), L.arr("UFO_LINES").pick_random(), Color(0.8, 2.4, 0.9), 22, 35, 1.4)
+				Fx.ring(position + Vector2(0, 20), Color(0.6, 2.2, 0.9, 0.8), 220.0, 0.7, 5.0)
+				if _speedy_near(520.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
+				# Traktorstrahl: der nächste Turm schwebt eine Weile in der Luft
+				var target := _nearest_tower(230.0)
+				if target != null:
+					beam_target = target
+					beam_t = 2.8
+					target.abduct(3.0)
+					Fx.float_text(target.global_position + Vector2(0, -70), L.t("ABDUCTED"), Color(0.8, 2.4, 0.9), 18, 30, 1.6)
+				# und setzt zwei Mäuse im Raumanzug ab
+				for i in 2:
+					var m := Enemy.new()
+					m.setup("mouse", curve, float(spawn_mult[0]) * 1.5, spawn_mult[1])
+					m.progress = clampf(progress + 30.0 + i * 30.0, 0.0, path_length - 40.0)
+					m.position = _sample(m.progress)
+					get_parent().add_child(m)
+					Fx.burst(m.position, Color(0.8, 2.2, 1.0), 6, 90.0, 0.35, 0.4)
+			elif randf() < delta * 0.25:
+				Fx.float_text(position + Vector2(0, -120), L.arr("UFO_LINES").pick_random(), Color(0.8, 2.2, 1.0), 18, 30, 1.2)
 		"teacher":
 			shout_anim = maxf(0.0, shout_anim - delta)
 			ability_t -= delta
@@ -955,6 +1005,52 @@ func trap_bubble(distance: float, duration: float) -> void:
 	bubble_back = distance / duration
 
 
+## Portal-Kanone: verschwindet im orangen Portal und taucht weiter hinten aus dem
+## blauen wieder auf. Je grösser, desto kürzer der Sprung; Endgegner nur ein Stück.
+func warp(distance: float) -> void:
+	if dead or warp_cd > 0.0 or warp_in_t > 0.0 or warp_out_t > 0.0 or burrowed:
+		return
+	var k := clampf(16.0 / radius, 0.3, 1.0) * (0.5 if boss else 1.0)
+	warp_dist = distance * k
+	warp_in_t = WARP_TIME
+	warp_cd = 5.0 if boss else 1.2
+	PortalFx.spawn(get_parent(), _portal_spot(), position, true, radius)
+
+
+func can_warp() -> bool:
+	return not dead and warp_pending == 0 and warp_cd <= 0.0 and warp_in_t <= 0.0 and warp_out_t <= 0.0
+
+
+## Portale liegen am Boden unter den Füssen, für Fliegendes stehen sie in der Luft.
+func _portal_spot() -> Vector2:
+	return position + (Vector2(0, -radius * 0.3) if flying else Vector2(0, radius * 0.6))
+
+
+func _process_warp(delta: float) -> void:
+	if warp_in_t > 0.0:
+		warp_in_t -= delta
+		var k := clampf(warp_in_t / WARP_TIME, 0.0, 1.0)
+		scale = Vector2(lerpf(0.35, 1.0, k), k)
+		if warp_in_t <= 0.0:
+			progress = maxf(0.0, progress - warp_dist)
+			position = _sample(progress)
+			if hovering:
+				hovering = false
+				if rain_on:
+					rain_on = false
+					Sfx.loop_stop("rain")
+			warp_out_t = WARP_TIME
+			PortalFx.spawn(get_parent(), _portal_spot(), position, false, radius)
+			Fx.burst(position, Color(0.6, 1.4, 2.6), 10, 120.0, 0.35, 0.4)
+	else:
+		warp_out_t -= delta
+		var k := 1.0 - clampf(warp_out_t / WARP_TIME, 0.0, 1.0)
+		scale = Vector2(lerpf(0.35, 1.0, k), k) * (1.0 + sin(k * PI) * 0.12)
+		if warp_out_t <= 0.0:
+			scale = Vector2.ONE
+			land_t = EnemyMotion.LAND_TIME
+
+
 ## Föhn: Fliegendes wird zurückgeblasen, eine Gewitterwolke über Speedy weggepustet.
 func blow(push: float) -> void:
 	if boss:
@@ -1016,7 +1112,8 @@ func _die() -> void:
 		var line: String = {"doppelganger": L.t("BOSS_LEAVES"), "robot": L.t("ROBOT_DIES"), "postman": L.t("POSTMAN_LEAVES"), "santa": L.t("SANTA_LEAVES"), "krampus": L.t("KRAMPUS_LEAVES"),
 			"master": L.t("MASTER_LEAVES"), "mistress": L.t("MISTRESS_LEAVES"), "neighbor": L.t("NEIGHBOR_LEAVES"),
 			"rasta": L.t("RASTA_LEAVES"), "witnesses": L.t("WITNESSES_LEAVES"), "kids": L.t("KIDS_LEAVES"),
-			"skier": L.t("SKIER_LEAVES"), "snowcat": L.t("SNOWCAT_LEAVES"), "trex": L.t("TREX_LEAVES"), "teacher": L.t("TEACHER_LEAVES")}.get(type_id, "")
+			"skier": L.t("SKIER_LEAVES"), "snowcat": L.t("SNOWCAT_LEAVES"), "trex": L.t("TREX_LEAVES"), "teacher": L.t("TEACHER_LEAVES"),
+			"ufo": L.t("UFO_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	_vanish()
@@ -1041,6 +1138,11 @@ func _vanish() -> void:
 	bubble_t = 0.0
 	daze_t = 0.0
 	rally_t = 0.0
+	beam_t = 0.0
+	beam_target = null
+	warp_in_t = 0.0
+	warp_out_t = 0.0
+	scale = Vector2.ONE
 	waffles.clear()
 	burrowed = false
 	hovering = false
@@ -1066,7 +1168,7 @@ func wind_amount() -> float:
 		"marmot":
 			if burrowed:
 				return 0.0
-		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher":
+		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo":
 			pass
 		_:
 			return 0.0
@@ -1087,6 +1189,7 @@ func _stop_loops() -> void:
 		"santa": Sfx.loop_stop("sleigh")
 		"skier": Sfx.loop_stop("ski")
 		"snowcat": Sfx.loop_stop("snowcat")
+		"ufo": Sfx.loop_stop("ufo")
 		"bees": Sfx.bees_stop()
 		"mistress": Sfx.bike_stop()
 		"neighbor": Sfx.loop_stop("lawnmower")
@@ -1220,6 +1323,7 @@ func _draw() -> void:
 		"ptero": _draw_ptero()
 		"trex": _draw_trex()
 		"teacher": _draw_teacher()
+		"ufo": _draw_ufo()
 		"krampus": _draw_krampus()
 		"doppelganger": _draw_cat()
 		"cow": _draw_cow()
@@ -2953,4 +3057,78 @@ func _draw_teacher() -> void:
 		_e(h + Vector2(6, 6), Vector2(3.2, 2.5 + absf(sin(anim_t * 14.0)) * 1.8), Color(0.35, 0.08, 0.1))
 	else:
 		DrawUtil.line(self, h + Vector2(3, 6), h + Vector2(9, 5.5), _c(Color(0.6, 0.3, 0.3)), 1.4)   # schmale Lippen
+	_body()
+
+
+## Ufo: fliegende Untertasse mit einem kleinen grünen Alien unter der Glaskuppel.
+## Lichter laufen rundum; beim Entführen zieht ein grüner Traktorstrahl einen Turm hoch.
+func _draw_ufo() -> void:
+	var wind := wind_amount()
+	var act := act_amount()
+	var metal := Color(0.62, 0.66, 0.74)
+	var dark := Color(0.32, 0.34, 0.42)
+	# Glühen unter der Scheibe, stärker beim Ausholen
+	var glow := 0.35 + wind * 0.5 + (0.4 if beam_t > 0.0 else 0.0)
+	_e(Vector2(0, 10), Vector2(20, 7), Color(0.6, 2.2, 0.9, glow))
+	# Alien in der Kuppel: winkt beim Entführen mit beiden Armen
+	var a := Vector2(0, -20)
+	var wave := sin(anim_t * 14.0) * 0.5 if (act > 0.0 or beam_t > 0.0) else sin(anim_t * 2.0) * 0.15
+	for side: float in [-1.0, 1.0]:
+		var hand := a + Vector2(side * 13.0, -2.0 - absf(wave) * 10.0 + side * wave * 4.0)
+		DrawUtil.line(self, a + Vector2(side * 5.0, 6), hand, _c(Color(0.35, 0.85, 0.35)), 3.0)
+		_e(hand, Vector2(2.6, 2.6), Color(0.4, 0.95, 0.4))
+	_e(a + Vector2(0, 8), Vector2(7, 6), Color(0.3, 0.75, 0.32))
+	_head(a, sin(anim_t * 2.6) * 0.12 - wind * 0.15)
+	DrawUtil.line(self, a + Vector2(-3, -9), a + Vector2(-6, -17), _c(Color(0.3, 0.75, 0.32)), 1.5)
+	DrawUtil.line(self, a + Vector2(3, -9), a + Vector2(6, -17), _c(Color(0.3, 0.75, 0.32)), 1.5)
+	DrawUtil.dot(self, a + Vector2(-6, -17), 2.2, _c(Color(2.2, 1.0, 1.4)))
+	DrawUtil.dot(self, a + Vector2(6, -17), 2.2, _c(Color(2.2, 1.0, 1.4)))
+	_e(a, Vector2(10, 11), Color(0.4, 0.95, 0.4))
+	for ex: float in [-4.0, 4.5]:
+		if blink_t > 0.0 or hit_t > 0.1:
+			_eye(a + Vector2(ex, -1), 2.0, Color(0.02, 0.02, 0.04))
+		else:
+			_e(a + Vector2(ex, -1), Vector2(3.4, 4.6), Color(0.02, 0.02, 0.04), ex * 0.08)
+			_e(a + Vector2(ex + 1.0, -3), Vector2(1.0, 1.2), Color(2.0, 2.0, 2.0))
+	if act > 0.0 or beam_t > 0.0:
+		_e(a + Vector2(0.5, 6), Vector2(2.4, 1.6 + absf(sin(anim_t * 12.0))), Color(0.1, 0.25, 0.1))
+	else:
+		DrawUtil.arc(self, a + Vector2(0.5, 4), 2.6, 0.4, 2.7, 6, _c(Color(0.1, 0.3, 0.1)), 1.2)
+	_body()
+	# Glaskuppel
+	_e(Vector2(0, -16), Vector2(19, 18), Color(0.6, 0.85, 1.2, 0.28))
+	DrawUtil.arc(self, Vector2(0, -16), 18.0, PI * 1.05, PI * 1.6, 8, Color(1.8, 1.9, 2.2, 0.6), 2.2)
+	# Untertasse
+	_e(Vector2(0, 2), Vector2(42, 12), dark)
+	_e(Vector2(0, -1), Vector2(40, 10), metal)
+	_e(Vector2(0, -4), Vector2(30, 5), metal.lightened(0.25))
+	_e(Vector2(0, 7), Vector2(22, 5), dark.darkened(0.2))
+	# laufende Lichter am Rand
+	for i in 7:
+		var u := (i - 3) / 3.0
+		var on := fposmod(anim_t * 6.0 - i, 7.0) < 2.0
+		var col: Color = [Color(2.4, 0.6, 0.6), Color(2.4, 2.0, 0.5), Color(0.6, 2.2, 0.8)][i % 3]
+		DrawUtil.dot(self, Vector2(u * 34.0, 3.0 - (1.0 - u * u) * 1.5), 2.6 if on else 1.8, _c(col if on else col.darkened(0.6)))
+	_draw_ufo_beam()
+
+
+## Traktorstrahl bis zum hochgehobenen Turm (in Weltkoordinaten, nicht gekippt).
+func _draw_ufo_beam() -> void:
+	if beam_t <= 0.0 or not is_instance_valid(beam_target):
+		return
+	var top := base_xf * Vector2(0, 8)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var bottom := beam_target.global_position - global_position + Vector2(0, 10)
+	var fade := minf(1.0, beam_t / 0.4)
+	var dir := (bottom - top).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var pts := PackedVector2Array([top + side * 12.0, top - side * 12.0, bottom - side * 38.0, bottom + side * 38.0])
+	DrawUtil.fill(self, pts, Color(0.5, 2.0, 0.8, 0.22 * fade))
+	DrawUtil.fill(self, PackedVector2Array([top + side * 5.0, top - side * 5.0, bottom - side * 16.0, bottom + side * 16.0]), Color(0.8, 2.4, 1.0, 0.18 * fade))
+	# Ringe wandern nach oben
+	for k in 4:
+		var u := fposmod(-anim_t * 1.4 + k / 4.0, 1.0)
+		var c := bottom.lerp(top, u)
+		var w := lerpf(36.0, 11.0, u)
+		DrawUtil.disc(self, c, Vector2(w, w * 0.3), Color(0.8, 2.4, 1.0, 0.25 * fade * (1.0 - u)), dir.angle() + PI / 2.0)
 	_body()

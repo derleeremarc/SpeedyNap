@@ -61,6 +61,8 @@ CLIPS = {
     "bubbles": ("Turm - Seifenblasen-Maschine (Blubbern).mp3", 0.15, 1.6, -18, False),
     "catnip": ("Turm - Katzenminze.mp3", 0.0, 3.4, -17, False),
     "snowball_hit": ("Turm - Schneeballwerfer (Treffer).mp3", 0.0, 0.5, -16, False),
+    "ufo": ("Boss - Ufo (Wabern).mp3", 0.25, 5.0, -19, True),
+    "portal": ("Turm - Portal-Kanone.mp3", 0.15, 2.0, -16, False),
     # Etwas tiefer (Klangfarbe bleibt weiblich) und älter: zittriges Vibrato,
     # schwankende Lautstärke, weniger Brillanz, etwas Nasalität
     "telefono": ("Boss - Italienischlehrerin (Telefono).mp3", 0.05, 1.42, -12, False,
@@ -77,7 +79,7 @@ MUSIC = {
     "music_dino": ("Musik - Urzeit.mp3", 1.418, 27.93),        # ab dem ersten Schlag, 14 Takte (~127 BPM)
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo"}
 NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino"}
 
 

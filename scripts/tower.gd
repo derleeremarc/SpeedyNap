@@ -53,6 +53,16 @@ const TYPES := {
 			{"title": "T_BUBBLES_3", "cost": 180, "range": 215.0, "cooldown": 1.4, "damage": 9.0, "back": 280.0, "float": 1.8, "shots": 2},
 		],
 	},
+	"portal": {
+		"name": "T_PORTAL",
+		"desc": "T_PORTAL_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_PORTAL", "cost": 120, "range": 190.0, "cooldown": 6.0, "damage": 10.0, "warp": 230.0, "shots": 1},
+			{"title": "T_PORTAL_2", "cost": 140, "range": 210.0, "cooldown": 5.0, "damage": 16.0, "warp": 310.0, "shots": 1},
+			{"title": "T_PORTAL_3", "cost": 280, "range": 235.0, "cooldown": 4.2, "damage": 25.0, "warp": 400.0, "shots": 2},
+		],
+	},
 	"sprinkler": {
 		"name": "T_SPRINKLER",
 		"desc": "T_SPRINKLER_DESC",
@@ -157,6 +167,9 @@ var barrel_spin := 0.0
 var snow_t := 0.0      ## vom Pistenbully eingeschneit
 var boost := 1.0       ## Katzenminze in der Nähe: arbeitet so viel schneller
 var boost_t := 0.0
+var abduct_t := 0.0    ## vom Ufo hochgehoben
+var abduct_len := 0.0
+var home := Vector2.ZERO   ## da steht der Turm eigentlich (während er schwebt)
 
 
 func setup(id: String) -> void:
@@ -183,6 +196,39 @@ func stun(duration: float) -> void:
 func bury(duration: float) -> void:
 	stun(duration)
 	snow_t = maxf(snow_t, duration)
+
+
+## Ufo-Traktorstrahl: der Turm schwebt eine Weile in der Luft und kann nicht schiessen.
+func abduct(duration: float) -> void:
+	if abduct_t <= 0.0:
+		home = position
+	stun(duration)
+	abduct_t = duration
+	abduct_len = duration
+
+
+## Höhe über dem Boden beim Schweben: steigt, schaukelt, plumpst zurück.
+func abduct_lift() -> float:
+	if abduct_t <= 0.0:
+		return 0.0
+	var el := abduct_len - abduct_t
+	var up := smoothstep(0.0, 0.7, el) * 46.0
+	if abduct_t < 0.25:
+		up *= abduct_t / 0.25
+	return up + sin(anim_t * 3.0) * 4.0 * minf(1.0, el)
+
+
+func _process_abduct(delta: float) -> void:
+	abduct_t -= delta
+	if abduct_t <= 0.0:
+		abduct_t = 0.0
+		position = home
+		rotation = 0.0
+		Sfx.play("bonk", -8.0, 1.2, 0.1, 0.2)
+		Fx.burst(position + Vector2(0, 12), Color(1.2, 1.1, 1.0, 0.7), 12, 120.0, 0.4, 0.4)
+		return
+	position = home + Vector2(sin(anim_t * 2.0) * 3.0, -abduct_lift())
+	rotation = sin(anim_t * 2.6) * 0.18 * minf(1.0, (abduct_len - abduct_t) / 0.5)
 
 
 ## Schwanzschlag: plattgedrückt, dann liegt der Turm k.o. schief, bis er sich aufrappelt.
@@ -262,6 +308,8 @@ func _find_targets(count: int) -> Array:
 func _process(delta: float) -> void:
 	anim_t += delta
 	snow_t = maxf(0.0, snow_t - delta)
+	if abduct_t > 0.0:
+		_process_abduct(delta)
 	if stunned_t > 0.0:
 		stunned_t -= delta
 		_animate_ko(delta)
@@ -284,6 +332,7 @@ func _process(delta: float) -> void:
 		"dryer": _process_dryer(delta, s)
 		"catnip": _process_catnip(delta, s)
 		"bubbles": _process_bubbles(delta, s)
+		"portal": _process_portal(delta, s)
 		"sprinkler": _process_sprinkler(delta, s)
 		"yarn", "snowball": _process_yarn(delta, s)
 		"cucumber": _process_cucumber(delta, s)
@@ -599,6 +648,37 @@ func _process_bubbles(delta: float, s: Dictionary) -> void:
 		get_parent().add_child(p)
 
 
+## Portal-Kanone: lädt lange und schiesst dann ein Portal auf den vordersten Gegner.
+## Der fällt hinein und kommt weiter hinten auf dem Weg wieder heraus.
+func _process_portal(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	recoil = maxf(0.0, recoil - delta * 2.5)
+	var targets: Array = _find_targets(99).filter(func(e): return e.can_warp())
+	if targets.is_empty():
+		return
+	var first: Enemy = targets[0]
+	aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 6.0))
+	if cooldown > 0.0:
+		return
+	cooldown = s["cooldown"]
+	recoil = 1.0
+	Sfx.play("portal", -6.0, 1.0, 0.06, 0.3)
+	for i in mini(int(s["shots"]), targets.size()):
+		var tgt: Enemy = targets[i]
+		var p := Projectile.new()
+		p.target = tgt
+		p.target_pos = tgt.global_position
+		p.damage = s["damage"]
+		p.portal = true
+		tgt.warp_pending += 1
+		p.back = s["warp"]
+		p.speed = 640.0
+		p.color = Color(2.6, 1.2, 0.3) if i == 0 else Color(0.5, 1.4, 2.8)
+		p.position = position + Vector2(0, -18) + Vector2.from_angle(aim) * 30.0
+		p.z_index = 10
+		get_parent().add_child(p)
+
+
 func _process_yarn(delta: float, s: Dictionary) -> void:
 	cooldown -= delta
 	recoil = maxf(0.0, recoil - delta * 4.0)
@@ -669,7 +749,14 @@ func _process_laser(delta: float, s: Dictionary) -> void:
 # ---------------------------------------------------------------- Zeichnen
 
 func _draw() -> void:
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 14), Vector2(27, 10)), Color(0, 0, 0, 0.35))
+	if abduct_t > 0.0:
+		# Schatten bleibt am Boden, wird kleiner, je höher der Turm schwebt
+		var k := 1.0 - abduct_lift() / 90.0
+		draw_set_transform((home - position).rotated(-rotation), -rotation, Vector2.ONE)
+		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 14), Vector2(27, 10) * k), Color(0, 0, 0, 0.3))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 14), Vector2(27, 10)), Color(0, 0, 0, 0.35))
 	match type_id:
 		"sprinkler": _draw_sprinkler()
 		"yarn": _draw_yarn()
@@ -677,6 +764,7 @@ func _draw() -> void:
 		"dryer": _draw_dryer()
 		"catnip": _draw_catnip()
 		"bubbles": _draw_bubbles()
+		"portal": _draw_portal()
 		"cucumber": _draw_cucumber()
 		"chili": _draw_chili()
 		"laser": _draw_laser()
@@ -693,6 +781,8 @@ func _draw() -> void:
 			draw_colored_polygon(DrawUtil.ellipse(c, Vector2(4, 2), a, 8), Color(0.5, 1.8, 0.6, 0.8))
 	if snow_t > 0.0:
 		_draw_buried()
+	elif abduct_t > 0.0:
+		pass   # schwebt im Traktorstrahl, keine Sterne
 	elif stunned_t > 0.0:
 		# Benommen: kreisende Sterne
 		for k in 3:
@@ -834,6 +924,38 @@ func _draw_bubbles() -> void:
 		var u := fposmod(anim_t * 0.5 + k * 0.29, 1.0)
 		var p := Vector2(sin(anim_t * 2.0 + k * 1.7) * 10.0 + (k - 1) * 6.0, -24.0 - u * 34.0)
 		draw_arc(p, 3.0 + (k % 2) * 2.0, 0.0, TAU, 12, Color(1.2, 1.4, 1.8, 0.6 * (1.0 - u)), 1.2, true)
+
+
+## Portal-Kanone: weisser Sockel, Kanone mit Ring an der Mündung, der sich beim
+## Laden immer heller füllt. Stufe 3 hat zwei Läufe (orange und blau).
+func _draw_portal() -> void:
+	var white := Color(0.88, 0.9, 0.94)
+	var grey := Color(0.45, 0.48, 0.56)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 6), Vector2(22, 11)), grey)
+	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 3), Vector2(20, 9)), white)
+	draw_rect(Rect2(-6, -16, 12, 18), grey)
+	var cd: float = stats()["cooldown"]
+	var charge := clampf(1.0 - cooldown / cd, 0.0, 1.0)
+	var barrels := 2 if level >= 2 else 1
+	for k in barrels:
+		var col := Color(2.6, 1.2, 0.3) if k == 0 else Color(0.5, 1.4, 2.8)
+		var right := cos(aim) >= 0.0
+		draw_set_transform(Vector2(0, -18 + k * 9.0 - (barrels - 1) * 4.5), aim, Vector2(1, 1 if right else -1))
+		var back := -recoil * 7.0
+		# Gehäuse und Lauf
+		draw_colored_polygon(PackedVector2Array([Vector2(-12 + back, -8), Vector2(14 + back, -6), Vector2(14 + back, 6), Vector2(-12 + back, 8)]), white)
+		draw_rect(Rect2(-12 + back, -2, 26, 4), grey)
+		draw_rect(Rect2(14 + back, -4, 8 + level * 2, 8), Color(0.3, 0.32, 0.38))
+		# Ring an der Mündung: lädt sich auf
+		var tip := Vector2(24 + level * 2 + back, 0)
+		draw_colored_polygon(DrawUtil.ellipse(tip, Vector2(4, 8)), Color(col.r, col.g, col.b, 0.15 + charge * 0.5))
+		draw_arc(tip, 7.5, 0.0, TAU, 18, Color(col.r * charge, col.g * charge, col.b * charge, 0.4 + charge * 0.6), 2.0, true)
+		# Ladeanzeige am Gehäuse
+		draw_rect(Rect2(-8 + back, -5, 16 * charge, 3), col)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if charge >= 1.0:
+		var pulse_a := 0.5 + sin(anim_t * 8.0) * 0.3
+		draw_arc(Vector2(0, -16), 24.0, 0.0, TAU, 24, Color(2.6, 1.2, 0.3, pulse_a * 0.4), 1.5, true)
 
 
 ## Eingeschneit: Schneehaufen über dem Turm, schmilzt zum Schluss zusammen.

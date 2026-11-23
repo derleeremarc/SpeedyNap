@@ -16,7 +16,7 @@ Der schwarze Kater Speedy liegt zusammengerollt auf seinem Kissen und träumt vo
 
 Baue Türme, rüste sie auf und halte die Störenfriede fern, bevor sie Speedy erreichen. Denn wenn er aufwacht, ist er richtig sauer.
 
-ELF TÜRME – FÜNF DÜRFEN MIT
+ZWÖLF TÜRME – FÜNF DÜRFEN MIT
 Wähle vor jedem Spiel deine fünf Türme:
 • Wollknäuel-Werfer – bis zur Doppel-Knäuel-Gatling
 • Schneeballwerfer – trifft mitten ins Gesicht und bremst
@@ -29,6 +29,7 @@ Wähle vor jedem Spiel deine fünf Türme:
 • Föhn – bläst Gegner zurück und pustet die Gewitterwolke weg
 • Katzenminze – macht Türme daneben schneller, Katzen wälzen sich verzückt
 • Seifenblasen-Maschine – kleine Gegner schweben in Blasen zurück
+• Portal-Kanone – langsam, aber wen sie trifft, der fällt durch ein Portal und muss ein Stück zurück
 
 STÖRENFRIEDE MIT EIGENEN TRICKS
 • Kühe werden wütend und rennen mit glühenden Augen los
@@ -41,7 +42,7 @@ STÖRENFRIEDE MIT EIGENEN TRICKS
 • Waschbären klauen Leckerlis und fressen deine Gurken
 • Dazu Mäuse, Kätzchen, Krähen, Bienenschwärme, Terrier und kleine Flugsaurier
 
-NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND SECHS MIT EIGENEM SCHAUPLATZ
+NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND SIEBEN MIT EIGENEM SCHAUPLATZ
 • Der Staubsaugerroboter
 • Der Postbote auf seinem Elektro-Töffli: „Ding-Dong! Paket!“
 • Nichte und Neffe: klein, blond und sehr, sehr laut
@@ -51,7 +52,7 @@ NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND SECHS MIT EIGENEM SCHAUPLATZ
 • Herrchen an Krücken, mit Gips am Bein: „Böser Büsi!“
 • Zwei äusserst hartnäckige Besucher mit Zeitschriften-Trolley
 • Speedys Doppelgänger, der sich als Speedy ausgibt
-• Dazu der Weihnachtsmann, der Krampus, ein Skifahrer, der Pistenbully, der T-Rex und die Italienischlehrerin: „TELEEEFONO!“
+• Dazu der Weihnachtsmann, der Krampus, ein Skifahrer, der Pistenbully, der T-Rex, die Italienischlehrerin („TELEEEFONO!“) und auf dem Mond ein Ufo, das deine Türme entführt
 
 SCHÄFCHEN ZÄHLEN UND DISCO
 Wird es knapp, kauf mit deinen Leckerlis ein Schaf: Es springt über Speedy, und er schläft wieder tiefer. Oder hol den DJ: Bei Discolicht tanzen alle Gegner zur Musik und kommen kaum noch vorwärts.
@@ -60,7 +61,7 @@ ZEHN SCHAUPLÄTZE
 Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, und im Klassenzimmer wartet die strenge Italienischlehrerin.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
-• Kampagne: zehn Level vom Wohnzimmer bis auf den Mond – mit jedem Sieg kommt ein neuer Turm dazu
+• Kampagne: zehn Level vom Wohnzimmer bis auf den Mond – in drei Schwierigkeitsstufen, mit jedem Sieg kommen neue Türme dazu
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen
 • Endlosmodus: Wie lange schläft Speedy durch?
 • Punkte und Rekorde für jede Stufe und Spiellänge
