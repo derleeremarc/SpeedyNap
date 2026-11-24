@@ -24,6 +24,8 @@ signal setup_language(lang: String)
 signal setup_play
 signal loadout_open
 signal loadout_done(types: Array)
+signal abort_pressed      ## laufendes Spiel abbrechen, zurück ins Menü
+signal quit_pressed       ## Spiel ganz beenden
 
 
 ## Zeigt einen echten Turm (in einer bestimmten Stufe) als Bild im Menü.
@@ -95,6 +97,8 @@ var sheep_price: Label
 var dj_button: Button
 var dj_price: Label
 var upgrades_button: Button
+var pause_button: Button
+var world_rank_label: Label
 var menu_panel: PanelContainer
 var menu_box: VBoxContainer
 var setup_overlay: Control
@@ -112,6 +116,9 @@ func _ready() -> void:
 	add_child(root)
 	_build_top_bar()
 	_build_upgrades_button()
+	_build_pause_button()
+	process_mode = Node.PROCESS_MODE_ALWAYS   # Pausen-Menü muss auch bei angehaltenem Spiel gehen
+	Board.synced.connect(_on_board_synced)
 	Game.treats_changed.connect(_on_treats_changed)
 	Game.sleep_changed.connect(_on_sleep_changed)
 	Game.wave_changed.connect(_on_wave_changed)
@@ -309,6 +316,62 @@ func _build_upgrades_button() -> void:
 	root.add_child(upgrades_button)
 
 
+## Unten links: Pause / Menü während des Spiels.
+func _build_pause_button() -> void:
+	pause_button = _button(L.t("PAUSE"), Vector2(110, 56), 19, show_pause)
+	pause_button.anchor_top = 1.0
+	pause_button.anchor_bottom = 1.0
+	pause_button.offset_left = 12
+	pause_button.offset_right = 122
+	pause_button.offset_top = -68
+	pause_button.offset_bottom = -12
+	root.add_child(pause_button)
+
+
+## Spiel anhalten: Weiter oder abbrechen und zurück ins Menü.
+func show_pause() -> void:
+	if get_tree().paused:
+		return
+	get_tree().paused = true
+	var parts := _overlay(0.7)
+	var overlay: Control = parts[0]
+	var box: VBoxContainer = parts[1]
+	var title := _label(L.t("PAUSE_TITLE"), 36, Color(1.0, 0.86, 0.45))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var resume := _button(L.t("RESUME"), Vector2(320, 60), 24, func():
+		get_tree().paused = false
+		overlay.queue_free())
+	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(resume)
+	var hint := _label(L.t("ABORT_HINT"), 15, Color(0.8, 0.8, 0.95))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	var abort := _button(L.t("ABORT"), Vector2(320, 54), 0, func():
+		get_tree().paused = false
+		abort_pressed.emit())
+	abort.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(abort)
+
+
+## Dunkler Hintergrund über allem mit einer Tafel in der Mitte. Gibt [overlay, box] zurück.
+func _overlay(alpha: float) -> Array:
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.03, 0.02, 0.08, alpha)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	return [overlay, box]
+
+
 func _new_menu() -> void:
 	hide_menu()
 	upgrades_button.visible = false
@@ -447,6 +510,7 @@ func hide_menu() -> void:
 
 func show_setup(map_name: String, diff_index: int) -> void:
 	hide_setup()
+	pause_button.visible = false
 	setup_overlay = ColorRect.new()
 	(setup_overlay as ColorRect).color = Color(0.03, 0.02, 0.08, 0.45)
 	setup_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -488,10 +552,8 @@ func show_setup(map_name: String, diff_index: int) -> void:
 		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		story.custom_minimum_size = Vector2(520, 0)
 		box.add_child(story)
-		# Wellen, Endgegner und auf welcher Schwierigkeit das Level schon geschafft ist
-		var done := Game.campaign_best_of(Game.campaign_level)
-		var best_text: String = L.t("CAMPAIGN_BEST") % L.t(Game.DIFFICULTIES[done]["key"]) if done >= 0 else L.t("CAMPAIGN_NOT_DONE")
-		var info := _label(L.t("CAMPAIGN_INFO") % [Game.total_waves(), ", ".join(Campaign.boss_names(Game.campaign_level))] + " · " + best_text, 14, Color(1.0, 0.75, 0.6))
+		# Wellen und Endgegner
+		var info := _label(L.t("CAMPAIGN_INFO") % [Game.total_waves(), ", ".join(Campaign.boss_names(Game.campaign_level))], 14, Color(1.0, 0.75, 0.6))
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.custom_minimum_size = Vector2(600, 0)
@@ -538,20 +600,35 @@ func _setup_difficulty(box: VBoxContainer, diff_index: int) -> void:
 	var diff_row := HBoxContainer.new()
 	diff_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	diff_row.add_theme_constant_override("separation", 10)
-	for i in Game.DIFFICULTIES.size():
+	var locked := -1
+	for i in Game.visible_difficulties():
 		var key: String = Game.DIFFICULTIES[i]["key"]
 		var b := _button(L.t(key), Vector2(130, 50), 0, func(): setup_difficulty.emit(i))
 		if i == diff_index:
 			b.theme_type_variation = "SelectedButton"
+		if not Game.diff_unlocked(i):
+			b.disabled = true
+			b.text = L.t(key) + " *"
+			if locked < 0:
+				locked = i
 		diff_row.add_child(b)
 	box.add_child(diff_row)
-	var desc := _label(L.t(Game.DIFFICULTIES[diff_index]["key"] + "_DESC"), 15, Color(0.8, 0.8, 0.95))
+	var desc_text: String = L.t(Game.DIFFICULTIES[diff_index]["key"] + "_DESC")
+	if locked > 0:
+		desc_text += "\n* " + L.t("DIFF_LOCKED") % [L.t(Game.DIFFICULTIES[locked]["key"]), L.t(Game.DIFFICULTIES[locked - 1]["key"])]
+	var desc := _label(desc_text, 15, Color(0.8, 0.8, 0.95))
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(440, 0)
+	desc.custom_minimum_size = Vector2(560, 0)
 	box.add_child(desc)
 	if Game.campaign:
-		return   # statt Rekord: im Level-Info steht, auf welcher Stufe es geschafft ist
+		# Bestwert dieses Levels und Kampagnen-Total auf dieser Stufe
+		var lv := Game.level_score(Game.campaign_level)
+		var lv_text: String = L.t("LEVEL_BEST") % lv if lv > 0 else (L.t("CAMPAIGN_DONE_NO_SCORE") if Game.campaign_level < Game.progress_of(diff_index) else L.t("CAMPAIGN_NOT_DONE"))
+		var tot := _label(lv_text + "  ·  " + L.t("CAMPAIGN_TOTAL") % [L.t(Game.DIFFICULTIES[diff_index]["key"]), Game.campaign_total()], 16, Color(1.0, 0.85, 0.4))
+		tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(tot)
+		return
 	var best: int = Game.highscores[Game.record_index()]
 	var rec := _label(L.t("RECORD") % best if best > 0 else L.t("NO_RECORD"), 16, Color(1.0, 0.85, 0.4))
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -559,7 +636,28 @@ func _setup_difficulty(box: VBoxContainer, diff_index: int) -> void:
 
 
 func _setup_rest(box: VBoxContainer) -> void:
-	# Sprache
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 4)
+	box.add_child(spacer)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	row.add_child(_button(L.t("LEADERBOARD"), Vector2(150, 62), 0, func(): show_leaderboard()))
+	row.add_child(_button(L.t("SETTINGS"), Vector2(150, 62), 0, func(): show_settings()))
+	row.add_child(_button(L.t("PLAY"), Vector2(240, 62), 26, func(): setup_play.emit()))
+	if not OS.has_feature("web"):   # im Browser schliesst man einfach den Tab
+		row.add_child(_button(L.t("QUIT"), Vector2(120, 62), 0, func(): quit_pressed.emit()))
+
+
+## Einstellungen: Sprache, Weltrangliste (Name, mitmachen/austreten), Datenschutz.
+func show_settings() -> void:
+	var parts := _overlay(0.75)
+	var overlay: Control = parts[0]
+	var box: VBoxContainer = parts[1]
+	var title := _label(L.t("SETTINGS"), 32, Color(1.0, 0.86, 0.45))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
 	box.add_child(_section(L.t("LANGUAGE")))
 	var lang_row := HBoxContainer.new()
 	lang_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -572,9 +670,51 @@ func _setup_rest(box: VBoxContainer) -> void:
 		lang_row.add_child(b)
 	box.add_child(lang_row)
 
-	var play := _button(L.t("PLAY"), Vector2(260, 62), 26, func(): setup_play.emit())
-	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(play)
+	box.add_child(_section(L.t("LEADERBOARD")))
+	var info := _label(L.t("BOARD_INFO"), 15, Color(0.85, 0.85, 1.0))
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.custom_minimum_size = Vector2(560, 0)
+	box.add_child(info)
+	var name_row := HBoxContainer.new()
+	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	name_row.add_theme_constant_override("separation", 10)
+	box.add_child(name_row)
+	name_row.add_child(_label(L.t("BOARD_NAME"), 18, Color(0.85, 0.85, 1.0)))
+	var edit := LineEdit.new()
+	edit.text = Game.board_name
+	edit.max_length = 16
+	edit.placeholder_text = L.t("BOARD_NAME_HINT")
+	edit.custom_minimum_size = Vector2(260, 46)
+	name_row.add_child(edit)
+	var status := _label(L.t("BOARD_ON") if Game.board_optin else L.t("BOARD_OFF"), 15, Color(1.0, 0.85, 0.4))
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(status)
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 10)
+	box.add_child(btn_row)
+	var join := _button(L.t("BOARD_SAVE") if Game.board_optin else L.t("BOARD_JOIN"), Vector2(220, 50), 0, func(): pass)
+	btn_row.add_child(join)
+	var leave := _button(L.t("BOARD_LEAVE"), Vector2(220, 50), 0, func(): pass)
+	leave.visible = Game.board_optin
+	btn_row.add_child(leave)
+	var refresh_buttons := func():
+		join.disabled = edit.text.strip_edges() == ""
+		join.text = L.t("BOARD_SAVE") if Game.board_optin else L.t("BOARD_JOIN")
+		leave.visible = Game.board_optin
+		status.text = (L.t("BOARD_ON_AS") % Game.board_name) if Game.board_optin else L.t("BOARD_OFF")
+	edit.text_changed.connect(func(_t: String): refresh_buttons.call())
+	join.pressed.connect(func():
+		Board.join(edit.text)
+		edit.text = Game.board_name
+		edit.release_focus()
+		refresh_buttons.call())
+	leave.pressed.connect(func():
+		Board.leave()
+		refresh_buttons.call())
+	refresh_buttons.call()
+
 	var privacy := LinkButton.new()
 	privacy.text = L.t("PRIVACY")
 	privacy.add_theme_font_size_override("font_size", 14)
@@ -583,6 +723,131 @@ func _setup_rest(box: VBoxContainer) -> void:
 	privacy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	privacy.pressed.connect(func(): setup_privacy.emit())
 	box.add_child(privacy)
+	var done := _button(L.t("DONE"), Vector2(220, 54), 22, func(): overlay.queue_free())
+	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(done)
+
+
+## Weltrangliste: Modus und Schwierigkeit wählen, die besten 20 und der eigene Platz.
+func show_leaderboard() -> void:
+	var parts := _overlay(0.8)
+	var overlay: Control = parts[0]
+	var box: VBoxContainer = parts[1]
+	var title := _label(L.t("LEADERBOARD"), 32, Color(1.0, 0.86, 0.45))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	# Start: das, was im Menü gerade gewählt ist
+	var sel := {"mode": -1 if Game.campaign else (0 if Game.endless else Game.wave_count), "diff": Game.current_difficulty()}
+	var mode_row := HBoxContainer.new()
+	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	mode_row.add_theme_constant_override("separation", 8)
+	box.add_child(mode_row)
+	var diff_row := HBoxContainer.new()
+	diff_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	diff_row.add_theme_constant_override("separation", 8)
+	box.add_child(diff_row)
+	var list_panel := PanelContainer.new()
+	list_panel.custom_minimum_size = Vector2(560, 330)
+	list_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(list_panel)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list_panel.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 2)
+	scroll.add_child(grid)
+	var me_label := _label("", 17, Color(1.0, 0.85, 0.4))
+	me_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(me_label)
+	var bottom := HBoxContainer.new()
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom.add_theme_constant_override("separation", 12)
+	box.add_child(bottom)
+	if not Game.board_optin:
+		bottom.add_child(_button(L.t("BOARD_JOIN"), Vector2(220, 54), 0, func():
+			overlay.queue_free()
+			show_settings()))
+	var fn := {}   # Lambdas, die sich gegenseitig aufrufen (Variablen werden beim Erstellen kopiert)
+	var close := _button(L.t("DONE"), Vector2(200, 54), 22, func():
+		Board.top_loaded.disconnect(fn["loaded"])
+		Board.top_failed.disconnect(fn["failed"])
+		overlay.queue_free())
+	bottom.add_child(close)
+
+	var board_id := func() -> String:
+		var d: int = sel["diff"]
+		var m: int = sel["mode"]
+		if m < 0:
+			return "campaign_%d" % d
+		if m == 0:
+			return "endless_%d" % d
+		return "w%d_%d" % [m, d]
+	var show_rows := func(rows: Array):
+		for c in grid.get_children():
+			c.queue_free()
+		for r in rows:
+			var col: Color = r[3]
+			grid.add_child(_label(r[0], 18, col))
+			var n := _label(r[1], 18, col)
+			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			n.clip_text = true
+			grid.add_child(n)
+			var v := _label(r[2], 18, col)
+			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			grid.add_child(v)
+	fn["loaded"] = func(board: String, data: Dictionary):
+		if board != board_id.call():
+			return
+		var rows: Array = []
+		var top: Array = data.get("top", [])
+		for e in top:
+			var mine: bool = bool(e.get("me", false))
+			rows.append(["%d." % int(e.get("rank", 0)), str(e.get("name", "?")), str(int(e.get("score", 0))),
+				Color(2.0, 1.6, 0.5) if mine else Color(0.9, 0.9, 1.0)])
+		if top.is_empty():
+			rows.append(["", L.t("BOARD_EMPTY"), "", Color(0.8, 0.8, 0.95)])
+		show_rows.call(rows)
+		var me = data.get("me")
+		if me is Dictionary:
+			me_label.text = L.t("BOARD_MY_RANK") % [int(me["rank"]), int(data.get("count", 0)), int(me["score"])]
+		elif Game.board_optin:
+			me_label.text = L.t("BOARD_NO_ENTRY")
+		else:
+			me_label.text = L.t("BOARD_NOT_JOINED")
+	fn["failed"] = func(board: String):
+		if board == board_id.call():
+			show_rows.call([["", L.t("BOARD_OFFLINE"), "", Color(1.0, 0.6, 0.5)]])
+			me_label.text = ""
+	Board.top_loaded.connect(fn["loaded"])
+	Board.top_failed.connect(fn["failed"])
+
+	fn["rebuild"] = func():
+		for c in mode_row.get_children():
+			c.queue_free()
+		for c in diff_row.get_children():
+			c.queue_free()
+		for m in [-1, 6, 12, 18, 0]:
+			var label: String = L.t("MODE_CAMPAIGN") if m < 0 else (L.t("MODE_ENDLESS") if m == 0 else L.t("MODE_WAVES") % m)
+			var mb := _button(label, Vector2(112, 44), 0, func():
+				sel["mode"] = m
+				fn["rebuild"].call())
+			if m == sel["mode"]:
+				mb.theme_type_variation = "SelectedButton"
+			mode_row.add_child(mb)
+		for d in Game.visible_difficulties():
+			var db := _button(L.t(Game.DIFFICULTIES[d]["key"]), Vector2(120, 44), 0, func():
+				sel["diff"] = d
+				fn["rebuild"].call())
+			if d == sel["diff"]:
+				db.theme_type_variation = "SelectedButton"
+			diff_row.add_child(db)
+		show_rows.call([["", L.t("BOARD_LOADING"), "", Color(0.8, 0.8, 0.95)]])
+		me_label.text = ""
+		Board.load_top(board_id.call())
+	fn["rebuild"].call()
 
 
 ## Turmauswahl: genau MAX_TOWER_TYPES von allen Türmen. Liegt über allem anderen.
@@ -657,6 +922,7 @@ func _section(text: String) -> Label:
 
 
 func hide_setup() -> void:
+	pause_button.visible = true
 	if setup_overlay != null:
 		setup_overlay.queue_free()
 		setup_overlay = null
@@ -733,6 +999,7 @@ func banner(text: String, color: Color = Color.WHITE, size: int = 44) -> void:
 
 func show_end(victory: bool, score: Dictionary) -> void:
 	hide_menu()
+	pause_button.visible = false
 	var overlay := ColorRect.new()
 	overlay.color = Color(0.03, 0.02, 0.08, 0.75)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -789,18 +1056,48 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	tw_total.tween_method(func(v: float): total.text = str(int(v)), 0.0, float(target), 1.4).set_delay(0.5)
 
 	if Game.campaign:
+		if victory:
+			var camp_text: String = (L.t("LEVEL_RECORD") + "  ·  ") if score.get("level_record", false) else ""
+			camp_text += L.t("CAMPAIGN_TOTAL") % [L.t(Game.diff()["key"]), int(score.get("campaign_total", 0))]
+			var camp := _label(camp_text, 20, Color(2.0, 1.6, 0.5) if score.get("level_record", false) else Color(0.85, 0.85, 1.0))
+			camp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			box.add_child(camp)
+			var nd: int = int(score.get("new_diff", -1))
+			if nd > 0:
+				var unlock := _label(L.t("DIFF_UNLOCKED") % L.t(Game.DIFFICULTIES[nd]["key"]), 24, Color(2.0, 1.7, 0.6))
+				unlock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				box.add_child(unlock)
+		_add_world_rank(box)
 		_end_campaign_buttons(box, victory, score.get("unlocked", []))
 	else:
 		var rec_text: String = L.t("NEW_RECORD") if score["record"] else L.t("RECORD") % Game.highscores[Game.record_index()]
 		var rec := _label(rec_text, 22 if score["record"] else 17, Color(2.0, 1.6, 0.5) if score["record"] else Color(0.8, 0.78, 1.0))
 		rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(rec)
+		_add_world_rank(box)
 		var again := _button(L.t("PLAY_AGAIN"), Vector2(280, 60), 0, func(): restart_pressed.emit())
 		again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(again)
 	overlay.modulate.a = 0.0
 	var tw := overlay.create_tween()
 	tw.tween_property(overlay, "modulate:a", 1.0, 0.6)
+
+
+## Platz in der Weltrangliste (kommt nach, sobald der Server geantwortet hat).
+func _add_world_rank(box: VBoxContainer) -> void:
+	world_rank_label = _label("", 17, Color(0.7, 0.9, 1.0))
+	world_rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(world_rank_label)
+	if Board.active():
+		Board.sync()
+
+
+func _on_board_synced(ranks: Dictionary) -> void:
+	if world_rank_label == null or not is_instance_valid(world_rank_label):
+		return
+	var id := Game.board_id()
+	if ranks.has(id):
+		world_rank_label.text = L.t("WORLD_RANK") % int(ranks[id])
 
 
 ## Kampagne: neu freigeschalteter Turm, dann Weiter / Nochmal / Menü.

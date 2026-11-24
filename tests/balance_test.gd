@@ -35,6 +35,7 @@ func _setup_first_frame() -> void:
 		g.campaign = true
 		g.campaign_done = int(OS.get_environment("SN_CAMPAIGN"))
 		g.campaign_level = g.campaign_done
+		g.campaign_progress = [g.campaign_done, g.campaign_done, g.campaign_done, g.campaign_done]
 		g.campaign_diff = diff
 		g.campaign_loadout = []
 		g.sync_loadout()
@@ -83,6 +84,8 @@ func _process(_d: float) -> bool:
 		print("BALANCE ", ("L%d " % (Game.campaign_level + 1)) if Game.campaign else "", Game.map_id, " diff=", diff, " hp*", hp_factor, " loadout=", ",".join(Game.loadout),
 			" | Welle ", Game.wave, "/", Game.total_waves(), " | Schlaf ", int(Game.sleep), " | over=", Game.over,
 			" | Türme ", _tower_count(), " | Schafe ", Game.sheep_bought, " | Leckerlis ", Game.treats)
+		var sc: Dictionary = Game.final_score()
+		print("SCORE kills=", sc["kill_pts"], " treats=", sc["treat_pts"], " sleep=", sc["sleep_pts"], " total=", sc["total"])
 		return true
 	return false
 

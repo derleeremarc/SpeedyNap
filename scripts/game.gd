@@ -22,11 +22,16 @@ const DIFFICULTIES := [
 	{"key": "EASY", "hp": 0.8, "speed": 0.95, "treats": 200, "auto": 0.0, "mult": 1.0, "boss_ramp": 0.0},
 	{"key": "MEDIUM", "hp": 1.22, "speed": 1.0, "treats": 200, "auto": 10.0, "mult": 1.5, "boss_ramp": 0.1},
 	{"key": "HARD", "hp": 1.65, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0, "boss_ramp": 0.15},
+	{"key": "EXTREME", "hp": 2.1, "speed": 1.14, "treats": 200, "auto": 4.0, "mult": 3.0, "boss_ramp": 0.2},
 ]
+const EXTREME := 3   ## erst sichtbar, wenn die Kampagne auf Schwer geschafft ist
 const BOSS_RAMP_MAX := 5
 ## Kampagne auf Mittel und Schwer: so viel zäher und schneller als auf Leicht
-const CAMPAIGN_HP := [1.0, 1.4, 1.85]
-const CAMPAIGN_SPEED := [1.0, 1.02, 1.06]
+const CAMPAIGN_HP := [1.0, 1.4, 1.85, 2.35]
+const CAMPAIGN_SPEED := [1.0, 1.02, 1.06, 1.1]
+## Wird erhöht, wenn sich die Punkteberechnung ändert: dann starten alle Rekorde neu.
+const SCORE_VERSION := 2
+const RECORD_SLOTS := 4   ## 12 Wellen, Endlos, 6 Wellen, 18 Wellen
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
 const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal"]
 const MAX_TOWER_TYPES := 5
@@ -46,7 +51,7 @@ var difficulty := 0
 var map_id := ""
 var pending_map := ""      ## beim nächsten Laden diese Karte statt einer zufälligen
 var show_setup := true     ## Startmenü anzeigen (neues Spiel)
-var highscores := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   ## je Schwierigkeit: 0-2: 12 Wellen, 3-5: Endlos, 6-8: 6 Wellen, 9-11: 18 Wellen
+var highscores: Array = []   ## je Spiellänge und Schwierigkeit, siehe record_index()
 var endless := false       ## Endlosmodus gewählt
 var wave_count := 12       ## Anzahl Wellen (6, 12, 18), im Endlosmodus immer 12
 var loadout: Array = DEFAULT_LOADOUT.duplicate()   ## die gewählten Türme
@@ -58,9 +63,13 @@ var scarf := false         ## Berg: Schals für alle
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var campaign := false      ## Kampagne statt freiem Spiel
 var campaign_level := 0    ## gewähltes Level (0 = erstes)
-var campaign_done := 0     ## so viele Level sind geschafft
+var campaign_done := 0     ## so viele Level sind auf irgendeiner Stufe geschafft (schaltet Türme frei)
 var campaign_diff := 0     ## Schwierigkeit in der Kampagne
-var campaign_best: Array = []   ## je Level: höchste geschaffte Schwierigkeit (-1 = noch nicht)
+var campaign_progress: Array = [0, 0, 0, 0]   ## je Schwierigkeit: so viele Level sind geschafft (der Reihe nach)
+var campaign_scores: Array = [[], [], [], []]  ## je Schwierigkeit und Level: beste Punktzahl eines Siegs
+var player_id := ""        ## zufällige Kennung für die Weltrangliste (nur wenn man mitmacht)
+var board_optin := false   ## bei der Weltrangliste mitmachen
+var board_name := ""       ## Name in der Weltrangliste
 var free_loadout: Array = DEFAULT_LOADOUT.duplicate()   ## Turmauswahl im freien Spiel
 var campaign_loadout: Array = []                        ## Turmauswahl in der Kampagne
 var persist := true        ## false in automatischen Tests: nichts speichern
@@ -94,11 +103,42 @@ func current_difficulty() -> int:
 	return campaign_diff if campaign else difficulty
 
 
-## Höchste Schwierigkeit, auf der ein Level geschafft wurde (-1 = noch nicht).
-func campaign_best_of(level_index: int) -> int:
-	if level_index < campaign_best.size():
-		return int(campaign_best[level_index])
-	return 0 if level_index < campaign_done else -1
+## Ist diese Schwierigkeit schon freigeschaltet? In der Kampagne muss die vorherige Stufe
+## ganz geschafft sein; Extrem gibt es (auch im freien Spiel) erst nach der Kampagne auf Schwer.
+func diff_unlocked(d: int, in_campaign: bool = campaign) -> bool:
+	if d <= 0:
+		return true
+	if d == EXTREME or in_campaign:
+		return campaign_cleared(d - 1) or (in_campaign and progress_of(d) > 0)
+	return true
+
+
+## So viele Schwierigkeits-Knöpfe werden gezeigt (Extrem bleibt versteckt bis freigeschaltet).
+func visible_difficulties() -> int:
+	return DIFFICULTIES.size() if diff_unlocked(EXTREME, false) else EXTREME
+
+
+func progress_of(d: int) -> int:
+	return int(campaign_progress[d]) if d < campaign_progress.size() else 0
+
+
+## Ganze Kampagne auf dieser Stufe geschafft?
+func campaign_cleared(d: int) -> bool:
+	return progress_of(d) >= Campaign.count()
+
+
+## Beste Punktzahl eines Levels auf einer Stufe (0 = noch nicht geschafft).
+func level_score(level_index: int, d: int = campaign_diff) -> int:
+	var list: Array = campaign_scores[d]
+	return int(list[level_index]) if level_index < list.size() else 0
+
+
+## Kampagnen-Total einer Stufe: Summe der besten Punkte aller Level.
+func campaign_total(d: int = campaign_diff) -> int:
+	var sum := 0
+	for v in campaign_scores[d]:
+		sum += int(v)
+	return sum
 
 
 ## Türme, die man gerade wählen kann (Kampagne: nur die freigeschalteten).
@@ -124,9 +164,9 @@ func set_campaign(on: bool) -> void:
 	save_settings()
 
 
-## Bis zu diesem Level darf man spielen (das nächste ungeschaffte).
+## Bis zu diesem Level darf man spielen (das nächste auf dieser Stufe ungeschaffte).
 func playable_level() -> int:
-	return mini(campaign_done, Campaign.count() - 1)
+	return mini(progress_of(campaign_diff), Campaign.count() - 1)
 
 
 ## Neue Turmauswahl übernehmen (und für den richtigen Modus merken).
@@ -147,18 +187,30 @@ func sync_loadout() -> void:
 		loadout = free_loadout.duplicate()
 
 
-## Level geschafft: das nächste freischalten. Gibt die neuen Türme zurück (leer wenn keine).
-func campaign_win() -> Array:
+## Level geschafft: Punkte merken und das nächste freischalten. Gibt zurück:
+## unlocked (neue Türme), level_record (neuer Level-Bestwert), campaign_total,
+## new_diff (eben freigeschaltete Schwierigkeit, -1 = keine).
+func campaign_win(total: int) -> Dictionary:
+	var d := campaign_diff
+	var list: Array = campaign_scores[d]
+	while list.size() < Campaign.count():
+		list.append(0)
+	var level_record := total > int(list[campaign_level])
+	if level_record:
+		list[campaign_level] = total
+	var new_diff := -1
+	if campaign_level >= progress_of(d):
+		campaign_progress[d] = campaign_level + 1
+		if campaign_cleared(d) and d + 1 < DIFFICULTIES.size():
+			new_diff = d + 1
 	var reward: Array = Campaign.level(campaign_level)["reward"]
 	var first_time := campaign_level >= campaign_done
-	while campaign_best.size() < Campaign.count():
-		campaign_best.append(0 if campaign_best.size() < campaign_done else -1)   # früher geschafft: Leicht
-	campaign_best[campaign_level] = maxi(campaign_best_of(campaign_level), campaign_diff)
 	if first_time:
 		campaign_done = campaign_level + 1
 		sync_loadout()   # solange noch Platz ist, kommen die neuen Türme gleich dazu
 	save_settings()
-	return reward.duplicate() if first_time else []
+	return {"unlocked": reward.duplicate() if first_time else [], "level_record": level_record,
+		"campaign_total": campaign_total(d), "new_diff": new_diff}
 
 
 func reset() -> void:
@@ -179,10 +231,14 @@ func reset() -> void:
 
 
 func set_difficulty(index: int) -> void:
+	index = clampi(index, 0, DIFFICULTIES.size() - 1)
+	if not diff_unlocked(index):
+		return
 	if campaign:
-		campaign_diff = clampi(index, 0, DIFFICULTIES.size() - 1)
+		campaign_diff = index
+		campaign_level = mini(campaign_level, playable_level())
 	else:
-		difficulty = clampi(index, 0, DIFFICULTIES.size() - 1)
+		difficulty = index
 	treats = int(diff()["treats"])
 	treats_changed.emit(treats)
 	save_settings()
@@ -249,8 +305,10 @@ func shake(amount: float) -> void:
 ## Punkteabrechnung am Spielende. Gibt die Einzelposten und das Total zurück
 ## und speichert einen neuen Rekord.
 func final_score() -> Dictionary:
-	var treat_pts := treats * 2
-	var sleep_pts := int(round(sleep)) * 20
+	# Übrige Leckerlis zählen mehr, je mehr Wellen gespielt wurden; die Schlaftiefe gibt bis zu
+	# 100 % der Gegnerpunkte obendrauf (ganz ruhiger Schlaf = doppelte Gegnerpunkte).
+	var treat_pts := treats * 2 * mini(wave, total_waves())
+	var sleep_pts := int(round(kill_points * sleep / MAX_SLEEP))
 	var endless_pts := int(endless_time) * 10
 	var base := kill_points + treat_pts + sleep_pts + endless_pts
 	var total := int(round(base * float(diff()["mult"])))
@@ -277,7 +335,30 @@ func total_waves() -> int:
 ## Rekord-Platz: je Schwierigkeit und Spiellänge.
 func record_index() -> int:
 	var slot: int = 1 if endless else {12: 0, 6: 2, 18: 3}.get(wave_count, 0)
-	return difficulty + slot * 3
+	return difficulty + slot * DIFFICULTIES.size()
+
+
+## Name der Weltranglisten-Tabelle für das aktuelle Spiel.
+func board_id() -> String:
+	if campaign:
+		return "campaign_%d" % campaign_diff
+	if endless:
+		return "endless_%d" % difficulty
+	return "w%d_%d" % [wave_count, difficulty]
+
+
+## Alle eigenen Bestwerte je Weltranglisten-Tabelle (zum Abgleichen mit dem Server).
+func board_scores() -> Dictionary:
+	var out := {}
+	for d in DIFFICULTIES.size():
+		for slot in RECORD_SLOTS:
+			var v := int(highscores[d + slot * DIFFICULTIES.size()])
+			if v > 0:
+				var id: String = "endless_%d" % d if slot == 1 else "w%d_%d" % [[12, 0, 6, 18][slot], d]
+				out[id] = v
+		if campaign_total(d) > 0:
+			out["campaign_%d" % d] = campaign_total(d)
+	return out
 
 
 static func format_time(seconds: int) -> String:
@@ -291,8 +372,9 @@ func load_settings() -> void:
 	var ok := cfg.load(SETTINGS_PATH) == OK
 	L.lang = cfg.get_value("game", "lang", L.system_lang()) if ok else L.system_lang()
 	difficulty = int(cfg.get_value("game", "difficulty", 0)) if ok else 0
-	highscores = cfg.get_value("game", "highscores", [0, 0, 0]) if ok else [0, 0, 0]
-	while highscores.size() < 12:
+	var fresh_scores: bool = not ok or int(cfg.get_value("game", "score_version", 1)) < SCORE_VERSION
+	highscores = [] if fresh_scores else cfg.get_value("game", "highscores", [])
+	while highscores.size() < DIFFICULTIES.size() * RECORD_SLOTS:
 		highscores.append(0)
 	endless = bool(cfg.get_value("game", "endless", false)) if ok else false
 	wave_count = int(cfg.get_value("game", "waves", 12)) if ok else 12
@@ -302,12 +384,42 @@ func load_settings() -> void:
 	campaign_done = clampi(int(cfg.get_value("game", "campaign_done", 0)), 0, Campaign.count()) if ok else 0
 	campaign_level = clampi(int(cfg.get_value("game", "campaign_level", 0)), 0, playable_level()) if ok else 0
 	campaign_loadout = cfg.get_value("game", "campaign_loadout", []) if ok else []
+	campaign_progress = cfg.get_value("game", "campaign_progress", []) if ok else []
+	if campaign_progress.is_empty():
+		campaign_progress = _migrate_progress(cfg.get_value("game", "campaign_best", []) if ok else [])
+	while campaign_progress.size() < DIFFICULTIES.size():
+		campaign_progress.append(0)
+	campaign_scores = [] if fresh_scores else cfg.get_value("game", "campaign_scores", [])
+	while campaign_scores.size() < DIFFICULTIES.size():
+		campaign_scores.append([])
 	campaign_diff = clampi(int(cfg.get_value("game", "campaign_diff", 0)), 0, DIFFICULTIES.size() - 1) if ok else 0
-	campaign_best = cfg.get_value("game", "campaign_best", []) if ok else []
+	if not diff_unlocked(campaign_diff, true):
+		campaign_diff = 0
+	if not diff_unlocked(difficulty, false):
+		difficulty = EXTREME - 1
+	campaign_level = mini(campaign_level, playable_level())
+	player_id = str(cfg.get_value("board", "player", "")) if ok else ""
+	board_optin = bool(cfg.get_value("board", "optin", false)) if ok else false
+	board_name = str(cfg.get_value("board", "name", "")) if ok else ""
 	sync_loadout()
 	if not WAVE_COUNTS.has(wave_count):
 		wave_count = 12
 	Sfx.set_muted(bool(cfg.get_value("game", "muted", false)) if ok else false)
+
+
+## Fortschritt aus der alten Speicherung (je Level die höchste geschaffte Stufe):
+## je Stufe zählen die Level von vorne, die mindestens auf dieser Stufe geschafft sind.
+func _migrate_progress(best: Array) -> Array:
+	var out: Array = []
+	for d in DIFFICULTIES.size():
+		var n := 0
+		while n < Campaign.count():
+			var b: int = int(best[n]) if n < best.size() else (0 if n < campaign_done else -1)
+			if b < d:
+				break
+			n += 1
+		out.append(n)
+	return out
 
 
 ## Bringt eine gespeicherte Auswahl auf die erlaubte Anzahl (früher waren es 4 Türme):
@@ -339,6 +451,11 @@ func save_settings() -> void:
 	cfg.set_value("game", "campaign_level", campaign_level)
 	cfg.set_value("game", "campaign_loadout", campaign_loadout)
 	cfg.set_value("game", "campaign_diff", campaign_diff)
-	cfg.set_value("game", "campaign_best", campaign_best)
+	cfg.set_value("game", "campaign_progress", campaign_progress)
+	cfg.set_value("game", "campaign_scores", campaign_scores)
+	cfg.set_value("game", "score_version", SCORE_VERSION)
+	cfg.set_value("board", "player", player_id)
+	cfg.set_value("board", "optin", board_optin)
+	cfg.set_value("board", "name", board_name)
 	cfg.set_value("game", "muted", Sfx.muted)
 	cfg.save(SETTINGS_PATH)

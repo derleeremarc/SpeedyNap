@@ -61,11 +61,12 @@ TEN LOCATIONS
 Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course. Plus the Christmas room, where everyone wears a Santa hat – with leaping reindeer, Santa Claus and Krampus. On the snowy mountain everyone wears a scarf, in the prehistoric valley the T. rex stomps around, and in the classroom the strict Italian teacher is waiting.
 
 FOR QUICK BREAKS AND LONG EVENINGS
-• Campaign: ten levels from the living room all the way to the moon – on three difficulty levels, every win unlocks new towers
+• Campaign: ten levels from the living room all the way to the moon, every win unlocks new towers. First Easy, then Medium, then Hard – beat them all to unlock Extreme
 • 6, 12 or 18 waves on three difficulty levels
 • Endless mode: how long can Speedy sleep?
-• Scores and high scores for every level and game length
+• Scores and high scores for every level and game length, a campaign total per difficulty
+• Optional global leaderboard with a name of your choice
 • English and German
-• No ads, no in-app purchases, works offline
+• No ads, no in-app purchases, also playable offline
 
 Speedy snores, rolls onto his back in his sleep and meows softly in his dreams. Make sure it stays that way.

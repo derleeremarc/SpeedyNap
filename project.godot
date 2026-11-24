@@ -22,6 +22,7 @@ config/features=PackedStringArray("4.7", "Mobile")
 L="*res://scripts/loc.gd"
 Sfx="*res://scripts/sfx.gd"
 Game="*res://scripts/game.gd"
+Board="*res://scripts/board.gd"
 
 [display]
 

@@ -14,6 +14,27 @@ services:
     networks:
       - proxy
 
+  # Weltrangliste (deploy/leaderboard/server.py, nur Python-Standardbibliothek). Daten in ./data/board.db
+  speedynap-api:
+    image: python:3.13-alpine
+    container_name: speedynap-api
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    command: ["python", "/app/server.py"]
+    environment:
+      - BOARD_DB=/data/board.db
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ./leaderboard/server.py:/app/server.py:ro
+      - ./data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - proxy
+
 networks:
   proxy:
     external: true

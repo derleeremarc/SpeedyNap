@@ -61,11 +61,12 @@ ZEHN SCHAUPLÄTZE
 Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, und im Klassenzimmer wartet die strenge Italienischlehrerin.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
-• Kampagne: zehn Level vom Wohnzimmer bis auf den Mond – in drei Schwierigkeitsstufen, mit jedem Sieg kommen neue Türme dazu
+• Kampagne: zehn Level vom Wohnzimmer bis auf den Mond, mit jedem Sieg kommen neue Türme dazu. Erst Leicht, dann Mittel, dann Schwer – und wer alles schafft, schaltet Extrem frei
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen
 • Endlosmodus: Wie lange schläft Speedy durch?
-• Punkte und Rekorde für jede Stufe und Spiellänge
+• Punkte und Rekorde für jede Stufe und Spiellänge, Kampagnen-Total je Stufe
+• Freiwillige Weltrangliste mit selbst gewähltem Namen
 • Deutsch und Englisch
-• Keine Werbung, keine In-App-Käufe, funktioniert offline
+• Keine Werbung, keine In-App-Käufe, spielbar auch offline
 
 Speedy schnarcht, dreht sich im Schlaf auf den Rücken und miaut leise in seinen Träumen. Sorg dafür, dass das so bleibt.

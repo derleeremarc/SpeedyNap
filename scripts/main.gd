@@ -237,6 +237,8 @@ func _ready() -> void:
 	hud.setup_privacy.connect(_on_setup_privacy)
 	hud.loadout_open.connect(func(): hud.show_loadout())
 	hud.loadout_done.connect(_on_loadout_done)
+	hud.abort_pressed.connect(_restart)
+	hud.quit_pressed.connect(func(): get_tree().quit())
 
 	Game.fx_layer = fx
 	Game.speedy = speedy
@@ -737,7 +739,7 @@ func _wave_done() -> void:
 		speedy.snore()
 		var score := Game.final_score()
 		if Game.campaign:
-			score["unlocked"] = Game.campaign_win()
+			score.merge(Game.campaign_win(int(score["total"])), true)
 		hud.show_end(true, score)
 		return
 	var auto: float = Game.diff()["auto"]
