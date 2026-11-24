@@ -5,6 +5,7 @@ extends SceneTree
 ##   assets/icon_fg.png         Android adaptives Icon, Vordergrund (432, transparent)
 ##   assets/icon_bg.png         Android adaptives Icon, Hintergrund (432)
 ##   store/icon_512.png         Play-Store-Icon (512, volle Fläche)
+##   assets/icon_ios.png        iOS-App-Icon (1024, volle Fläche, ohne Transparenz)
 ##   store/feature_de.png       Play-Store-Feature-Grafik (1024x500), deutsch
 ##   store/feature_en.png       dito, englisch
 ## Aufruf (mit Fenster, nicht headless):
@@ -175,6 +176,10 @@ func _process(_delta: float) -> bool:
 		vp = _make_viewport(Vector2i(512, 512), false)
 		_icon_scene(vp, 512, false, PURPLE, true)
 		jobs.append([vp, "res://store/icon_512.png"])
+		# iOS-Icon: 1024, volle Fläche ohne Transparenz (Apple rundet selbst ab)
+		vp = _make_viewport(Vector2i(1024, 1024), false)
+		_icon_scene(vp, 1024, false, PURPLE, true)
+		jobs.append([vp, "res://assets/icon_ios.png"])
 		# Android adaptives Icon: Hintergrund + Vordergrund (Speedy in der sicheren Mitte)
 		vp = _make_viewport(Vector2i(432, 432), false)
 		var bg := Backdrop.new()

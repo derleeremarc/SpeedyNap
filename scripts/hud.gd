@@ -85,6 +85,7 @@ class TowerPreview extends Control:
 
 
 var root: Control
+var safe: Control   ## wie root, aber mit Abstand zu Notch, Kamera-Aussparung und Home-Balken
 var treats_label: Label
 var wave_label: Label
 var sleep_bar: ProgressBar
@@ -114,6 +115,12 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = _make_theme()
 	add_child(root)
+	safe = Control.new()
+	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(safe)
+	_apply_safe_area()
+	get_viewport().size_changed.connect(_apply_safe_area)
 	_build_top_bar()
 	_build_upgrades_button()
 	_build_pause_button()
@@ -234,7 +241,7 @@ func _build_top_bar() -> void:
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["left", "right", "top"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
-	root.add_child(margin)
+	safe.add_child(margin)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 10)
@@ -313,7 +320,35 @@ func _build_upgrades_button() -> void:
 	upgrades_button.offset_top = -68
 	upgrades_button.offset_bottom = -12
 	upgrades_button.disabled = true
-	root.add_child(upgrades_button)
+	safe.add_child(upgrades_button)
+
+
+## Bedienelemente am Rand aus Notch, Kamera-Aussparung und Home-Balken heraushalten.
+func _apply_safe_area() -> void:
+	var ins := safe_insets()
+	safe.offset_left = ins.x
+	safe.offset_top = ins.y
+	safe.offset_right = -ins.z
+	safe.offset_bottom = -ins.w
+
+
+## Abstände (links, oben, rechts, unten) in Bildpunkten der Spielfläche.
+## Zum Testen am PC: Umgebungsvariable SN_SAFE="links,oben,rechts,unten".
+func safe_insets() -> Vector4:
+	var test := OS.get_environment("SN_SAFE")
+	if test != "":
+		var v := test.split_floats(",")
+		if v.size() == 4:
+			return Vector4(v[0], v[1], v[2], v[3])
+	if not OS.has_feature("mobile"):
+		return Vector4.ZERO
+	var win := Vector2(DisplayServer.window_get_size())
+	var area := DisplayServer.get_display_safe_area()
+	if win.x <= 0.0 or win.y <= 0.0 or area.size.x <= 0 or area.size.y <= 0:
+		return Vector4.ZERO
+	var k := get_viewport().get_visible_rect().size / win
+	return Vector4(maxf(0.0, area.position.x * k.x), maxf(0.0, area.position.y * k.y),
+		maxf(0.0, (win.x - area.end.x) * k.x), maxf(0.0, (win.y - area.end.y) * k.y))
 
 
 ## Unten links: Pause / Menü während des Spiels.
@@ -325,7 +360,7 @@ func _build_pause_button() -> void:
 	pause_button.offset_right = 122
 	pause_button.offset_top = -68
 	pause_button.offset_bottom = -12
-	root.add_child(pause_button)
+	safe.add_child(pause_button)
 
 
 ## Spiel anhalten: Weiter oder abbrechen und zurück ins Menü.
@@ -384,7 +419,7 @@ func _new_menu() -> void:
 	menu_panel.offset_bottom = -12
 	menu_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	menu_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root.add_child(menu_panel)
+	safe.add_child(menu_panel)
 	menu_box = VBoxContainer.new()
 	menu_box.add_theme_constant_override("separation", 6)
 	menu_panel.add_child(menu_box)
@@ -646,7 +681,8 @@ func _setup_rest(box: VBoxContainer) -> void:
 	row.add_child(_button(L.t("LEADERBOARD"), Vector2(150, 62), 0, func(): show_leaderboard()))
 	row.add_child(_button(L.t("SETTINGS"), Vector2(150, 62), 0, func(): show_settings()))
 	row.add_child(_button(L.t("PLAY"), Vector2(240, 62), 26, func(): setup_play.emit()))
-	if not OS.has_feature("web"):   # im Browser schliesst man einfach den Tab
+	# Im Browser schliesst man den Tab, auf dem iPhone wischt man die App weg (Apple will keinen Beenden-Knopf)
+	if not OS.has_feature("web") and not OS.has_feature("ios") and OS.get_environment("SN_NO_QUIT") == "":
 		row.add_child(_button(L.t("QUIT"), Vector2(120, 62), 0, func(): quit_pressed.emit()))
 
 

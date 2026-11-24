@@ -3,6 +3,9 @@ extends SceneTree
 ## Aufruf (mit Fenster):
 ##   godot --path . --resolution 1920x1080 -s tools/store_screenshots.gd -- de
 ##   godot --path . --resolution 1920x1080 -s tools/store_screenshots.gd -- en
+## App Store (Unterordner als zweites Argument):
+##   godot --path . --resolution 2868x1320 -s tools/store_screenshots.gd -- de ios_iphone   (iPhone 6,9")
+##   godot --path . -s tools/store_screenshots.gd -- de ios_ipad 2752x2064     (iPad 13", grösser als der Bildschirm)
 ## Ergebnis: store/screenshots/<sprache>/01_... .png
 
 ## Szenen: [Name, Karte, Türme {Platz: [Typ, Upgrades]}, Welle (die gestartet wird), Bildzeitpunkt in Frames, Extra,
@@ -32,6 +35,8 @@ const SHOTS := [
 ]
 
 var lang := "de"
+var big_size := Vector2i.ZERO
+var folder := ""   ## optional: Unterordner, z.B. "ios_iphone" -> store/screenshots/ios_iphone/de
 var step := -1
 var frames := 0
 var main
@@ -42,7 +47,13 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		lang = args[0]
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://store/screenshots/" + lang))
+	if args.size() > 1:
+		folder = args[1] + "/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://store/screenshots/" + folder + lang))
+	# Grösser als der Bildschirm (iPad): rahmenloses Fenster, das Windows nicht auf die Bildschirmhöhe kürzt
+	if args.size() > 2:
+		var wh := args[2].split("x")
+		big_size = Vector2i(int(wh[0]), int(wh[1]))
 
 
 func _next() -> void:
@@ -71,6 +82,12 @@ func _next() -> void:
 
 
 func _process(_delta: float) -> bool:
+	if big_size != Vector2i.ZERO and root.size != big_size:
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_position(Vector2i.ZERO)
+		DisplayServer.window_set_size(big_size)
+		print("Fenster: ", DisplayServer.window_get_size())
+		return false
 	if step == -1:
 		Game = root.get_node("Game")
 		Game.persist = false
@@ -130,12 +147,12 @@ func _process(_delta: float) -> bool:
 		Game.treats = 187
 		Game.sleep = 81.0
 		var score: Dictionary = Game.final_score()
-		score["unlocked"] = Game.campaign_win()
+		score.merge(Game.campaign_win(int(score["total"])), true)
 		main.hud.show_end(true, score)
 	if frames == s[4]:
 		var img := root.get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
-		var path := "res://store/screenshots/%s/%s.png" % [lang, s[0]]
+		var path := "res://store/screenshots/%s%s/%s.png" % [folder, lang, s[0]]
 		img.save_png(path)
 		print("Gespeichert: ", path, " ", img.get_size())
 		_next()
