@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	queue_redraw()
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e == null or e.dead or e.flying or e.burrowed:
 			continue
@@ -68,7 +68,7 @@ func _trigger(e: Enemy) -> void:
 func _explode(mult: float) -> void:
 	armed = false
 	var scared := false
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e == null or e.dead or e.flying or e.burrowed:
 			continue

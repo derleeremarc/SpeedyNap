@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 			_forget(b)
 	bricks = keep
 	_check_t = 0.0
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e != null and not e.dead and not e.flying and not e.burrowed:
 			_step_on(e)

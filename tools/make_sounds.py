@@ -63,6 +63,15 @@ CLIPS = {
     "snowball_hit": ("Turm - Schneeballwerfer (Treffer).mp3", 0.0, 0.5, -16, False),
     "ufo": ("Boss - Ufo (Wabern).mp3", 0.25, 5.0, -19, True),
     "portal": ("Turm - Portal-Kanone.mp3", 0.15, 2.0, -16, False),
+    "bat": ("Gegner - Fledermaus.mp3", 0.2, 1.6, -17, False),
+    "owl_1": ("Gegner - Eule.mp3", 0.4, 1.6, -16, False),
+    "owl_2": ("Gegner - Eule.mp3", 3.7, 5.2, -16, False),
+    "gong": ("Turm - Gong.mp3", 0.98, 5.5, -15, False),
+    # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
+    "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
+    "alphorn_2": ("Boss - Alphornbläser.mp3", 17.4, 21.85, -13, False, "afade=t=out:st=3.5:d=0.95"),
+    # zwei Takte ab einem Schlag (ein Takt dauert 4 s)
+    "dragon": ("Boss - Festdrache (Trommeln).mp3", 6.2, 14.2, -19, True),
     # Etwas tiefer (Klangfarbe bleibt weiblich) und älter: zittriges Vibrato,
     # schwankende Lautstärke, weniger Brillanz, etwas Nasalität
     "telefono": ("Boss - Italienischlehrerin (Telefono).mp3", 0.05, 1.42, -12, False,
@@ -73,14 +82,16 @@ CLIPS = {
 MUSIC = {
     "music_city": ("Musik - Stadt.mp3", 0.0, 159.0),
     "music_moon": ("Musik - Mond.mp3", 0.0, 144.8),
-    "dj": ("DJ - Slowdown.mp3", 15.97, 47.5),
+    "dj": ("DJ - Slowdown.mp3", 15.97, 47.5, -13),   # lauter als die übrige Musik
     "music_xmas": ("Musik - Weihnachten.mp3", 0.0, 27.94),   # ab dem Drop, Hauptteil (120 BPM)
     "music_mountain": ("Musik - Berg.mp3", 0.0, 175.39),
     "music_dino": ("Musik - Urzeit.mp3", 1.418, 27.93),        # ab dem ersten Schlag, 14 Takte (~127 BPM)
+    "music_alp": ("Musik - Alp.mp3", 0.0, 21.864),
+    "music_china": ("Musik - China.mp3", 0.0, 26.044),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo"}
-NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon"}
+NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china"}
 
 
 def run(args):
@@ -127,10 +138,11 @@ def make_clips():
             x[-fade * 4:] *= np.linspace(1, 0, fade * 4)
         write_ogg(x, os.path.join(DST, name + ".ogg"))
         print("clip", name, round(len(x) / SR, 2), "s")
-    for name, (src, a, b) in MUSIC.items():
+    for name, (src, a, b, *lufs) in MUSIC.items():
         out = os.path.join(DST, name + ".ogg")
+        level = lufs[0] if lufs else -18
         run(["-ss", str(a), "-to", str(b), "-i", os.path.join(SRC, src),
-             "-af", "loudnorm=I=-18:TP=-1.5:LRA=11,afade=t=in:d=0.05", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "3", out])
+             "-af", f"loudnorm=I={level}:TP=-1.5:LRA=11,afade=t=in:d=0.05", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "3", out])
         print("music", name)
 
 

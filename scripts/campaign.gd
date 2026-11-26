@@ -1,5 +1,6 @@
 class_name Campaign
-## Kampagne: Level für Level vom Wohnzimmer bis auf den Mond. Jedes Level hat eine
+## Kampagne: Level für Level vom Wohnzimmer bis auf den Mond - und danach geht die Reise
+## weiter auf die Alp und nach China. Jedes Level hat eine
 ## eigene Karte, Wellenzahl, feste Endgegner, erlaubte Gegner und schaltet einen Turm frei.
 
 ## Mit diesen Türmen beginnt die Kampagne
@@ -28,7 +29,12 @@ const LEVELS := [
 	{"map": "dino", "waves": 11, "cap": 11, "hp": 1.12, "speed": 1.04,
 		"bosses": {6: ["neighbor"], 11: ["trex"]}, "enemies": [], "reward": ["portal"]},
 	{"map": "moon", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
-		"bosses": {4: ["mistress"], 8: ["doppelganger"], 12: ["ufo"]}, "enemies": [], "reward": []},
+		"bosses": {4: ["mistress"], 8: ["doppelganger"], 12: ["ufo"]}, "enemies": [], "reward": ["gong"]},
+	# Neue Level kommen hinten dazu (so bleibt der gespeicherte Fortschritt gültig)
+	{"map": "alp", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
+		"bosses": {5: ["neighbor"], 9: ["master"], 12: ["alphorn"]}, "enemies": [], "reward": []},
+	{"map": "china", "waves": 13, "cap": 12, "hp": 1.25, "speed": 1.06,
+		"bosses": {4: ["kids"], 8: ["witnesses"], 13: ["dragon"]}, "enemies": [], "reward": []},
 ]
 
 
@@ -123,7 +129,9 @@ static func _replacement(type_id: String, allowed: Array) -> String:
 static func boss_scale(i: int, type_id: String, wave: int) -> float:
 	var target := 850.0 + 170.0 * i
 	var mid := 0.8 if wave < int(level(i)["waves"]) else 1.0
-	return minf(1.0, target / float(Enemy.TYPES[type_id]["hp"])) * mid
+	# der Festdrache besteht aus fünf Teilen: zählt wird das Leben aller zusammen
+	var hp: float = Enemy.TYPES[type_id].get("total_hp", Enemy.TYPES[type_id]["hp"])
+	return minf(1.0, target / hp) * mid
 
 
 ## Namen der Endgegner eines Levels (für das Menü).

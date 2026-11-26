@@ -38,9 +38,10 @@ const TYPES := {
 		"desc": "T_CATNIP_DESC",
 		"air": false, "ground": false,
 		"levels": [
-			{"title": "T_CATNIP", "cost": 90, "range": 130.0, "boost": 1.2, "daze": 1.5, "daze_cd": 6.0},
-			{"title": "T_CATNIP_2", "cost": 110, "range": 150.0, "boost": 1.3, "daze": 2.0, "daze_cd": 5.0},
-			{"title": "T_CATNIP_3", "cost": 220, "range": 175.0, "boost": 1.45, "daze": 2.5, "daze_cd": 4.0},
+			{"title": "T_CATNIP", "cost": 90, "range": 210.0, "boost": 1.2, "daze": 1.5, "daze_cd": 6.0},
+			{"title": "T_CATNIP_2", "cost": 110, "range": 260.0, "boost": 1.3, "daze": 2.0, "daze_cd": 5.0},
+			# Stufe 3 duftet über die ganze Karte: alle Türme arbeiten schneller
+			{"title": "T_CATNIP_3", "cost": 220, "range": 300.0, "boost": 1.45, "daze": 2.5, "daze_cd": 4.0, "global": true},
 		],
 	},
 	"bubbles": {
@@ -58,9 +59,19 @@ const TYPES := {
 		"desc": "T_PORTAL_DESC",
 		"air": true, "ground": true,
 		"levels": [
-			{"title": "T_PORTAL", "cost": 120, "range": 190.0, "cooldown": 6.0, "damage": 10.0, "warp": 230.0, "shots": 1},
-			{"title": "T_PORTAL_2", "cost": 140, "range": 210.0, "cooldown": 5.0, "damage": 16.0, "warp": 310.0, "shots": 1},
-			{"title": "T_PORTAL_3", "cost": 280, "range": 235.0, "cooldown": 4.2, "damage": 25.0, "warp": 400.0, "shots": 2},
+			{"title": "T_PORTAL", "cost": 120, "range": 190.0, "cooldown": 3.6, "damage": 10.0, "warp": 230.0, "shots": 1},
+			{"title": "T_PORTAL_2", "cost": 140, "range": 210.0, "cooldown": 3.0, "damage": 16.0, "warp": 310.0, "shots": 1},
+			{"title": "T_PORTAL_3", "cost": 280, "range": 235.0, "cooldown": 2.4, "damage": 25.0, "warp": 400.0, "shots": 2},
+		],
+	},
+	"gong": {
+		"name": "T_GONG",
+		"desc": "T_GONG_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_GONG", "cost": 90, "range": 150.0, "cooldown": 2.4, "damage": 16.0, "slow": 0.6, "slow_time": 1.6},
+			{"title": "T_GONG_2", "cost": 110, "range": 170.0, "cooldown": 2.0, "damage": 26.0, "slow": 0.5, "slow_time": 1.9},
+			{"title": "T_GONG_3", "cost": 230, "range": 195.0, "cooldown": 1.6, "damage": 40.0, "slow": 0.4, "slow_time": 2.2},
 		],
 	},
 	"sprinkler": {
@@ -139,10 +150,10 @@ class BeamDrawer extends Node2D:
 			var from: Vector2 = b[0]
 			var to: Vector2 = b[1]
 			var c: Color = b[2]
-			draw_line(from, to, Color(c.r, c.g, c.b, 0.3), 10.0, true)
-			draw_line(from, to, c, 3.5, true)
-			draw_line(from, to, Color(3, 3, 3), 1.2, true)
-			draw_circle(to, 6.0, c, true, -1.0, true)
+			DrawUtil.line(self, from, to, Color(c.r, c.g, c.b, 0.3), 10.0)
+			DrawUtil.line(self, from, to, c, 3.5)
+			DrawUtil.line(self, from, to, Color(3, 3, 3), 1.2)
+			DrawUtil.dot(self, to, 6.0, c)
 
 
 var type_id := "yarn"
@@ -170,11 +181,14 @@ var boost_t := 0.0
 var abduct_t := 0.0    ## vom Ufo hochgehoben
 var abduct_len := 0.0
 var home := Vector2.ZERO   ## da steht der Turm eigentlich (während er schwebt)
+var owl_t := 0.0       ## eine Eule sitzt darauf: so lange ist er blockiert
 
 
 func setup(id: String) -> void:
 	type_id = id
 	add_to_group("towers")
+	# gezeichnet wird mit DrawUtil (texturierte Vierecke): so landet der ganze Turm in einem Stapel
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	level = 0
 	invested = int(TYPES[id]["levels"][0]["cost"])
 	anim_t = randf() * 5.0
@@ -190,6 +204,21 @@ func setup(id: String) -> void:
 ## Turm kurzzeitig ausser Gefecht setzen (Biber-Schwanzschlag).
 func stun(duration: float) -> void:
 	stunned_t = maxf(stunned_t, duration)
+
+
+## Eule setzt sich darauf: blockiert, solange sie sitzt (ohne Sterne, sie hält ihn ja nur fest).
+func owl_perch(duration: float) -> void:
+	stun(duration)
+	owl_t = duration
+
+
+## Eule fliegt weg (oder wurde verjagt): der Turm arbeitet sofort wieder.
+func owl_leave() -> void:
+	if owl_t <= 0.0:
+		return
+	owl_t = 0.0
+	if snow_t <= 0.0 and abduct_t <= 0.0 and ko_dir == 0.0:
+		stunned_t = 0.0
 
 
 ## Pistenbully: unter einem Schneehaufen begraben, bis er weggeschmolzen ist.
@@ -295,7 +324,7 @@ func _find_targets(count: int) -> Array:
 	var air: bool = info()["air"]
 	var ground: bool = info()["ground"]
 	var list: Array = []
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e == null or not e.is_targetable(air, ground):
 			continue
@@ -308,6 +337,7 @@ func _find_targets(count: int) -> Array:
 func _process(delta: float) -> void:
 	anim_t += delta
 	snow_t = maxf(0.0, snow_t - delta)
+	owl_t = maxf(0.0, owl_t - delta)
 	if abduct_t > 0.0:
 		_process_abduct(delta)
 	if stunned_t > 0.0:
@@ -333,6 +363,7 @@ func _process(delta: float) -> void:
 		"catnip": _process_catnip(delta, s)
 		"bubbles": _process_bubbles(delta, s)
 		"portal": _process_portal(delta, s)
+		"gong": _process_gong(delta, s)
 		"sprinkler": _process_sprinkler(delta, s)
 		"yarn", "snowball": _process_yarn(delta, s)
 		"cucumber": _process_cucumber(delta, s)
@@ -392,7 +423,7 @@ func _process_chili(delta: float, s: Dictionary) -> void:
 	Sfx.flame_ping()
 	var r: float = s["range"]
 	var cone: float = s["cone"]
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e == null or not e.is_targetable(true, true):
 			continue
@@ -445,7 +476,7 @@ func _pick_mine_spot(r: float) -> Vector2:
 	if offsets.is_empty():
 		return Vector2.INF
 	var goal := -1.0
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e == null or e.flying or e.curve != c:
 			continue
@@ -477,7 +508,7 @@ func _process_waffle(delta: float, s: Dictionary) -> void:
 		return
 	var r: float = s["range"]
 	var list: Array = []
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e == null or not e.is_targetable(true, true):
 			continue
@@ -573,7 +604,7 @@ func _process_dryer(delta: float, s: Dictionary) -> void:
 	var nozzle := Vector2(0, -14) + Vector2.from_angle(aim) * 26.0
 	var r: float = s["range"]
 	var cone: float = s["cone"]
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e == null or not e.is_targetable(true, true):
 			continue
@@ -594,8 +625,9 @@ func _process_dryer(delta: float, s: Dictionary) -> void:
 func _process_catnip(delta: float, s: Dictionary) -> void:
 	pulse = maxf(0.0, pulse - delta * 1.5)
 	var r: float = s["range"]
+	var everywhere: bool = s.get("global", false)
 	for t in get_tree().get_nodes_in_group("towers"):
-		if t == self or t.type_id == "catnip" or t.global_position.distance_to(global_position) > r:
+		if t == self or t.type_id == "catnip" or (not everywhere and t.global_position.distance_to(global_position) > r):
 			continue
 		t.boost = maxf(t.boost if t.boost_t > 0.0 else 1.0, float(s["boost"]))
 		t.boost_t = 0.3
@@ -603,7 +635,7 @@ func _process_catnip(delta: float, s: Dictionary) -> void:
 	if cooldown > 0.0:
 		return
 	var dazed := 0
-	for n in get_tree().get_nodes_in_group("enemies"):
+	for n in Game.enemies():
 		var e := n as Enemy
 		if e != null and not e.dead and e.family == "cat" and e.global_position.distance_to(global_position) < r + e.radius:
 			e.catnip(float(s["daze"]))
@@ -615,6 +647,29 @@ func _process_catnip(delta: float, s: Dictionary) -> void:
 		Fx.ring(global_position, Color(0.6, 2.0, 0.8, 0.6), r, 0.6, 3.0)
 	else:
 		cooldown = 0.3
+
+
+## Gong: ein Schlag dröhnt rundum - alle Gegner in Reichweite (auch in der Luft)
+## nehmen Schaden und kommen eine Weile nur noch langsam voran.
+func _process_gong(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	pulse = maxf(0.0, pulse - delta * 0.8)
+	recoil = maxf(0.0, recoil - delta * 3.0)
+	if cooldown > 0.0:
+		return
+	var targets := _find_targets(99)
+	if targets.is_empty():
+		return
+	cooldown = s["cooldown"]
+	pulse = 1.0
+	recoil = 1.0
+	for e in targets:
+		e.take_damage(s["damage"])
+		e.apply_slow(s["slow"], s["slow_time"])
+	var r: float = s["range"]
+	Sfx.play("gong", -9.0 + level * 1.5, 1.0 - level * 0.06, 0.04, 0.25)
+	Fx.ring(global_position + Vector2(0, -18), Color(2.4, 1.8, 0.6, 0.9), r, 0.55, 5.0)
+	Fx.ring(global_position + Vector2(0, -18), Color(2.0, 1.4, 0.5, 0.6), r * 0.6, 0.4, 3.0)
 
 
 ## Seifenblasen: langsame Blasen. Kleine Gegner schweben darin ein Stück
@@ -753,10 +808,10 @@ func _draw() -> void:
 		# Schatten bleibt am Boden, wird kleiner, je höher der Turm schwebt
 		var k := 1.0 - abduct_lift() / 90.0
 		draw_set_transform((home - position).rotated(-rotation), -rotation, Vector2.ONE)
-		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 14), Vector2(27, 10) * k), Color(0, 0, 0, 0.3))
+		DrawUtil.disc(self, Vector2(0, 14), Vector2(27, 10) * k, Color(0, 0, 0, 0.3), 0.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
-		draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 14), Vector2(27, 10)), Color(0, 0, 0, 0.35))
+		DrawUtil.disc(self, Vector2(0, 14), Vector2(27, 10), Color(0, 0, 0, 0.35), 0.0)
 	match type_id:
 		"sprinkler": _draw_sprinkler()
 		"yarn": _draw_yarn()
@@ -765,6 +820,7 @@ func _draw() -> void:
 		"catnip": _draw_catnip()
 		"bubbles": _draw_bubbles()
 		"portal": _draw_portal()
+		"gong": _draw_gong()
 		"cucumber": _draw_cucumber()
 		"chili": _draw_chili()
 		"laser": _draw_laser()
@@ -772,17 +828,17 @@ func _draw() -> void:
 		"bricks": _draw_bricks()
 	for i in level + 1:
 		var x := (i - level * 0.5) * 11.0
-		draw_circle(Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5), true, -1.0, true)
+		DrawUtil.dot(self, Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5))
 	if boost_t > 0.0 and stunned_t <= 0.0:
 		# Katzenminze wirkt: grüne Blättchen kreisen über dem Turm
 		for k in 3:
 			var a := anim_t * 3.0 + k * TAU / 3.0
 			var c := Vector2(cos(a) * 14.0, -40.0 + sin(a) * 4.0)
-			draw_colored_polygon(DrawUtil.ellipse(c, Vector2(4, 2), a, 8), Color(0.5, 1.8, 0.6, 0.8))
+			DrawUtil.disc(self, c, Vector2(4, 2), Color(0.5, 1.8, 0.6, 0.8), a)
 	if snow_t > 0.0:
 		_draw_buried()
-	elif abduct_t > 0.0:
-		pass   # schwebt im Traktorstrahl, keine Sterne
+	elif abduct_t > 0.0 or owl_t > 0.0:
+		pass   # schwebt im Traktorstrahl bzw. eine Eule hält ihn fest: keine Sterne
 	elif stunned_t > 0.0:
 		# Benommen: kreisende Sterne
 		for k in 3:
@@ -792,41 +848,41 @@ func _draw() -> void:
 			for j in 10:
 				var r := 6.0 if j % 2 == 0 else 2.6
 				star.append(c + Vector2.from_angle(j * TAU / 10.0 - PI / 2.0) * r)
-			draw_colored_polygon(star, Color(2.4, 2.0, 0.5))
+			DrawUtil.fill(self, star, Color(2.4, 2.0, 0.5))
 
 
 func _draw_sprinkler() -> void:
-	draw_circle(Vector2(0, 4), 21, Color(0.2, 0.24, 0.3), true, -1.0, true)
-	draw_circle(Vector2(0, 2), 17, Color(0.3, 0.36, 0.44), true, -1.0, true)
-	draw_circle(Vector2.ZERO, 10, Color(0.25, 0.5, 0.85), true, -1.0, true)
+	DrawUtil.dot(self, Vector2(0, 4), 21, Color(0.2, 0.24, 0.3))
+	DrawUtil.dot(self, Vector2(0, 2), 17, Color(0.3, 0.36, 0.44))
+	DrawUtil.dot(self, Vector2.ZERO, 10, Color(0.25, 0.5, 0.85))
 	var spin := anim_t * (3.0 + level * 2.5)
 	var arms := 1 + level
 	for k in arms:
 		var arm := Vector2.from_angle(spin + k * PI / arms) * (17.0 + level * 2.0)
-		draw_line(-arm, arm, Color(0.85, 0.88, 0.95), 4.0, true)
-		draw_circle(arm, 3.5, Color(0.6, 1.4, 2.6), true, -1.0, true)
-		draw_circle(-arm, 3.5, Color(0.6, 1.4, 2.6), true, -1.0, true)
+		DrawUtil.line(self, -arm, arm, Color(0.85, 0.88, 0.95), 4.0)
+		DrawUtil.dot(self, arm, 3.5, Color(0.6, 1.4, 2.6))
+		DrawUtil.dot(self, -arm, 3.5, Color(0.6, 1.4, 2.6))
 	if pulse > 0.0:
-		draw_circle(Vector2.ZERO, 10.0 + 10.0 * pulse, Color(0.5, 1.2, 2.4, pulse * 0.5), true, -1.0, true)
+		DrawUtil.dot(self, Vector2.ZERO, 10.0 + 10.0 * pulse, Color(0.5, 1.2, 2.4, pulse * 0.5))
 
 
 func _draw_yarn() -> void:
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 4), Vector2(23, 15)), Color(0.42, 0.28, 0.14))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 3), Vector2(21, 13)), Color(0.58, 0.4, 0.22))
+	DrawUtil.disc(self, Vector2(0, 4), Vector2(23, 15), Color(0.42, 0.28, 0.14), 0.0)
+	DrawUtil.disc(self, Vector2(0, 3), Vector2(21, 13), Color(0.58, 0.4, 0.22), 0.0)
 	for k in 4:
 		var y := -4.0 + k * 4.5
-		draw_line(Vector2(-17, y), Vector2(17, y), Color(0.44, 0.29, 0.15), 1.5, true)
-	draw_circle(Vector2(-10, -4), 6, YARN_COLORS[0], true, -1.0, true)
-	draw_circle(Vector2(1, -7), 6, YARN_COLORS[1], true, -1.0, true)
-	draw_circle(Vector2(11, -3), 6, YARN_COLORS[2], true, -1.0, true)
+		DrawUtil.line(self, Vector2(-17, y), Vector2(17, y), Color(0.44, 0.29, 0.15), 1.5)
+	DrawUtil.dot(self, Vector2(-10, -4), 6, YARN_COLORS[0])
+	DrawUtil.dot(self, Vector2(1, -7), 6, YARN_COLORS[1])
+	DrawUtil.dot(self, Vector2(11, -3), 6, YARN_COLORS[2])
 	var arms := 2 if level >= 2 else 1
 	for k in arms:
 		var base := Vector2(0, -6) + Vector2(0, k * 8.0 - (arms - 1) * 4.0)
 		var arm_len := 24.0 + level * 4.0 - recoil * 9.0
 		var tip := base + Vector2.from_angle(aim) * arm_len
-		draw_line(base, tip, Color(0.4, 0.26, 0.14), 6.0, true)
-		draw_circle(tip, 7, Color(0.32, 0.2, 0.1), true, -1.0, true)
-		draw_circle(base, 5, Color(0.32, 0.32, 0.36), true, -1.0, true)
+		DrawUtil.line(self, base, tip, Color(0.4, 0.26, 0.14), 6.0)
+		DrawUtil.dot(self, tip, 7, Color(0.32, 0.2, 0.1))
+		DrawUtil.dot(self, base, 5, Color(0.32, 0.32, 0.36))
 
 
 ## Schneeballwerfer: Schneemauer mit Vorrat an Schneebällen und einer Wurfschaufel.
@@ -834,96 +890,96 @@ func _draw_snowball() -> void:
 	var snow := Color(0.9, 0.93, 1.0)
 	var shade := Color(0.68, 0.74, 0.88)
 	# halbrunde Schneemauer aus Blöcken
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 5), Vector2(25, 15)), shade)
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 3), Vector2(23, 13)), snow)
+	DrawUtil.disc(self, Vector2(0, 5), Vector2(25, 15), shade, 0.0)
+	DrawUtil.disc(self, Vector2(0, 3), Vector2(23, 13), snow, 0.0)
 	for k in 5:
 		var a := PI * 0.15 + k * PI * 0.175
 		var p := Vector2(cos(a) * 20.0, 3.0 + sin(a) * 11.0)
-		draw_line(p, p * 0.75 + Vector2(0, 1), shade, 1.5, true)
+		DrawUtil.line(self, p, p * 0.75 + Vector2(0, 1), shade, 1.5)
 	# Vorrat: kleine Pyramide aus Schneebällen
 	for b: Vector2 in [Vector2(-12, 2), Vector2(-4, 4), Vector2(-8, -4)]:
-		draw_circle(b, 5.0, shade, true, -1.0, true)
-		draw_circle(b + Vector2(-1, -1), 4.2, snow, true, -1.0, true)
+		DrawUtil.dot(self, b, 5.0, shade)
+		DrawUtil.dot(self, b + Vector2(-1, -1), 4.2, snow)
 	# Wurfschaufel(n) mit Schneeball, schnellt beim Wurf vor
 	var arms := 2 if level >= 2 else 1
 	for k in arms:
 		var base := Vector2(6, -2) + Vector2(0, k * 8.0 - (arms - 1) * 4.0)
 		var arm_len := 22.0 + level * 4.0 - recoil * 8.0
 		var tip := base + Vector2.from_angle(aim) * arm_len
-		draw_line(base, tip, Color(0.4, 0.55, 0.85), 5.0, true)
-		draw_circle(tip, 7.0, Color(0.3, 0.45, 0.75), true, -1.0, true)
+		DrawUtil.line(self, base, tip, Color(0.4, 0.55, 0.85), 5.0)
+		DrawUtil.dot(self, tip, 7.0, Color(0.3, 0.45, 0.75))
 		if recoil < 0.5:
-			draw_circle(tip, 5.0, snow, true, -1.0, true)
-		draw_circle(base, 4.5, Color(0.3, 0.32, 0.4), true, -1.0, true)
+			DrawUtil.dot(self, tip, 5.0, snow)
+		DrawUtil.dot(self, base, 4.5, Color(0.3, 0.32, 0.4))
 	# Stufe 3: Mütze mit Bommel auf der Mauer
 	if level >= 2:
-		draw_circle(Vector2(14, -10), 4.0, Color(0.85, 0.15, 0.2), true, -1.0, true)
+		DrawUtil.dot(self, Vector2(14, -10), 4.0, Color(0.85, 0.15, 0.2))
 
 
 ## Föhn auf einem Ständer, dreht sich zum Ziel; beim Blasen wehen Luftschlieren.
 func _draw_dryer() -> void:
 	var body_col: Color = [Color(0.95, 0.45, 0.65), Color(0.35, 0.8, 0.85), Color(0.75, 0.55, 0.95)][level]
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 6), Vector2(16, 7)), Color(0.3, 0.3, 0.36))
-	draw_line(Vector2(0, 6), Vector2(0, -12), Color(0.5, 0.5, 0.56), 4.0, true)
+	DrawUtil.disc(self, Vector2(0, 6), Vector2(16, 7), Color(0.3, 0.3, 0.36), 0.0)
+	DrawUtil.line(self, Vector2(0, 6), Vector2(0, -12), Color(0.5, 0.5, 0.56), 4.0)
 	var right := cos(aim) >= 0.0
 	draw_set_transform(Vector2(0, -14), aim, Vector2(1, 1 if right else -1))
 	# Griff, Gehäuse, Düse
-	draw_colored_polygon(PackedVector2Array([Vector2(-4, 4), Vector2(4, 4), Vector2(2, 20), Vector2(-6, 20)]), body_col.darkened(0.25))
-	draw_circle(Vector2(-4, 0), 12.0, body_col, true, -1.0, true)
-	draw_circle(Vector2(-6, 0), 6.0, body_col.darkened(0.3), true, -1.0, true)
+	DrawUtil.fill(self, PackedVector2Array([Vector2(-4, 4), Vector2(4, 4), Vector2(2, 20), Vector2(-6, 20)]), body_col.darkened(0.25))
+	DrawUtil.dot(self, Vector2(-4, 0), 12.0, body_col)
+	DrawUtil.dot(self, Vector2(-6, 0), 6.0, body_col.darkened(0.3))
 	for k in 3:
-		draw_line(Vector2(-10, -4 + k * 4), Vector2(-2, -4 + k * 4), body_col.darkened(0.45), 1.5, true)
+		DrawUtil.line(self, Vector2(-10, -4 + k * 4), Vector2(-2, -4 + k * 4), body_col.darkened(0.45), 1.5)
 	var w := 7.0 + level * 2.0
-	draw_colored_polygon(PackedVector2Array([Vector2(4, -7), Vector2(26, -w), Vector2(26, w), Vector2(4, 7)]), body_col.lightened(0.15))
-	draw_rect(Rect2(24, -w - 1, 5, w * 2 + 2), Color(0.25, 0.25, 0.3))
+	DrawUtil.fill(self, PackedVector2Array([Vector2(4, -7), Vector2(26, -w), Vector2(26, w), Vector2(4, 7)]), body_col.lightened(0.15))
+	DrawUtil.box(self, Rect2(24, -w - 1, 5, w * 2 + 2), Color(0.25, 0.25, 0.3))
 	if firing:
 		# Luftschlieren laufen aus der Düse
 		for k in 6:
 			var u := fposmod(anim_t * 3.0 + k / 6.0, 1.0)
 			var y := (k - 2.5) * 5.0 * (0.4 + u)
 			var x := 32.0 + u * 70.0
-			draw_line(Vector2(x, y), Vector2(x + 14.0, y + sin(anim_t * 20.0 + k) * 2.0), Color(1.6, 1.5, 1.2, 0.85 * (1.0 - u)), 3.0, true)
+			DrawUtil.line(self, Vector2(x, y), Vector2(x + 14.0, y + sin(anim_t * 20.0 + k) * 2.0), Color(1.6, 1.5, 1.2, 0.85 * (1.0 - u)), 3.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Katzenminze: Tontopf mit wippenden Blättern; ab Stufe 2 mit Blüten.
 func _draw_catnip() -> void:
-	draw_colored_polygon(PackedVector2Array([Vector2(-15, -6), Vector2(15, -6), Vector2(11, 14), Vector2(-11, 14)]), Color(0.75, 0.4, 0.25))
-	draw_rect(Rect2(-17, -10, 34, 6), Color(0.68, 0.35, 0.2))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, -8), Vector2(14, 3)), Color(0.3, 0.2, 0.12))
+	DrawUtil.fill(self, PackedVector2Array([Vector2(-15, -6), Vector2(15, -6), Vector2(11, 14), Vector2(-11, 14)]), Color(0.75, 0.4, 0.25))
+	DrawUtil.box(self, Rect2(-17, -10, 34, 6), Color(0.68, 0.35, 0.2))
+	DrawUtil.disc(self, Vector2(0, -8), Vector2(14, 3), Color(0.3, 0.2, 0.12), 0.0)
 	var leaves := 7 + level * 3
 	for k in leaves:
 		var a := -PI / 2.0 + (k - (leaves - 1) / 2.0) * 0.32 + sin(anim_t * 2.0 + k) * 0.08
 		var leaf_len := 16.0 + (k % 3) * 5.0 + level * 3.0
 		var c := Vector2(0, -8) + Vector2.from_angle(a) * leaf_len * 0.6
-		draw_colored_polygon(DrawUtil.ellipse(c, Vector2(leaf_len * 0.5, 4.0), a, 10), Color(0.25, 0.6, 0.3).lerp(Color(0.45, 0.8, 0.4), (k % 2) * 0.6))
+		DrawUtil.disc(self, c, Vector2(leaf_len * 0.5, 4.0), Color(0.25, 0.6, 0.3).lerp(Color(0.45, 0.8, 0.4), (k % 2) * 0.6), a)
 	if level >= 1:
 		for k in 2 + level * 2:
 			var a := -PI / 2.0 + (k - level) * 0.5
-			draw_circle(Vector2(0, -8) + Vector2.from_angle(a) * (26.0 + level * 3.0), 3.0, Color(0.75, 0.6, 1.2), true, -1.0, true)
+			DrawUtil.dot(self, Vector2(0, -8) + Vector2.from_angle(a) * (26.0 + level * 3.0), 3.0, Color(0.75, 0.6, 1.2))
 	if pulse > 0.0:
-		draw_arc(Vector2(0, -14), 18.0 + 22.0 * (1.0 - pulse), 0.0, TAU, 20, Color(0.6, 1.6, 0.8, pulse * 0.6), 2.5, true)
+		DrawUtil.arc(self, Vector2(0, -14), 18.0 + 22.0 * (1.0 - pulse), 0.0, TAU, 20, Color(0.6, 1.6, 0.8, pulse * 0.6), 2.5)
 
 
 ## Seifenblasen-Maschine: Kasten mit Lüfterrad, der Ring schwenkt zum Ziel,
 ## dazwischen steigen kleine Blasen auf.
 func _draw_bubbles() -> void:
 	var box := Color(0.3, 0.55, 0.9).lerp(Color(0.95, 0.45, 0.7), level * 0.5)
-	draw_rect(Rect2(-18, -14, 36, 26), box.darkened(0.3))
-	draw_rect(Rect2(-16, -12, 32, 22), box)
-	draw_circle(Vector2(-6, -1), 8.0, Color(0.2, 0.22, 0.3), true, -1.0, true)
+	DrawUtil.box(self, Rect2(-18, -14, 36, 26), box.darkened(0.3))
+	DrawUtil.box(self, Rect2(-16, -12, 32, 22), box)
+	DrawUtil.dot(self, Vector2(-6, -1), 8.0, Color(0.2, 0.22, 0.3))
 	for k in 3:
 		var a := anim_t * 12.0 + k * TAU / 3.0
-		draw_line(Vector2(-6, -1), Vector2(-6, -1) + Vector2.from_angle(a) * 7.0, Color(0.8, 0.85, 0.95), 2.0, true)
+		DrawUtil.line(self, Vector2(-6, -1), Vector2(-6, -1) + Vector2.from_angle(a) * 7.0, Color(0.8, 0.85, 0.95), 2.0)
 	# Ring an einem Arm
 	var tip := Vector2(6, -16) + Vector2.from_angle(aim) * (18.0 - recoil * 4.0)
-	draw_line(Vector2(6, -12), tip, Color(0.85, 0.85, 0.9), 3.0, true)
-	draw_arc(tip, 7.0 + level, 0.0, TAU, 16, Color(1.6, 1.4, 0.6), 2.0, true)
+	DrawUtil.line(self, Vector2(6, -12), tip, Color(0.85, 0.85, 0.9), 3.0)
+	DrawUtil.arc(self, tip, 7.0 + level, 0.0, TAU, 16, Color(1.6, 1.4, 0.6), 2.0)
 	# aufsteigende Blasen
 	for k in 3 + level:
 		var u := fposmod(anim_t * 0.5 + k * 0.29, 1.0)
 		var p := Vector2(sin(anim_t * 2.0 + k * 1.7) * 10.0 + (k - 1) * 6.0, -24.0 - u * 34.0)
-		draw_arc(p, 3.0 + (k % 2) * 2.0, 0.0, TAU, 12, Color(1.2, 1.4, 1.8, 0.6 * (1.0 - u)), 1.2, true)
+		DrawUtil.arc(self, p, 3.0 + (k % 2) * 2.0, 0.0, TAU, 12, Color(1.2, 1.4, 1.8, 0.6 * (1.0 - u)), 1.2)
 
 
 ## Portal-Kanone: weisser Sockel, Kanone mit Ring an der Mündung, der sich beim
@@ -931,9 +987,9 @@ func _draw_bubbles() -> void:
 func _draw_portal() -> void:
 	var white := Color(0.88, 0.9, 0.94)
 	var grey := Color(0.45, 0.48, 0.56)
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 6), Vector2(22, 11)), grey)
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 3), Vector2(20, 9)), white)
-	draw_rect(Rect2(-6, -16, 12, 18), grey)
+	DrawUtil.disc(self, Vector2(0, 6), Vector2(22, 11), grey, 0.0)
+	DrawUtil.disc(self, Vector2(0, 3), Vector2(20, 9), white, 0.0)
+	DrawUtil.box(self, Rect2(-6, -16, 12, 18), grey)
 	var cd: float = stats()["cooldown"]
 	var charge := clampf(1.0 - cooldown / cd, 0.0, 1.0)
 	var barrels := 2 if level >= 2 else 1
@@ -943,64 +999,112 @@ func _draw_portal() -> void:
 		draw_set_transform(Vector2(0, -18 + k * 9.0 - (barrels - 1) * 4.5), aim, Vector2(1, 1 if right else -1))
 		var back := -recoil * 7.0
 		# Gehäuse und Lauf
-		draw_colored_polygon(PackedVector2Array([Vector2(-12 + back, -8), Vector2(14 + back, -6), Vector2(14 + back, 6), Vector2(-12 + back, 8)]), white)
-		draw_rect(Rect2(-12 + back, -2, 26, 4), grey)
-		draw_rect(Rect2(14 + back, -4, 8 + level * 2, 8), Color(0.3, 0.32, 0.38))
+		DrawUtil.fill(self, PackedVector2Array([Vector2(-12 + back, -8), Vector2(14 + back, -6), Vector2(14 + back, 6), Vector2(-12 + back, 8)]), white)
+		DrawUtil.box(self, Rect2(-12 + back, -2, 26, 4), grey)
+		DrawUtil.box(self, Rect2(14 + back, -4, 8 + level * 2, 8), Color(0.3, 0.32, 0.38))
 		# Ring an der Mündung: lädt sich auf
 		var tip := Vector2(24 + level * 2 + back, 0)
-		draw_colored_polygon(DrawUtil.ellipse(tip, Vector2(4, 8)), Color(col.r, col.g, col.b, 0.15 + charge * 0.5))
-		draw_arc(tip, 7.5, 0.0, TAU, 18, Color(col.r * charge, col.g * charge, col.b * charge, 0.4 + charge * 0.6), 2.0, true)
+		DrawUtil.disc(self, tip, Vector2(4, 8), Color(col.r, col.g, col.b, 0.15 + charge * 0.5), 0.0)
+		DrawUtil.arc(self, tip, 7.5, 0.0, TAU, 18, Color(col.r * charge, col.g * charge, col.b * charge, 0.4 + charge * 0.6), 2.0)
 		# Ladeanzeige am Gehäuse
-		draw_rect(Rect2(-8 + back, -5, 16 * charge, 3), col)
+		DrawUtil.box(self, Rect2(-8 + back, -5, 16 * charge, 3), col)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if charge >= 1.0:
 		var pulse_a := 0.5 + sin(anim_t * 8.0) * 0.3
-		draw_arc(Vector2(0, -16), 24.0, 0.0, TAU, 24, Color(2.6, 1.2, 0.3, pulse_a * 0.4), 1.5, true)
+		DrawUtil.arc(self, Vector2(0, -16), 24.0, 0.0, TAU, 24, Color(2.6, 1.2, 0.3, pulse_a * 0.4), 1.5)
+
+
+## Gong: Holzgestell mit hängendem Bronzegong, ein Schlegel schlägt zu.
+## Stufe 2: rot lackiert mit Goldbeschlägen, Stufe 3: Dach mit Drachenköpfen.
+func _draw_gong() -> void:
+	var wood: Color = [Color(0.45, 0.28, 0.14), Color(0.62, 0.12, 0.1), Color(0.55, 0.08, 0.08)][level]
+	var gold := Color(1.6, 1.15, 0.35)
+	var r := 13.0 + level * 2.5
+	var top := -36.0 - level * 3.0
+	# Sockel und Pfosten
+	DrawUtil.box(self, Rect2(-24, 4, 48, 8), wood.darkened(0.3))
+	for x: float in [-20.0, 20.0]:
+		DrawUtil.line(self, Vector2(x, 6), Vector2(x, top), wood, 5.0)
+	DrawUtil.line(self, Vector2(-27, top), Vector2(27, top), wood, 6.0)
+	if level >= 1:
+		for x: float in [-27.0, 27.0]:
+			DrawUtil.dot(self, Vector2(x, top), 4.0, gold)
+	if level >= 2:
+		# geschwungenes Dach mit Drachenköpfen an den Enden
+		DrawUtil.fill(self, PackedVector2Array([Vector2(-34, top - 2), Vector2(-24, top - 12), Vector2(24, top - 12),
+			Vector2(34, top - 2), Vector2(0, top - 6)]), Color(0.2, 0.18, 0.2))
+		for side: float in [-1.0, 1.0]:
+			DrawUtil.dot(self, Vector2(side * 34, top - 4), 4.5, Color(0.25, 0.65, 0.35))
+			DrawUtil.dot(self, Vector2(side * 36, top - 5), 1.4, gold)
+	# der Gong schwingt nach dem Schlag und vibriert
+	var swing := sin(anim_t * 9.0) * 0.12 * pulse
+	var c := Vector2(sin(swing) * 6.0, top + 6.0 + r)
+	var wob := 1.0 + sin(anim_t * 40.0) * 0.04 * pulse
+	DrawUtil.line(self, Vector2(-6, top), c + Vector2(-r * 0.5, -r * 0.8), Color(0.25, 0.2, 0.15), 1.5)
+	DrawUtil.line(self, Vector2(6, top), c + Vector2(r * 0.5, -r * 0.8), Color(0.25, 0.2, 0.15), 1.5)
+	DrawUtil.disc(self, c, Vector2(r, r) * wob, Color(0.62, 0.4, 0.14), 0.0)
+	DrawUtil.disc(self, c, Vector2(r, r) * 0.84 * wob, Color(0.85, 0.6, 0.22).lerp(Color(2.2, 1.7, 0.6), pulse * 0.6), 0.0)
+	DrawUtil.arc(self, c, r * 0.55, 0.0, TAU, 20, Color(0.6, 0.38, 0.12), 1.5)
+	DrawUtil.dot(self, c, r * 0.22, Color(0.7, 0.46, 0.16))
+	DrawUtil.arc(self, c, r * 0.7, -2.4, -1.5, 6, Color(1.8, 1.6, 1.0, 0.6), 1.5)   # Glanz
+	# Schlegel: holt aus und schlägt zu
+	var ang := lerpf(0.9, -0.2, recoil) if recoil > 0.0 else 0.9 - sin(anim_t * 1.5) * 0.05
+	var pivot := Vector2(22, -4)
+	var head := pivot + Vector2.from_angle(PI + ang) * 22.0
+	DrawUtil.line(self, pivot, head, Color(0.5, 0.35, 0.2), 3.0)
+	DrawUtil.dot(self, head, 5.0, Color(0.9, 0.85, 0.75))
+	DrawUtil.dot(self, head, 3.0, Color(0.8, 0.2, 0.2))
+	# Schallwellen kurz nach dem Schlag
+	if pulse > 0.0:
+		for k in 2:
+			var w := (1.0 - pulse) * 30.0 + k * 9.0
+			DrawUtil.arc(self, c, r + w, -0.8, 0.8, 8, Color(2.2, 1.7, 0.6, pulse * 0.7), 2.0)
+			DrawUtil.arc(self, c, r + w, PI - 0.8, PI + 0.8, 8, Color(2.2, 1.7, 0.6, pulse * 0.7), 2.0)
 
 
 ## Eingeschneit: Schneehaufen über dem Turm, schmilzt zum Schluss zusammen.
 func _draw_buried() -> void:
 	var k := clampf(snow_t / 0.6, 0.0, 1.0)
 	var h := 30.0 * k
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 6), Vector2(32, 14 + h * 0.3)), Color(0.7, 0.76, 0.9))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, 2 - h * 0.5), Vector2(30, 10 + h * 0.6)), Color(0.92, 0.95, 1.0))
-	draw_circle(Vector2(-10, -4 - h * 0.7), 9.0 * k + 2.0, Color(0.95, 0.97, 1.0), true, -1.0, true)
-	draw_circle(Vector2(9, -2 - h * 0.6), 8.0 * k + 2.0, Color(0.95, 0.97, 1.0), true, -1.0, true)
+	DrawUtil.disc(self, Vector2(0, 6), Vector2(32, 14 + h * 0.3), Color(0.7, 0.76, 0.9), 0.0)
+	DrawUtil.disc(self, Vector2(0, 2 - h * 0.5), Vector2(30, 10 + h * 0.6), Color(0.92, 0.95, 1.0), 0.0)
+	DrawUtil.dot(self, Vector2(-10, -4 - h * 0.7), 9.0 * k + 2.0, Color(0.95, 0.97, 1.0))
+	DrawUtil.dot(self, Vector2(9, -2 - h * 0.6), 8.0 * k + 2.0, Color(0.95, 0.97, 1.0))
 
 
 func _draw_cucumber() -> void:
 	var wood := Color(0.5, 0.33, 0.18)
 	var dark_wood := Color(0.36, 0.23, 0.12)
 	# Sockel mit Rädern
-	draw_rect(Rect2(-20, 0, 40, 10), dark_wood)
-	draw_rect(Rect2(-18, -2, 36, 8), wood)
+	DrawUtil.box(self, Rect2(-20, 0, 40, 10), dark_wood)
+	DrawUtil.box(self, Rect2(-18, -2, 36, 8), wood)
 	for x in [-14.0, 14.0]:
-		draw_circle(Vector2(x, 11), 6.0, Color(0.25, 0.17, 0.1), true, -1.0, true)
-		draw_circle(Vector2(x, 11), 2.0, Color(0.6, 0.6, 0.62), true, -1.0, true)
+		DrawUtil.dot(self, Vector2(x, 11), 6.0, Color(0.25, 0.17, 0.1))
+		DrawUtil.dot(self, Vector2(x, 11), 2.0, Color(0.6, 0.6, 0.62))
 	# A-Gestell
-	draw_line(Vector2(-10, 0), Vector2(0, -16), dark_wood, 4.0, true)
-	draw_line(Vector2(10, 0), Vector2(0, -16), dark_wood, 4.0, true)
+	DrawUtil.line(self, Vector2(-10, 0), Vector2(0, -16), dark_wood, 4.0)
+	DrawUtil.line(self, Vector2(10, 0), Vector2(0, -16), dark_wood, 4.0)
 	# Wurfarm (schnellt nach dem Schuss nach vorne)
 	var dir := 1.0 if cos(aim) >= 0.0 else -1.0
 	var arm_angle := lerpf(-0.5, -2.2, recoil) if dir > 0.0 else lerpf(-PI + 0.5, -PI + 2.2, recoil)
 	var pivot := Vector2(0, -16)
 	var tip := pivot + Vector2.from_angle(arm_angle) * (24.0 + level * 3.0)
 	var back := pivot - Vector2.from_angle(arm_angle) * 10.0
-	draw_line(back, tip, wood, 5.0, true)
-	draw_circle(pivot, 3.5, Color(0.6, 0.6, 0.62), true, -1.0, true)
-	draw_circle(tip, 7.0, dark_wood, true, -1.0, true)
+	DrawUtil.line(self, back, tip, wood, 5.0)
+	DrawUtil.dot(self, pivot, 3.5, Color(0.6, 0.6, 0.62))
+	DrawUtil.dot(self, tip, 7.0, dark_wood)
 	if cooldown < 0.4:
-		draw_colored_polygon(DrawUtil.ellipse(tip + Vector2(0, -4), Vector2(9, 4), arm_angle), Color(0.28, 0.62, 0.22))
+		DrawUtil.disc(self, tip + Vector2(0, -4), Vector2(9, 4), Color(0.28, 0.62, 0.22), arm_angle)
 	# Gurkenvorrat
 	for k in mini(level + 1, 3):
-		draw_colored_polygon(DrawUtil.ellipse(Vector2(-12 + k * 6, -5 - k * 2), Vector2(7, 3), 0.3), Color(0.25, 0.55, 0.2))
+		DrawUtil.disc(self, Vector2(-12 + k * 6, -5 - k * 2), Vector2(7, 3), Color(0.25, 0.55, 0.2), 0.3)
 
 
 func _draw_chili() -> void:
 	# Tontopf als Sockel
-	draw_colored_polygon(PackedVector2Array([Vector2(-17, -2), Vector2(17, -2), Vector2(12, 18), Vector2(-12, 18)]), Color(0.62, 0.3, 0.18))
-	draw_rect(Rect2(-19, -6, 38, 7), Color(0.72, 0.36, 0.22))
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(0, -4), Vector2(15, 4)), Color(0.25, 0.16, 0.1))
+	DrawUtil.fill(self, PackedVector2Array([Vector2(-17, -2), Vector2(17, -2), Vector2(12, 18), Vector2(-12, 18)]), Color(0.62, 0.3, 0.18))
+	DrawUtil.box(self, Rect2(-19, -6, 38, 7), Color(0.72, 0.36, 0.22))
+	DrawUtil.disc(self, Vector2(0, -4), Vector2(15, 4), Color(0.25, 0.16, 0.1), 0.0)
 	# Schote: rot -> orange (Habanero) -> dunkelrot (Carolina Reaper)
 	var colors := [Color(0.88, 0.12, 0.08), Color(1.0, 0.45, 0.05), Color(0.62, 0.02, 0.06)]
 	var col: Color = colors[level]
@@ -1017,44 +1121,44 @@ func _draw_chili() -> void:
 	pts_bot.reverse()
 	var body := pts_top + pts_bot
 	draw_set_transform(Vector2(0, -12), aim, Vector2.ONE)
-	draw_colored_polygon(body, col.darkened(0.35))
+	DrawUtil.fill(self, body, col.darkened(0.35))
 	var inner := PackedVector2Array()
 	for p in body:
 		inner.append(p * Vector2(0.96, 0.8))
-	draw_colored_polygon(inner, col)
-	draw_line(Vector2(-6, -4), Vector2(12, -3), col.lightened(0.45), 2.0, true)  # Glanzlicht
+	DrawUtil.fill(self, inner, col)
+	DrawUtil.line(self, Vector2(-6, -4), Vector2(12, -3), col.lightened(0.45), 2.0)  # Glanzlicht
 	if level >= 2:
 		for k in 3:
-			draw_arc(Vector2(-2 + k * 8, 0), 3.0, 0.5, 2.6, 5, col.darkened(0.45), 1.2, true)  # Runzeln
+			DrawUtil.arc(self, Vector2(-2 + k * 8, 0), 3.0, 0.5, 2.6, 5, col.darkened(0.45), 1.2)  # Runzeln
 	# Grüner Stiel hinten
-	draw_colored_polygon(DrawUtil.ellipse(Vector2(-13, 0), Vector2(4, 7 + level)), Color(0.2, 0.5, 0.15))
-	draw_line(Vector2(-15, 0), Vector2(-22, -4), Color(0.25, 0.55, 0.18), 3.0, true)
+	DrawUtil.disc(self, Vector2(-13, 0), Vector2(4, 7 + level), Color(0.2, 0.5, 0.15), 0.0)
+	DrawUtil.line(self, Vector2(-15, 0), Vector2(-22, -4), Color(0.25, 0.55, 0.18), 3.0)
 	if firing:
-		draw_circle(Vector2(length - 12.0, 0), 5.0, Color(3.0, 1.8, 0.5), true, -1.0, true)
+		DrawUtil.dot(self, Vector2(length - 12.0, 0), 5.0, Color(3.0, 1.8, 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_laser() -> void:
-	draw_circle(Vector2(0, 4), 20, Color(0.13, 0.13, 0.18), true, -1.0, true)
-	draw_circle(Vector2(0, 2), 15, Color(0.25, 0.25, 0.32), true, -1.0, true)
-	draw_line(Vector2(0, 2), Vector2(0, -12), Color(0.4, 0.4, 0.48), 5.0, true)
+	DrawUtil.dot(self, Vector2(0, 4), 20, Color(0.13, 0.13, 0.18))
+	DrawUtil.dot(self, Vector2(0, 2), 15, Color(0.25, 0.25, 0.32))
+	DrawUtil.line(self, Vector2(0, 2), Vector2(0, -12), Color(0.4, 0.4, 0.48), 5.0)
 	draw_set_transform(Vector2(0, -12), aim, Vector2.ONE)
-	draw_rect(Rect2(-8, -5, 28, 10), Color(0.18, 0.18, 0.24))
-	draw_rect(Rect2(-8, -5, 28, 3), Color(0.38, 0.38, 0.48))
+	DrawUtil.box(self, Rect2(-8, -5, 28, 10), Color(0.18, 0.18, 0.24))
+	DrawUtil.box(self, Rect2(-8, -5, 28, 3), Color(0.38, 0.38, 0.48))
 	if level >= 1:
 		for k in 3:
-			draw_line(Vector2(-4 + k * 6, -9), Vector2(-4 + k * 6, 9), Color(0.5, 0.5, 0.6), 2.0)
-	draw_circle(Vector2(20, 0), 3.5, Color(3.0, 0.4, 0.45), true, -1.0, true)
+			DrawUtil.line(self, Vector2(-4 + k * 6, -9), Vector2(-4 + k * 6, 9), Color(0.5, 0.5, 0.6), 2.0)
+	DrawUtil.dot(self, Vector2(20, 0), 3.5, Color(3.0, 0.4, 0.45))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if level >= 2:
 		var c := Vector2(0, -38)
-		draw_line(Vector2(0, -16), c, Color(0.6, 0.6, 0.7), 2.0)
-		draw_circle(c, 10, Color(0.75, 0.75, 0.85), true, -1.0, true)
+		DrawUtil.line(self, Vector2(0, -16), c, Color(0.6, 0.6, 0.7), 2.0)
+		DrawUtil.dot(self, c, 10, Color(0.75, 0.75, 0.85))
 		for k in 8:
 			var a := anim_t * 2.0 + k * TAU / 8.0
 			var p := c + Vector2(cos(a) * 6.5, sin(a) * 4.0)
 			var h := Color.from_hsv(fmod(k / 8.0 + anim_t * 0.3, 1.0), 0.6, 1.0)
-			draw_circle(p, 2.0, Color(h.r * 2.5, h.g * 2.5, h.b * 2.5), true, -1.0, true)
+			DrawUtil.dot(self, p, 2.0, Color(h.r * 2.5, h.g * 2.5, h.b * 2.5))
 
 
 ## Waffeleisen: rundes rotes Belgier-Eisen, klappt beim Wurf auf.
@@ -1068,8 +1172,7 @@ func _draw_waffle() -> void:
 	if level >= 2:
 		for k in 3:
 			var t := fmod(anim_t * 0.8 + k * 0.33, 1.0)
-			draw_circle(Vector2(-10 + k * 10 + sin(anim_t * 3.0 + k) * 3.0, -22 - t * 26.0), 3.0 + t * 4.0,
-				Color(1.6, 1.6, 1.7, 0.35 * (1.0 - t)), true, -1.0, true)
+			DrawUtil.dot(self, Vector2(-10 + k * 10 + sin(anim_t * 3.0 + k) * 3.0, -22 - t * 26.0), 3.0 + t * 4.0, Color(1.6, 1.6, 1.7, 0.35 * (1.0 - t)))
 
 
 func _waffle_iron(o: Vector2, sc: float, idx: int) -> void:
@@ -1080,26 +1183,26 @@ func _waffle_iron(o: Vector2, sc: float, idx: int) -> void:
 	var open := clampf(recoil * 1.4, 0.0, 1.0) * 0.9 + 0.05 * sin(anim_t * 2.0 + idx)
 	var r := Vector2(20, 11) * sc
 	# Fuss und Unterteil
-	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 10) * sc, r * Vector2(0.8, 0.6)), Color(0.12, 0.12, 0.14))
-	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 4) * sc, r), dark)
-	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 2) * sc, r), shell)
-	draw_polyline(DrawUtil.closed(DrawUtil.ellipse(o + Vector2(0, 2) * sc, r)), chrome, 1.5, true)
+	DrawUtil.disc(self, o + Vector2(0, 10) * sc, r * Vector2(0.8, 0.6), Color(0.12, 0.12, 0.14), 0.0)
+	DrawUtil.disc(self, o + Vector2(0, 4) * sc, r, dark, 0.0)
+	DrawUtil.disc(self, o + Vector2(0, 2) * sc, r, shell, 0.0)
+	DrawUtil.stroke(self, DrawUtil.closed(DrawUtil.ellipse(o + Vector2(0, 2) * sc, r)), chrome, 1.5)
 	# Glühende Platte mit Waffel darin
-	draw_colored_polygon(DrawUtil.ellipse(o + Vector2(0, 1) * sc, r * 0.78), Color(2.0, 0.9, 0.3) if recoil > 0.3 else Color(0.95, 0.62, 0.22))
+	DrawUtil.disc(self, o + Vector2(0, 1) * sc, r * 0.78, Color(2.0, 0.9, 0.3) if recoil > 0.3 else Color(0.95, 0.62, 0.22), 0.0)
 	for k in [-1.0, 0.0, 1.0]:
-		draw_line(o + Vector2(k * 6.0, -6) * sc, o + Vector2(k * 6.0, 8) * sc, Color(0.6, 0.35, 0.1), 1.2, true)
-		draw_line(o + Vector2(-13, 1 + k * 3.5) * sc, o + Vector2(13, 1 + k * 3.5) * sc, Color(0.6, 0.35, 0.1), 1.2, true)
+		DrawUtil.line(self, o + Vector2(k * 6.0, -6) * sc, o + Vector2(k * 6.0, 8) * sc, Color(0.6, 0.35, 0.1), 1.2)
+		DrawUtil.line(self, o + Vector2(-13, 1 + k * 3.5) * sc, o + Vector2(13, 1 + k * 3.5) * sc, Color(0.6, 0.35, 0.1), 1.2)
 	# Deckel, hinten angeschlagen, klappt nach oben
 	var lid_c := o + Vector2(0, -2 - open * 14.0) * sc
 	var lid_r := Vector2(r.x, r.y * (1.0 - open * 0.55))
-	draw_colored_polygon(DrawUtil.ellipse(lid_c + Vector2(0, 3) * sc, lid_r), dark)
-	draw_colored_polygon(DrawUtil.ellipse(lid_c, lid_r), shell)
-	draw_colored_polygon(DrawUtil.ellipse(lid_c + Vector2(-4, -2) * sc, lid_r * Vector2(0.45, 0.35)), shell.lightened(0.35))
-	draw_polyline(DrawUtil.closed(DrawUtil.ellipse(lid_c, lid_r)), chrome, 1.5, true)
+	DrawUtil.disc(self, lid_c + Vector2(0, 3) * sc, lid_r, dark, 0.0)
+	DrawUtil.disc(self, lid_c, lid_r, shell, 0.0)
+	DrawUtil.disc(self, lid_c + Vector2(-4, -2) * sc, lid_r * Vector2(0.45, 0.35), shell.lightened(0.35), 0.0)
+	DrawUtil.stroke(self, DrawUtil.closed(DrawUtil.ellipse(lid_c, lid_r)), chrome, 1.5)
 	# Griff
-	draw_line(lid_c + Vector2(r.x - 2, 0), lid_c + Vector2(r.x + 12 * sc, -3 * sc), chrome, 3.0, true)
-	draw_line(lid_c + Vector2(r.x + 6 * sc, -2 * sc), lid_c + Vector2(r.x + 16 * sc, -4 * sc), Color(0.1, 0.1, 0.12), 5.0 * sc, true)
-	draw_circle(o + Vector2(-r.x + 4 * sc, 6 * sc), 2.0 * sc, Color(0.4, 2.4, 0.6), true, -1.0, true)
+	DrawUtil.line(self, lid_c + Vector2(r.x - 2, 0), lid_c + Vector2(r.x + 12 * sc, -3 * sc), chrome, 3.0)
+	DrawUtil.line(self, lid_c + Vector2(r.x + 6 * sc, -2 * sc), lid_c + Vector2(r.x + 16 * sc, -4 * sc), Color(0.1, 0.1, 0.12), 5.0 * sc)
+	DrawUtil.dot(self, o + Vector2(-r.x + 4 * sc, 6 * sc), 2.0 * sc, Color(0.4, 2.4, 0.6))
 
 
 ## Klötzlikanone: Gatling aus Bausteinen, mit jeder Stufe mehr Läufe.
@@ -1111,10 +1214,10 @@ func _draw_bricks() -> void:
 			var w := 16.0
 			var at := Vector2((k - (2 - row) * 0.5) * w - w / 2.0, 6.0 - row * 10.0)
 			var c: Color = cols[(k + row * 2) % cols.size()]
-			draw_rect(Rect2(at, Vector2(w - 1.0, 10)), c.darkened(0.15))
-			draw_rect(Rect2(at + Vector2(0, 8), Vector2(w - 1.0, 2)), c.darkened(0.45))
+			DrawUtil.box(self, Rect2(at, Vector2(w - 1.0, 10)), c.darkened(0.15))
+			DrawUtil.box(self, Rect2(at + Vector2(0, 8), Vector2(w - 1.0, 2)), c.darkened(0.45))
 			for x in [4.0, 11.0]:
-				draw_circle(at + Vector2(x, 0), 2.2, c.lightened(0.2))
+				DrawUtil.dot(self, at + Vector2(x, 0), 2.2, c.lightened(0.2))
 	# Drehendes Laufbündel
 	var barrels := 3 + level
 	var length := 28.0 + level * 4.0 - recoil * 3.0
@@ -1125,12 +1228,12 @@ func _draw_bricks() -> void:
 		var c: Color = cols[k % cols.size()]
 		if cos(a) < 0.0:
 			c = c.darkened(0.3)
-		draw_line(Vector2(-6, y), Vector2(length, y), c, 4.0, true)
-		draw_circle(Vector2(length, y), 2.4, Color(0.12, 0.12, 0.15))
-	draw_rect(Rect2(-10, -8 - level, 12, 16 + level * 2), cols[2])
+		DrawUtil.line(self, Vector2(-6, y), Vector2(length, y), c, 4.0)
+		DrawUtil.dot(self, Vector2(length, y), 2.4, Color(0.12, 0.12, 0.15))
+	DrawUtil.box(self, Rect2(-10, -8 - level, 12, 16 + level * 2), cols[2])
 	for x in [-7.0, -1.0]:
-		draw_circle(Vector2(x, -8 - level), 2.2, cols[2].lightened(0.3))
-	draw_rect(Rect2(length - 9, -8 - level, 3, 16 + level * 2), Color(0.25, 0.25, 0.3))
+		DrawUtil.dot(self, Vector2(x, -8 - level), 2.2, cols[2].lightened(0.3))
+	DrawUtil.box(self, Rect2(length - 9, -8 - level, 3, 16 + level * 2), Color(0.25, 0.25, 0.3))
 	if recoil > 0.6:
-		draw_circle(Vector2(length + 4, 0), 4.0, Color(2.6, 2.2, 0.8), true, -1.0, true)
+		DrawUtil.dot(self, Vector2(length + 4, 0), 4.0, Color(2.6, 2.2, 0.8))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

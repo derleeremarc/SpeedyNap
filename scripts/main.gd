@@ -8,23 +8,23 @@ const WAVES := [
 	[["mouse", 10, 0.7], ["chicken", 2, 1.5], ["crow", 4, 1.0]],
 	[["kitten", 10, 0.45], ["snail", 3, 1.5], ["crow", 6, 0.8], ["bees", 2, 2.0]],
 	[["mouse", 10, 0.5], ["BOSS", 1, 1.0], ["duck", 3, 1.2], ["kitten", 8, 0.5]],
-	[["raccoon", 4, 1.4], ["snail", 3, 1.2], ["mouse", 12, 0.5], ["marmot", 3, 1.6], ["terrier", 2, 2.0], ["cow", 1, 1.0]],
+	[["raccoon", 4, 1.4], ["snail", 3, 1.2], ["mouse", 12, 0.5], ["bat", 6, 0.4], ["marmot", 3, 1.6], ["terrier", 2, 2.0], ["cow", 1, 1.0]],
 	[["beaver", 3, 2.0], ["crow", 10, 0.6], ["cloud", 1, 1.0], ["cow", 1, 1.0], ["bees", 3, 1.5], ["kitten", 10, 0.4]],
-	[["mouse", 12, 0.5], ["BOSS", 1, 1.0], ["raccoon", 4, 1.2], ["snail", 4, 1.0], ["marmot", 4, 1.2]],
+	[["mouse", 12, 0.5], ["BOSS", 1, 1.0], ["raccoon", 4, 1.2], ["owl", 2, 2.0], ["snail", 4, 1.0], ["marmot", 4, 1.2]],
 	[["crow", 14, 0.5], ["chicken", 8, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["duck", 4, 1.0], ["cow", 2, 4.0], ["beaver", 4, 1.5], ["kitten", 12, 0.35]],
-	[["snail", 5, 0.8], ["mouse", 26, 0.28], ["terrier", 5, 1.4], ["cow", 2, 4.0], ["bees", 5, 1.0], ["raccoon", 4, 1.0]],
+	[["snail", 5, 0.8], ["mouse", 26, 0.28], ["bat", 10, 0.3], ["terrier", 5, 1.4], ["cow", 2, 4.0], ["bees", 5, 1.0], ["raccoon", 4, 1.0]],
 	[["terrier", 4, 1.2], ["BOSS", 1, 1.0], ["beaver", 5, 1.4], ["cloud", 1, 1.0], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
-	[["kitten", 24, 0.25], ["duck", 6, 0.8], ["raccoon", 10, 0.7], ["cow", 3, 3.5], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
+	[["kitten", 24, 0.25], ["duck", 6, 0.8], ["owl", 3, 1.6], ["raccoon", 10, 0.7], ["cow", 3, 3.5], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
 	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["BOSS", 1, 1.0], ["marmot", 8, 0.7], ["bees", 6, 0.9],
 		["crow", 18, 0.35], ["snail", 4, 0.8], ["raccoon", 8, 0.8], ["beaver", 4, 1.2]],
-	[["snail", 8, 0.6], ["mouse", 30, 0.22], ["chicken", 12, 0.35], ["cloud", 2, 4.0], ["cow", 3, 3.0], ["beaver", 6, 1.2], ["bees", 8, 0.7]],
+	[["snail", 8, 0.6], ["mouse", 30, 0.22], ["bat", 14, 0.25], ["chicken", 12, 0.35], ["cloud", 2, 4.0], ["owl", 3, 1.5], ["cow", 3, 3.0], ["beaver", 6, 1.2], ["bees", 8, 0.7]],
 	[["crow", 20, 0.3], ["BOSS", 1, 1.0], ["kitten", 20, 0.3], ["terrier", 8, 0.9], ["cow", 3, 3.0]],
 	[["marmot", 14, 0.5], ["duck", 8, 0.6], ["raccoon", 12, 0.6], ["snail", 8, 0.6], ["beaver", 8, 1.0], ["cow", 4, 2.5], ["bees", 8, 0.7]],
-	[["mouse", 30, 0.2], ["BOSS", 1, 1.0], ["terrier", 10, 0.8], ["crow", 20, 0.3], ["cow", 4, 2.5]],
-	[["kitten", 30, 0.2], ["cloud", 2, 4.0], ["chicken", 14, 0.3], ["snail", 10, 0.5], ["raccoon", 14, 0.5], ["cow", 5, 2.0], ["marmot", 14, 0.5],
+	[["mouse", 30, 0.2], ["BOSS", 1, 1.0], ["terrier", 10, 0.8], ["owl", 4, 1.2], ["crow", 20, 0.3], ["cow", 4, 2.5]],
+	[["kitten", 30, 0.2], ["cloud", 2, 4.0], ["bat", 18, 0.2], ["chicken", 14, 0.3], ["snail", 10, 0.5], ["raccoon", 14, 0.5], ["cow", 5, 2.0], ["marmot", 14, 0.5],
 		["bees", 10, 0.6], ["beaver", 8, 0.9]],
 	[["terrier", 10, 0.7], ["BOSS", 1, 1.0], ["crow", 24, 0.25], ["cow", 5, 2.0], ["BOSS", 1, 6.0],
-		["raccoon", 12, 0.5], ["duck", 10, 0.5], ["cloud", 2, 3.0], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
+		["raccoon", 12, 0.5], ["owl", 4, 1.0], ["duck", 10, 0.5], ["cloud", 2, 3.0], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
 ]
 ## Kurzes Spiel: so viel vom Wert der übersprungenen Wellen gibt es als Bonus.
 ## Voll ausgezahlt schwimmt man in Leckerlis (auch "Schwer" wird geschenkt); ganz ohne
@@ -71,14 +71,14 @@ class SpotLayer extends Node2D:
 		for i in main.spots.size():
 			var s: Dictionary = main.spots[i]
 			var p: Vector2 = s["pos"]
-			draw_colored_polygon(DrawUtil.ellipse(p + Vector2(0, 10), Vector2(30, 14)), Color(0, 0, 0, 0.3))
-			draw_colored_polygon(DrawUtil.ellipse(p + Vector2(0, 8), Vector2(27, 12)), Color(0.3, 0.24, 0.17, 0.85))
+			DrawUtil.disc(self, p + Vector2(0, 10), Vector2(30, 14), Color(0, 0, 0, 0.3), 0.0)
+			DrawUtil.disc(self, p + Vector2(0, 8), Vector2(27, 12), Color(0.3, 0.24, 0.17, 0.85), 0.0)
 			if s["tower"] != null:
 				continue
 			var a := 0.35 + 0.25 * sin(t * 3.0 + i)
-			draw_polyline(DrawUtil.closed(DrawUtil.ellipse(p + Vector2(0, 8), Vector2(31, 16))), Color(1.2, 1.1, 1.6, a), 2.0, true)
-			draw_line(p + Vector2(-7, 6), p + Vector2(7, 6), Color(1, 1, 1, a + 0.2), 3.0, true)
-			draw_line(p + Vector2(0, -1), p + Vector2(0, 13), Color(1, 1, 1, a + 0.2), 3.0, true)
+			DrawUtil.stroke(self, DrawUtil.closed(DrawUtil.ellipse(p + Vector2(0, 8), Vector2(31, 16))), Color(1.2, 1.1, 1.6, a), 2.0)
+			DrawUtil.line(self, p + Vector2(-7, 6), p + Vector2(7, 6), Color(1, 1, 1, a + 0.2), 3.0)
+			DrawUtil.line(self, p + Vector2(0, -1), p + Vector2(0, 13), Color(1, 1, 1, a + 0.2), 3.0)
 
 
 class SelectionLayer extends Node2D:
@@ -97,17 +97,17 @@ class SelectionLayer extends Node2D:
 				var top: Vector2 = s["pos"] + Vector2(0, -52 + sin(t * 4.0) * 4.0)
 				var arrow := PackedVector2Array([top + Vector2(0, -10), top + Vector2(10, 2), top + Vector2(4, 2),
 					top + Vector2(4, 10), top + Vector2(-4, 10), top + Vector2(-4, 2), top + Vector2(-10, 2)])
-				draw_colored_polygon(arrow, Color(2.2, 1.8, 0.4))
+				DrawUtil.fill(self, arrow, Color(2.2, 1.8, 0.4))
 		if main.selected_spot < 0:
 			return
 		var sel: Dictionary = main.spots[main.selected_spot]
 		var p: Vector2 = sel["pos"]
 		if sel["tower"] != null:
 			var r: float = sel["tower"].stats()["range"]
-			draw_circle(p, r, Color(1, 1, 1, 0.06), true, -1.0, true)
-			draw_arc(p, r, 0.0, TAU, 72, Color(1.0, 1.0, 1.4, 0.55), 2.0, true)
+			DrawUtil.dot(self, p, r, Color(1, 1, 1, 0.06))
+			DrawUtil.arc(self, p, r, 0.0, TAU, 72, Color(1.0, 1.0, 1.4, 0.55), 2.0)
 		var pulse := 1.0 + sin(t * 6.0) * 0.06
-		draw_arc(p + Vector2(0, 8), 34.0 * pulse, 0.0, TAU, 40, Color(2.2, 1.8, 0.6), 3.0, true)
+		DrawUtil.arc(self, p + Vector2(0, 8), 34.0 * pulse, 0.0, TAU, 40, Color(2.2, 1.8, 0.6), 3.0)
 
 
 var map: Dictionary
@@ -134,7 +134,7 @@ var endless_shown := -1
 ## Endlos-Phase: Gewichtung der normalen Gegner und die möglichen Endgegner
 const ENDLESS_MIX := {"mouse": 3.0, "kitten": 3.0, "crow": 2.0, "raccoon": 2.0, "marmot": 2.0,
 	"terrier": 1.5, "beaver": 1.5, "bees": 1.5, "snail": 1.5, "cow": 0.8,
-	"chicken": 2.0, "duck": 1.5, "cloud": 0.35}
+	"chicken": 2.0, "duck": 1.5, "cloud": 0.35, "bat": 2.0, "owl": 0.8}
 var boss_bag: Array = []   ## gemischte Endgegner, damit sich keiner wiederholt, bevor alle dran waren
 var template := 0          ## Vorlage der aktuellen Welle
 
@@ -160,14 +160,11 @@ func _ready() -> void:
 	for p in map["spots"]:
 		spots.append({"pos": p, "tower": null})
 
-	var bg: MapBackground = load(map["script"]).new()
-	bg.curve = curve
-	bg.spot_positions = map["spots"]
-	bg.speedy_pos = speedy_pos
-	add_child(bg)
+	_add_background()
 
 	var spot_layer := SpotLayer.new()
 	spot_layer.main = self
+	spot_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(spot_layer)
 
 	var slime := SlimeTrail.new()
@@ -180,6 +177,8 @@ func _ready() -> void:
 	Game.space = map.get("space", false)
 	Game.xmas = map.get("xmas", false)
 	Game.scarf = map.get("scarf", false)
+	Game.swiss = map.get("swiss", false)
+	Game.lantern = map.get("lantern", false)
 	Sfx.set_space(Game.space)
 	Sfx.set_music(map.get("music", "lullaby"))
 
@@ -194,6 +193,7 @@ func _ready() -> void:
 
 	var selection := SelectionLayer.new()
 	selection.main = self
+	selection.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	selection.z_index = 40
 	add_child(selection)
 
@@ -262,6 +262,56 @@ func _ready() -> void:
 		_start_banner()
 
 
+## Der Kartenhintergrund ändert sich nie. Statt seine Tausende Formen jedes Bild neu an die
+## Grafikkarte zu schicken (das macht Handys heiss), wird er einmal in ein Bild gezeichnet -
+## in voller Bildschirmauflösung und mit HDR, damit Kanten und Leuchten gleich bleiben.
+## Bewegte Teile (Rauch, Fahne, Laternen ...) bleiben eigene Knoten und laufen weiter.
+var bg_view: SubViewport
+var bg_sprite: Sprite2D
+
+func _add_background() -> void:
+	var bg: MapBackground = load(map["script"]).new()
+	bg.curve = curve
+	bg.spot_positions = map["spots"]
+	bg.speedy_pos = speedy_pos
+	if OS.get_environment("SN_NOBAKE") != "":
+		add_child(bg)   # zum Vergleichen: ungebacken
+		return
+	bg_view = SubViewport.new()
+	bg_view.use_hdr_2d = true
+	bg_view.msaa_2d = get_viewport().msaa_2d
+	bg_view.transparent_bg = false
+	bg_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(bg_view)
+	bg_view.add_child(bg)
+	bg_sprite = Sprite2D.new()
+	bg_sprite.centered = false
+	bg_sprite.texture = bg_view.get_texture()
+	add_child(bg_sprite)
+	var live := Node2D.new()
+	add_child(live)
+	for c in bg.get_children():
+		c.reparent(live, false)
+	_bake_background()
+	get_viewport().size_changed.connect(_bake_background)
+
+
+func _bake_background() -> void:
+	if bg_view == null:
+		return
+	var vis := get_viewport().get_visible_rect().size
+	var win := Vector2(DisplayServer.window_get_size())
+	var s := clampf(maxf(win.x / vis.x, win.y / vis.y), 1.0, 4.0)
+	# sichtbarer Ausschnitt um die Kamera, mit Rand fürs Bildschirmwackeln
+	var area := Rect2(Vector2(640, 360) - vis / 2.0, vis).grow(24.0)
+	s = minf(s, minf(4096.0 / area.size.x, 4096.0 / area.size.y))
+	bg_view.size = Vector2i((area.size * s).ceil())
+	bg_view.canvas_transform = Transform2D(0.0, Vector2(s, s), 0.0, -area.position * s)
+	bg_sprite.position = area.position
+	bg_sprite.scale = Vector2.ONE / s
+	bg_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func _add_particles(kind: String) -> void:
 	var p := CPUParticles2D.new()
 	p.texture = Fx.dot_texture()
@@ -310,6 +360,26 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 18.0
 			p.scale_amount_min = 0.04
 			p.scale_amount_max = 0.1
+		"pollen":
+			# Blütenstaub und kleine Falter über der Alpwiese
+			col = Color(2.0, 2.0, 1.2, 0.7)
+			p.amount = 35
+			p.lifetime = 9.0
+			p.direction = Vector2(1, -0.2)
+			p.initial_velocity_min = 4.0
+			p.initial_velocity_max = 14.0
+			p.scale_amount_min = 0.04
+			p.scale_amount_max = 0.1
+		"petals":
+			# Kirschblüten rieseln herab
+			col = Color(2.2, 1.3, 1.6, 0.8)
+			p.amount = 40
+			p.lifetime = 11.0
+			p.direction = Vector2(0.4, 1)
+			p.initial_velocity_min = 8.0
+			p.initial_velocity_max = 20.0
+			p.scale_amount_min = 0.05
+			p.scale_amount_max = 0.12
 		"stars":
 			col = Color(1.5, 1.6, 2.2, 0.8)
 			p.amount = 40
@@ -372,6 +442,7 @@ func _add_vignette() -> void:
 # ---------------------------------------------------------------- Startmenü
 
 func _show_setup() -> void:
+	Game.set_idle(true)
 	hud.show_setup(L.t(map["name"]), Game.current_difficulty())
 
 
@@ -450,6 +521,7 @@ func _on_setup_play() -> void:
 
 
 func _start_banner() -> void:
+	Game.set_idle(false)
 	if Game.campaign:
 		hud.banner(L.t("STORY_%d" % (Game.campaign_level + 1)), Color(0.85, 0.8, 1.0), 26)
 	else:
@@ -652,6 +724,12 @@ func _spawn(type_id: String) -> void:
 		"ufo":
 			Fx.float_text(Vector2(640, 170), L.t("UFO_START"), Color(0.8, 2.4, 0.9), 24, 40, 2.2)
 			Game.shake(0.4)
+		"alphorn":
+			Fx.float_text(Vector2(640, 170), L.t("ALPHORN_START"), Color(2.2, 1.6, 1.0), 24, 40, 2.2)
+			Game.shake(0.4)
+		"dragon":
+			Fx.float_text(Vector2(640, 170), L.t("DRAGON_START"), Color(2.4, 1.5, 0.4), 24, 40, 2.2)
+			Game.shake(0.5)
 
 
 # ---------------------------------------------------------------- Endlos-Phase

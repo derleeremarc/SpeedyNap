@@ -66,6 +66,13 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Turm - Portal-Kanone.mp3 | Portal.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | portal |
 | Musik - Berg.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | music_mountain |
 | Musik - Urzeit.mp3 | vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay) | music_dino |
+| Gegner - Fledermaus.mp3 | Bat.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | bat |
+| Gegner - Eule.mp3 | Owl.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | owl_1, owl_2 |
+| Boss - Alphornbläser.mp3 | Alphorn.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | alphorn_1, alphorn_2 |
+| Boss - Festdrache (Trommeln).mp3 | Dragon.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | dragon (Schleife) |
+| Turm - Gong.mp3 | Gong.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | gong |
+| Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
+| Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |
 | Gegner - Huhn (Gackern).mp3 | Chicken.mp3 | chicken |
 | Gegner - Ente (Quaken).mp3 | Duck.mp3 | duck |
 | Gegner - Gewitterwolke (Regen und Donner).mp3 | Cloud.mp3 | rain, thunder_1..3 |

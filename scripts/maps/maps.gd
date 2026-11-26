@@ -152,9 +152,43 @@ const MAPS := {
 		"clear": Color(0.3, 0.34, 0.3),
 		"bosses": {"medium": ["teacher"]},
 	},
+	# Schweizer Alp im Sommer: Weiden, Chalet, Alphornbläser. Alle tragen ein Fähnchen.
+	"alp": {
+		"name": "MAP_ALP",
+		"path": [Vector2(-220, 330), Vector2(210, 330), Vector2(210, 610), Vector2(520, 610),
+			Vector2(520, 190), Vector2(830, 190), Vector2(830, 520), Vector2(1095, 520)],
+		"spots": [Vector2(100, 230), Vector2(100, 440), Vector2(330, 280), Vector2(330, 480),
+			Vector2(410, 690), Vector2(640, 300), Vector2(640, 470), Vector2(680, 90),
+			Vector2(940, 300), Vector2(940, 620), Vector2(720, 610), Vector2(1020, 410)],
+		"speedy": Vector2(1165, 505),
+		"bed": "hay",
+		"script": "res://scripts/maps/alp.gd",
+		"particles": "pollen",
+		"clear": Color(0.55, 0.78, 0.42),
+		"music": "alp",
+		"swiss": true,
+		"bosses": {"hard": ["alphorn"]},
+	},
+	# Chinesischer Hof beim Frühlingsfest: rote Laternen, Kirschblüten, der Festdrache.
+	"china": {
+		"name": "MAP_CHINA",
+		"path": [Vector2(-220, 560), Vector2(230, 560), Vector2(230, 170), Vector2(560, 170),
+			Vector2(560, 590), Vector2(880, 590), Vector2(880, 270), Vector2(1095, 270)],
+		"spots": [Vector2(120, 460), Vector2(120, 660), Vector2(340, 280), Vector2(340, 470),
+			Vector2(400, 70), Vector2(450, 380), Vector2(670, 320), Vector2(670, 490),
+			Vector2(720, 690), Vector2(990, 380), Vector2(760, 160), Vector2(1000, 160)],
+		"speedy": Vector2(1165, 255),
+		"bed": "silk",
+		"script": "res://scripts/maps/china.gd",
+		"particles": "petals",
+		"clear": Color(0.36, 0.2, 0.16),
+		"music": "china",
+		"lantern": true,
+		"bosses": {"hard": ["dragon"]},
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china"]
 
 
 static func get_map(id: String) -> Dictionary:

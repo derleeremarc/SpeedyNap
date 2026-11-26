@@ -86,7 +86,7 @@ static func stroke(ci: CanvasItem, pts: PackedVector2Array, col: Color, width: f
 
 ## Bogen oder Kreislinie aus wenigen Strichen.
 static func arc(ci: CanvasItem, c: Vector2, r: float, from: float, to: float, steps: int, col: Color, width: float) -> void:
-	var n := clampi(steps - 1, 3, 14)
+	var n := clampi(steps - 1, 3, 64)
 	var last := c + Vector2.from_angle(from) * r
 	for i in n:
 		var p := c + Vector2.from_angle(lerpf(from, to, float(i + 1) / n)) * r
@@ -121,7 +121,8 @@ static func closed(pts: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-## Kopfbedeckung je nach Karte: Weltraumhaube auf dem Mond, Nikolausmütze an Weihnachten.
+## Kopfbedeckung je nach Karte: Weltraumhaube auf dem Mond, Nikolausmütze an Weihnachten,
+## Schal am Berg, Schweizerfähnchen auf der Alp, rote Laterne in China.
 static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
 	if Game.space:
 		helmet(ci, c, r)
@@ -129,6 +130,46 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		santa_hat(ci, c, r, swing)
 	elif Game.scarf:
 		scarf(ci, c, r, swing)
+	elif Game.swiss:
+		swiss_flag(ci, c, r, swing)
+	elif Game.lantern:
+		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
+		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
+		paper_lantern(ci, tip, clampf(r.x / 15.0, 0.5, 1.6), swing * 0.8)
+
+
+## Schweizerfähnchen an einem Stäbchen hinter dem Kopf; es flattert nach hinten.
+static func swiss_flag(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var base := c + Vector2(-r.x * 0.55, r.y * 0.1)
+	var top := c + Vector2(-r.x * 0.8 + swing * r.x * 0.4, -r.y * 1.75)
+	line(ci, base, top, Color(0.55, 0.4, 0.22), maxf(1.2, r.x * 0.1))
+	dot(ci, top, maxf(1.2, r.x * 0.1), Color(1.6, 1.3, 0.5))
+	var s := maxf(6.0, r.x * 0.85)
+	var down := (base - top).normalized()
+	var back := Vector2(-1.0, 0.15 + swing * 0.5).normalized()
+	var a := top + down * s * 0.1
+	var b := a + back * s
+	fill(ci, PackedVector2Array([a, b, b + down * s, a + down * s]), Color(0.86, 0.07, 0.1))
+	var m := a + back * s * 0.5 + down * s * 0.5
+	var w := maxf(1.2, s * 0.16)
+	line(ci, m - down * s * 0.3, m + down * s * 0.3, Color(1.05, 1.05, 1.05), w)
+	line(ci, m - back * s * 0.3, m + back * s * 0.3, Color(1.05, 1.05, 1.05), w)
+
+
+## Rote Papierlaterne, die an einem Punkt hängt und schaukelt (swing = Winkel).
+static func paper_lantern(ci: CanvasItem, top: Vector2, s: float, swing: float = 0.0) -> void:
+	var down := Vector2(sin(-swing), cos(swing))
+	var side := down.orthogonal()
+	var c := top + down * 13.0 * s
+	var gold := Color(1.4, 1.0, 0.3)
+	line(ci, top, top + down * 4.0 * s, Color(0.2, 0.15, 0.1), maxf(1.0, s))
+	disc(ci, c, Vector2(9.5, 11.5) * s, Color(0.85, 0.1, 0.08), swing)
+	disc(ci, c + side * 2.0 * s, Vector2(5.0, 9.5) * s, Color(1.6, 0.5, 0.3), swing)   # leuchtet von innen
+	for k in [-1.0, 1.0]:
+		line(ci, c - down * 10.0 * s + side * k * 5.0 * s, c + down * 10.0 * s + side * k * 5.0 * s, Color(0.55, 0.05, 0.05), maxf(0.8, s * 0.9))
+	line(ci, c - down * 11.0 * s - side * 5.0 * s, c - down * 11.0 * s + side * 5.0 * s, gold, 3.0 * s)
+	line(ci, c + down * 11.0 * s - side * 5.0 * s, c + down * 11.0 * s + side * 5.0 * s, gold, 3.0 * s)
+	line(ci, c + down * 12.0 * s, c + down * 19.0 * s, gold, maxf(1.0, 1.6 * s))   # Quaste
 
 
 const SCARF_COLORS := [Color(0.85, 0.12, 0.15), Color(0.2, 0.45, 0.9), Color(0.15, 0.6, 0.35), Color(0.95, 0.7, 0.15), Color(0.6, 0.25, 0.75)]

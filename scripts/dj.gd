@@ -1,8 +1,9 @@
 class_name DJ
 extends Node2D
 ## Ein gekaufter DJ: rollt mit seinem Pult neben Speedy, legt auf und alle Gegner
-## tanzen (und kommen dabei nur halb so schnell voran). Dazu Disco-Lichter überall.
-## Danach packt er ein und rollt wieder davon.
+## tanzen (und kommen dabei kaum voran). Dazu Disco-Lichter überall.
+## Danach packt er ein und rollt wieder davon. Er spielt 15 echte Sekunden lang,
+## so lange wie seine Musik läuft - auch wenn das Spiel doppelt so schnell läuft.
 
 const SETUP_TIME := 0.8
 const FADE := 0.6
@@ -23,6 +24,7 @@ func start(at: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	delta /= maxf(Engine.time_scale, 0.01)
 	t += delta
 	match phase:
 		0:

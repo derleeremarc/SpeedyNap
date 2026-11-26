@@ -368,6 +368,7 @@ func show_pause() -> void:
 	if get_tree().paused:
 		return
 	get_tree().paused = true
+	Game.set_idle(true)
 	var parts := _overlay(0.7)
 	var overlay: Control = parts[0]
 	var box: VBoxContainer = parts[1]
@@ -376,6 +377,7 @@ func show_pause() -> void:
 	box.add_child(title)
 	var resume := _button(L.t("RESUME"), Vector2(320, 60), 24, func():
 		get_tree().paused = false
+		Game.set_idle(false)
 		overlay.queue_free())
 	resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(resume)
@@ -807,11 +809,15 @@ func show_leaderboard() -> void:
 			overlay.queue_free()
 			show_settings()))
 	var fn := {}   # Lambdas, die sich gegenseitig aufrufen (Variablen werden beim Erstellen kopiert)
-	var close := _button(L.t("DONE"), Vector2(200, 54), 22, func():
-		Board.top_loaded.disconnect(fn["loaded"])
-		Board.top_failed.disconnect(fn["failed"])
-		overlay.queue_free())
+	var close := _button(L.t("DONE"), Vector2(200, 54), 22, func(): overlay.queue_free())
 	bottom.add_child(close)
+	# Wie auch immer die Tafel verschwindet (Fertig, Mitmachen, neues Spiel): Antworten
+	# vom Server, die danach noch eintreffen, dürfen sie nicht mehr anfassen.
+	overlay.tree_exiting.connect(func():
+		if Board.top_loaded.is_connected(fn["loaded"]):
+			Board.top_loaded.disconnect(fn["loaded"])
+		if Board.top_failed.is_connected(fn["failed"]):
+			Board.top_failed.disconnect(fn["failed"]))
 
 	var board_id := func() -> String:
 		var d: int = sel["diff"]
@@ -822,6 +828,8 @@ func show_leaderboard() -> void:
 			return "endless_%d" % d
 		return "w%d_%d" % [m, d]
 	var show_rows := func(rows: Array):
+		if not is_instance_valid(grid):
+			return
 		for c in grid.get_children():
 			c.queue_free()
 		for r in rows:
@@ -835,32 +843,38 @@ func show_leaderboard() -> void:
 			v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			grid.add_child(v)
 	fn["loaded"] = func(board: String, data: Dictionary):
-		if board != board_id.call():
+		if board != board_id.call() or not is_instance_valid(me_label):
 			return
 		var rows: Array = []
-		var top: Array = data.get("top", [])
+		var top = data.get("top")
+		if not top is Array:
+			top = []
 		for e in top:
+			if not e is Dictionary:
+				continue
 			var mine: bool = bool(e.get("me", false))
 			rows.append(["%d." % int(e.get("rank", 0)), str(e.get("name", "?")), str(int(e.get("score", 0))),
 				Color(2.0, 1.6, 0.5) if mine else Color(0.9, 0.9, 1.0)])
-		if top.is_empty():
+		if rows.is_empty():
 			rows.append(["", L.t("BOARD_EMPTY"), "", Color(0.8, 0.8, 0.95)])
 		show_rows.call(rows)
 		var me = data.get("me")
-		if me is Dictionary:
+		if me is Dictionary and me.has("rank") and me.has("score"):
 			me_label.text = L.t("BOARD_MY_RANK") % [int(me["rank"]), int(data.get("count", 0)), int(me["score"])]
 		elif Game.board_optin:
 			me_label.text = L.t("BOARD_NO_ENTRY")
 		else:
 			me_label.text = L.t("BOARD_NOT_JOINED")
 	fn["failed"] = func(board: String):
-		if board == board_id.call():
+		if board == board_id.call() and is_instance_valid(me_label):
 			show_rows.call([["", L.t("BOARD_OFFLINE"), "", Color(1.0, 0.6, 0.5)]])
 			me_label.text = ""
 	Board.top_loaded.connect(fn["loaded"])
 	Board.top_failed.connect(fn["failed"])
 
 	fn["rebuild"] = func():
+		if not is_instance_valid(mode_row):
+			return
 		for c in mode_row.get_children():
 			c.queue_free()
 		for c in diff_row.get_children():
@@ -911,7 +925,8 @@ func show_loadout() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 	var grid := GridContainer.new()
-	grid.columns = 6 if towers.size() > 8 else 4
+	# bis 12 Türme in zwei Reihen zu 6, mehr in zwei Reihen zu 7 (passt auch aufs iPad)
+	grid.columns = 7 if towers.size() > 12 else (6 if towers.size() > 8 else 4)
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -936,7 +951,7 @@ func show_loadout() -> void:
 		done.disabled = picked.size() != max_n
 	for id in towers:
 		var info: Dictionary = Tower.TYPES[id]
-		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 178 if towers.size() > 8 else 200)
+		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 158 if towers.size() > 12 else (178 if towers.size() > 8 else 200))
 		card.pressed.connect(func():
 			if picked.has(id):
 				picked.erase(id)
@@ -1034,6 +1049,7 @@ func banner(text: String, color: Color = Color.WHITE, size: int = 44) -> void:
 # ---------------------------------------------------------------- Ende & Punkte
 
 func show_end(victory: bool, score: Dictionary) -> void:
+	Game.set_idle(true)
 	hide_menu()
 	pause_button.visible = false
 	var overlay := ColorRect.new()

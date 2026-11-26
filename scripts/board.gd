@@ -7,8 +7,10 @@ signal synced(ranks: Dictionary)          ## eigene Plätze je Tabelle nach dem 
 signal top_loaded(board: String, data: Dictionary)   ## {top: [...], me: {...} | null, count}
 signal top_failed(board: String)
 
-const API := "https://speedynap.sabineundmarc.ch/api"
 const TIMEOUT := 8.0
+
+## Für Tests umstellbar (z.B. auf eine nicht erreichbare Adresse)
+var api := "https://speedynap.sabineundmarc.ch/api"
 
 var last_ranks := {}
 
@@ -63,17 +65,37 @@ func load_top(board: String) -> void:
 			top_failed.emit(board))
 
 
+func _init() -> void:
+	if OS.get_environment("SN_API") != "":
+		api = OS.get_environment("SN_API")
+
+
+## Alle Antworten kommen verzögert (nie noch während des Aufrufs) und nie doppelt, auch
+## wenn das Netz fehlt: so kann die Anzeige, die gefragt hat, nicht über sich selbst stolpern.
 func _request(path: String, method: int, body, done: Callable) -> void:
+	if not is_inside_tree():
+		return
 	var http := HTTPRequest.new()
 	http.timeout = TIMEOUT
+	http.use_threads = false
 	add_child(http)
+	var state := {"done": false}
+	var finish := func(code: int, data):
+		if state["done"]:
+			return
+		state["done"] = true
+		if is_instance_valid(http):
+			http.queue_free()
+		done.call(code, data)
 	http.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, raw: PackedByteArray):
-		http.queue_free()
 		var ok := result == HTTPRequest.RESULT_SUCCESS and code == 200
-		var data = JSON.parse_string(raw.get_string_from_utf8()) if ok else null
-		done.call(code if result == HTTPRequest.RESULT_SUCCESS else 0, data))
+		var data = null
+		if ok and raw.size() > 0:
+			var json := JSON.new()
+			if json.parse(raw.get_string_from_utf8()) == OK:
+				data = json.data
+		finish.call(code if result == HTTPRequest.RESULT_SUCCESS else 0, data))
 	var headers := PackedStringArray(["Content-Type: application/json"])
-	var err := http.request(API + path, headers, method, JSON.stringify(body) if body != null else "")
+	var err := http.request(api + path, headers, method, JSON.stringify(body) if body != null else "")
 	if err != OK:
-		http.queue_free()
-		done.call(0, null)
+		finish.call_deferred(0, null)

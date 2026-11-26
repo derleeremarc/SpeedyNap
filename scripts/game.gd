@@ -12,8 +12,8 @@ const MAX_SLEEP := 100.0
 const WAVE_COUNTS := [6, 12, 18]   ## wählbare Spiellängen
 const ENDLESS_AFTER := 12            ## Endlosmodus beginnt nach so vielen Wellen
 const SHEEP_SLEEP := 20.0
-const DJ_TIME := 15.0     ## so lange legt der DJ auf (Sekunden Spielzeit)
-const DJ_SLOW := 0.5      ## Gegner kommen beim Tanzen nur halb so schnell voran
+const DJ_TIME := 15.0     ## so lange legt der DJ auf (echte Sekunden, auch bei doppeltem Tempo)
+const DJ_SLOW := 0.4      ## Gegner kommen beim Tanzen kaum voran (40 % Tempo)
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
@@ -33,7 +33,7 @@ const CAMPAIGN_SPEED := [1.0, 1.02, 1.06, 1.1]
 const SCORE_VERSION := 2
 const RECORD_SLOTS := 4   ## 12 Wellen, Endlos, 6 Wellen, 18 Wellen
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal"]
+const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal", "gong"]
 const MAX_TOWER_TYPES := 5
 const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "bricks"]
 
@@ -60,6 +60,8 @@ var slime = null           ## Schleimspur der Schnecken (SlimeTrail)
 var space := false         ## Mond-Karte: Weltraumhauben für alle
 var xmas := false          ## Weihnachtsstube: Nikolausmützen für alle
 var scarf := false         ## Berg: Schals für alle
+var swiss := false         ## Alp: alle tragen ein Schweizerfähnchen
+var lantern := false       ## China: alle tragen eine rote Laterne
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var campaign := false      ## Kampagne statt freiem Spiel
 var campaign_level := 0    ## gewähltes Level (0 = erstes)
@@ -67,6 +69,7 @@ var campaign_done := 0     ## so viele Level sind auf irgendeiner Stufe geschaff
 var campaign_diff := 0     ## Schwierigkeit in der Kampagne
 var campaign_progress: Array = [0, 0, 0, 0]   ## je Schwierigkeit: so viele Level sind geschafft (der Reihe nach)
 var campaign_scores: Array = [[], [], [], []]  ## je Schwierigkeit und Level: beste Punktzahl eines Siegs
+var diff_open := 0         ## höchste Stufe, die einmal freigeschaltet wurde (bleibt offen, auch wenn neue Kampagnen-Level dazukommen)
 var player_id := ""        ## zufällige Kennung für die Weltrangliste (nur wenn man mitmacht)
 var board_optin := false   ## bei der Weltrangliste mitmachen
 var board_name := ""       ## Name in der Weltrangliste
@@ -85,6 +88,27 @@ func _ready() -> void:
 	# gespielt wird aber immer quer - in beide Richtungen.
 	if OS.has_feature("android"):
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
+	set_idle(false)
+
+
+## Handys und Tablets mit 90/120-Hz-Bildschirm würden doppelt so oft zeichnen wie nötig:
+## im Spiel höchstens 60 Bilder pro Sekunde, in Menüs und Pause 30 (schont Akku, wird nicht heiss).
+func set_idle(idle: bool) -> void:
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		Engine.max_fps = 30 if idle else 60
+
+
+## Alle Gegner, einmal pro Bild abgefragt (statt in jedem Turm neu). Wer inzwischen besiegt
+## ist, steht noch drin - deshalb prüfen die Türme ohnehin "dead" bzw. is_targetable().
+var _enemy_cache: Array = []
+var _enemy_frame := -1
+
+func enemies() -> Array:
+	var f := Engine.get_process_frames()
+	if f != _enemy_frame:
+		_enemy_frame = f
+		_enemy_cache = get_tree().get_nodes_in_group("enemies")
+	return _enemy_cache
 
 
 func diff() -> Dictionary:
@@ -106,7 +130,7 @@ func current_difficulty() -> int:
 ## Ist diese Schwierigkeit schon freigeschaltet? In der Kampagne muss die vorherige Stufe
 ## ganz geschafft sein; Extrem gibt es (auch im freien Spiel) erst nach der Kampagne auf Schwer.
 func diff_unlocked(d: int, in_campaign: bool = campaign) -> bool:
-	if d <= 0:
+	if d <= 0 or d <= diff_open:
 		return true
 	if d == EXTREME or in_campaign:
 		return campaign_cleared(d - 1) or (in_campaign and progress_of(d) > 0)
@@ -201,8 +225,9 @@ func campaign_win(total: int) -> Dictionary:
 	var new_diff := -1
 	if campaign_level >= progress_of(d):
 		campaign_progress[d] = campaign_level + 1
-		if campaign_cleared(d) and d + 1 < DIFFICULTIES.size():
+		if campaign_cleared(d) and d + 1 < DIFFICULTIES.size() and d + 1 > diff_open:
 			new_diff = d + 1
+			diff_open = d + 1
 	var reward: Array = Campaign.level(campaign_level)["reward"]
 	var first_time := campaign_level >= campaign_done
 	if first_time:
@@ -392,6 +417,13 @@ func load_settings() -> void:
 	campaign_scores = [] if fresh_scores else cfg.get_value("game", "campaign_scores", [])
 	while campaign_scores.size() < DIFFICULTIES.size():
 		campaign_scores.append([])
+	# Einmal freigeschaltete Stufen bleiben offen, auch wenn inzwischen neue Level dazugekommen
+	# sind. Ältere Spielstände (Kampagne mit 10 Leveln) rechnen wir hier um.
+	diff_open = int(cfg.get_value("game", "diff_open", 0)) if ok else 0
+	var old_count := 10 if (ok and not cfg.has_section_key("game", "campaign_count")) else Campaign.count()
+	for d in range(1, DIFFICULTIES.size()):
+		if progress_of(d - 1) >= mini(old_count, Campaign.count()) or (d < EXTREME and progress_of(d) > 0):
+			diff_open = maxi(diff_open, d)
 	campaign_diff = clampi(int(cfg.get_value("game", "campaign_diff", 0)), 0, DIFFICULTIES.size() - 1) if ok else 0
 	if not diff_unlocked(campaign_diff, true):
 		campaign_diff = 0
@@ -454,6 +486,8 @@ func save_settings() -> void:
 	cfg.set_value("game", "campaign_progress", campaign_progress)
 	cfg.set_value("game", "campaign_scores", campaign_scores)
 	cfg.set_value("game", "score_version", SCORE_VERSION)
+	cfg.set_value("game", "diff_open", diff_open)
+	cfg.set_value("game", "campaign_count", Campaign.count())
 	cfg.set_value("board", "player", player_id)
 	cfg.set_value("board", "optin", board_optin)
 	cfg.set_value("board", "name", board_name)

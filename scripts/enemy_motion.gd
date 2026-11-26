@@ -13,7 +13,8 @@ const LAND_TIME := 0.22
 const GROUND := {"mouse": 9.0, "kitten": 9.0, "raccoon": 15.0, "marmot": 13.0, "beaver": 14.0, "terrier": 18.0,
 	"chicken": 14.0, "duck": 12.0, "cow": 25.0, "snail": 11.0, "reindeer": 14.0, "robot": 20.0, "postman": 18.0,
 	"mistress": 22.0, "master": 22.0, "doppelganger": 22.0, "neighbor": 20.0, "rasta": 20.0, "kids": 18.0,
-	"witnesses": 20.0, "santa": 14.0, "krampus": 14.0, "skier": 14.0, "snowcat": 22.0, "trex": 20.0, "teacher": 16.0}
+	"witnesses": 20.0, "santa": 14.0, "krampus": 14.0, "skier": 14.0, "snowcat": 22.0, "trex": 20.0, "teacher": 16.0,
+	"alphorn": 16.0, "dragon": 16.0, "dragon_seg": 16.0}
 
 ## Wie ein besiegter Gegner abgeht
 const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "marmot": "tumble", "beaver": "tumble",
@@ -26,6 +27,7 @@ const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "mar
 	"postman": "flee", "mistress": "flee", "master": "flee", "doppelganger": "flee", "neighbor": "flee",
 	"rasta": "flee", "kids": "flee", "witnesses": "flee",
 	"santa": "fly", "ufo": "fly",
+	"bat": "fall", "owl": "fall", "alphorn": "flee", "dragon": "flee", "dragon_seg": "flee",
 	"krampus": "sink"}
 const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0}
 
@@ -57,6 +59,14 @@ static func lift(e: Enemy) -> float:
 		return -sin((1.0 - e.leap_t / 1.1) * PI) * 46.0
 	var act := e.act_amount()
 	match e.type_id:
+		"owl":
+			if e.perch_state == 1:
+				return -30.0 * smoothstep(0.0, 1.0, clampf(e.swoop_t / 0.6, 0.0, 1.0))
+			if e.perch_state == 2:
+				return -30.0
+			return cos(e.gait_t * 10.0) * 3.0
+		"bat":
+			return cos(e.gait_t * 24.0) * 2.5
 		"kitten":
 			return -absf(sin(e.gait_t * 10.0)) * 7.0
 		"crow":
@@ -101,6 +111,14 @@ static func _squash(e: Enemy) -> Vector2:
 			return _stretch(sin(e.gait_t * 22.0) * 0.03)
 		"crow":
 			return _stretch(cos(e.gait_t * 14.0) * 0.06)
+		"bat":
+			return _stretch(cos(e.gait_t * 24.0) * 0.07)
+		"owl":
+			if e.perch_state == 2:
+				return _stretch(sin(e.anim_t * 2.0) * 0.03)
+			return _stretch(cos(e.gait_t * 10.0) * 0.06)
+		"alphorn":
+			return _stretch(cos(e.gait_t * 12.0) * 0.02 + wind * 0.07 - _arc(act) * 0.05)
 		"ptero":
 			return _stretch(cos(e.gait_t * 11.0) * 0.06)
 		"ufo":
@@ -177,6 +195,8 @@ static func _lean(e: Enemy) -> float:
 			return 0.08
 		"crow":
 			return sin(e.gait_t * 14.0) * 0.07
+		"alphorn":
+			return sin(e.gait_t * 6.0) * 0.03 - wind * 0.12
 		"ufo":
 			return sin(e.anim_t * 1.6) * 0.1 + wind * 0.12 - _arc(act) * 0.1
 		"trex":

@@ -233,6 +233,26 @@ func _draw_bed_back() -> void:
 			_e(Vector2(70, 26), Vector2(13, 17), Color(0.9, 0.88, 0.75))
 			DrawUtil.dot(self, Vector2(66, 20), 2.5, Color(0.45, 0.55, 0.3))
 			DrawUtil.dot(self, Vector2(74, 32), 2.0, Color(0.45, 0.55, 0.3))
+		"hay":
+			# Heuhaufen von der Alp
+			_e(Vector2(0, 18), Vector2(92, 32), Color(0.62, 0.5, 0.2))
+			_e(Vector2(0, 12), Vector2(84, 26), Color(0.85, 0.72, 0.3))
+			var r := RandomNumberGenerator.new()
+			r.seed = 3
+			for k in 34:
+				var a := r.randf() * TAU
+				var c := Vector2(cos(a) * r.randf_range(20.0, 86.0), 12.0 + sin(a) * r.randf_range(8.0, 28.0))
+				draw_line(c, c + Vector2.from_angle(r.randf_range(-0.6, 0.6) + (PI if r.randf() < 0.5 else 0.0)) * r.randf_range(10, 20),
+					Color(0.95, 0.82, 0.4) if k % 2 == 0 else Color(0.7, 0.56, 0.22), 2.0, true)
+		"silk":
+			# rotes Seidenkissen mit Goldmuster und Quasten
+			_e(Vector2(0, 16), Vector2(86, 30), Color(0.5, 0.05, 0.06))
+			_e(Vector2(0, 11), Vector2(80, 26), Color(0.82, 0.1, 0.1))
+			for k in 5:
+				draw_arc(Vector2(-48 + k * 24, 12), 8.0, 0.0, TAU, 12, Color(1.3, 0.95, 0.3, 0.8), 2.0, true)
+			for c in [Vector2(-78, 16), Vector2(78, 16)]:
+				draw_line(c, c + Vector2(0, 18), Color(1.3, 0.95, 0.3), 3.0, true)
+				DrawUtil.dot(self, c + Vector2(0, 20), 4.0, Color(1.3, 0.95, 0.3))
 		"pillow":
 			_e(Vector2(0, 14), Vector2(84, 30), Color(0.78, 0.78, 0.86))
 			_e(Vector2(0, 10), Vector2(80, 26), Color(0.95, 0.95, 0.99))
