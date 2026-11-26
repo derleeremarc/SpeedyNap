@@ -22,7 +22,7 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Turm - Bauen und Verkaufen.mp3 | Build.mp3 | build |
 | Turm - Tauschen.mp3 | Upgrade.mp3 | swap |
 | Turm - Upgrade auf Stufe 2.mp3 | Upgrade 1.mp3 | upgrade_1 |
-| Turm - Upgrade auf Stufe 3.mp3 | Upgrade 2.mp3 | upgrade_2 |
+| Turm - Upgrade auf Stufe 3.mp3 | Upgrade 2.mp3 (neue Fassung, Nov. 2026) | upgrade_2 |
 | Turm - Wurf (Wollknäuel, Gurke, Waffel).mp3 | u_f09vejvoga-gun-shot-350315.mp3 | shot |
 | Turm - Rasensprenger.mp3 | freesound_community-sprinkler-76541.mp3 | sprinkler |
 | Turm - Laserpointer.mp3 | freesound_community-laser-zap-90575.mp3 | laser |

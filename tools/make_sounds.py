@@ -42,7 +42,7 @@ CLIPS = {
     "bricks_1": ("Turm - Klötzlikanone.mp3", 0.0, 1.38, -16, False),
     "bricks_2": ("Turm - Klötzlikanone.mp3", 5.34, 7.04, -16, False),
     "upgrade_1": ("Turm - Upgrade auf Stufe 2.mp3", 0.18, 1.70, -15, False),
-    "upgrade_2": ("Turm - Upgrade auf Stufe 3.mp3", 0.0, 2.25, -15, False),
+    "upgrade_2": ("Turm - Upgrade auf Stufe 3.mp3", 0.0, 2.6, -15, False),
     "scooter": ("Gegner - Postbote Fahrzeug.mp3", 14.0, 30.0, -19, True),
     "doorbell": ("Gegner - Postbote Türklingel.mp3", 0.0, 2.7, -14, False),
     "reindeer": ("Gegner - Rentier.mp3", 0.0, 6.0, -20, True),
