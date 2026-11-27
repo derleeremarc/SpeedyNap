@@ -147,8 +147,8 @@ var vignette_mat: ShaderMaterial
 
 
 func _ready() -> void:
-	# Karte: beim Wechsel im Startmenü die gewählte, sonst zufällig
-	Game.map_id = Game.pending_map if Game.pending_map != "" else Maps.random_id()
+	# Karte: in der Kampagne die des Levels, sonst die zuletzt gewählte (Tests geben eine vor)
+	Game.map_id = Game.pending_map if Game.pending_map != "" else Game.free_map
 	if Game.campaign:
 		Game.map_id = Campaign.level(Game.campaign_level)["map"]
 	Game.pending_map = ""
@@ -236,9 +236,11 @@ func _ready() -> void:
 	hud.setup_map.connect(_on_setup_map)
 	hud.setup_difficulty.connect(_on_setup_difficulty)
 	hud.setup_language.connect(_on_setup_language)
-	hud.setup_play.connect(_on_setup_play)
 	hud.setup_mode.connect(_on_setup_mode)
 	hud.setup_privacy.connect(_on_setup_privacy)
+	hud.menu_page.connect(_on_menu_page)
+	hud.campaign_pick.connect(_on_campaign_pick)
+	hud.loadout_play.connect(_on_loadout_play)
 	hud.loadout_open.connect(func(): hud.show_loadout())
 	hud.loadout_done.connect(_on_loadout_done)
 	hud.abort_pressed.connect(_restart)
@@ -477,17 +479,59 @@ func _add_vignette() -> void:
 
 # ---------------------------------------------------------------- Startmenü
 
+## Startmenü: Startseite, Kampagnenkarte, Wellenmodus oder Turmwahl vor dem Spiel.
 func _show_setup() -> void:
 	Game.set_idle(true)
-	hud.show_setup(L.t(map["name"]), Game.current_difficulty())
+	match Game.menu_page:
+		"campaign":
+			hud.show_campaign_map(Game.campaign_level, Game.campaign_diff)
+		"waves":
+			hud.show_waves(L.t(map["name"]), Game.difficulty)
+		"loadout":
+			hud.show_start_loadout()
+		_:
+			hud.show_home()
+
+
+## Wechsel zwischen den Menüseiten. Der Wellenmodus braucht seine eigene Karte im Hintergrund.
+func _on_menu_page(page: String) -> void:
+	Game.menu_page = page
+	if page == "waves" and Game.campaign:
+		Game.set_campaign(false)
+		Game.wave_changed.emit(0, Game.total_waves())
+		if Game.map_id != Game.free_map:
+			get_tree().reload_current_scene()
+			return
+	_show_setup()
+
+
+## Auf der Kampagnenkarte ein Level gewählt: weiter zur Turmwahl - oder gleich los,
+## wenn es noch nichts zu wählen gibt.
+func _on_campaign_pick(level: int, diff_index: int) -> void:
+	Game.campaign_diff = diff_index
+	Game.campaign_level = level
+	Game.set_campaign(true)
+	Game.wave_changed.emit(0, Game.total_waves())
+	var choose := Game.available_towers().size() > Game.max_towers()
+	Game.menu_page = "loadout" if choose else "campaign"
+	if Game.map_id != Campaign.level(level)["map"]:
+		Game.show_setup = choose
+		get_tree().reload_current_scene()
+		return
+	if choose:
+		_show_setup()
+	else:
+		_on_setup_play()
+
+
+func _on_loadout_play(types: Array) -> void:
+	Game.set_loadout(types)
+	_on_setup_play()
 
 
 func _on_setup_map(step: int) -> void:
-	if Game.campaign:
-		Game.campaign_level = clampi(Game.campaign_level + step, 0, Game.playable_level())
-		Game.save_settings()
-	else:
-		Game.pending_map = Maps.next_id(Game.map_id, step)
+	Game.free_map = Maps.next_id(Game.map_id, step)
+	Game.save_settings()
 	get_tree().reload_current_scene()
 
 
@@ -501,22 +545,13 @@ func _on_setup_privacy() -> void:
 	OS.shell_open(url)
 
 
-## Modus: 6, 12 oder 18 Wellen, 0 = Endlos.
+## Wellenmodus: 6, 12 oder 18 Wellen, 0 = Endlos.
 func _on_setup_mode(waves: int) -> void:
-	var was_campaign := Game.campaign
-	if waves < 0:
-		Game.set_campaign(true)
-	else:
-		Game.endless = waves == 0
-		if waves > 0:
-			Game.wave_count = waves
-		Game.set_campaign(false)
+	Game.endless = waves == 0
+	if waves > 0:
+		Game.wave_count = waves
+	Game.set_campaign(false)
 	Game.wave_changed.emit(0, Game.total_waves())
-	if was_campaign != Game.campaign:
-		# andere Karte bzw. andere Türme: neu laden
-		Game.pending_map = Game.map_id
-		get_tree().reload_current_scene()
-		return
 	_show_setup()
 
 
@@ -525,7 +560,6 @@ func _on_setup_language(code: String) -> void:
 		return
 	L.lang = code
 	Game.save_settings()
-	Game.pending_map = Game.map_id
 	get_tree().reload_current_scene()
 
 
@@ -564,12 +598,13 @@ func _start_banner() -> void:
 		hud.banner(L.t("BANNER_START"), Color(0.85, 0.8, 1.0), 40)
 
 
-## Kampagne: nächstes Level im Menü anzeigen (dort kann man noch Türme tauschen).
+## Kampagne: nächstes Level - zuerst die Turmwahl (sofern es etwas zu wählen gibt).
 func _campaign_next() -> void:
 	Engine.time_scale = 1.0
 	Game.campaign_level = mini(Game.campaign_level + 1, Game.playable_level())
 	Game.save_settings()
-	Game.show_setup = true
+	Game.show_setup = Game.available_towers().size() > Game.max_towers()
+	Game.menu_page = "loadout" if Game.show_setup else "campaign"
 	get_tree().reload_current_scene()
 
 
@@ -992,9 +1027,11 @@ func _on_game_over() -> void:
 	hud.show_end(false, Game.final_score())
 
 
+## Zurück ins Menü: Kampagne auf die Karte, Wellenmodus in sein Menü.
 func _restart() -> void:
 	Engine.time_scale = 1.0
 	Game.show_setup = true
+	Game.menu_page = "campaign" if Game.campaign else "waves"
 	Game.pending_map = ""
 	get_tree().reload_current_scene()
 

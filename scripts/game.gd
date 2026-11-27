@@ -49,8 +49,10 @@ var kill_points := 0
 
 var difficulty := 0
 var map_id := ""
-var pending_map := ""      ## beim nächsten Laden diese Karte statt einer zufälligen
+var pending_map := ""      ## beim nächsten Laden diese Karte (Tests)
+var free_map := "garden"   ## zuletzt gewählte Karte im Wellenmodus
 var show_setup := true     ## Startmenü anzeigen (neues Spiel)
+var menu_page := "home"    ## welche Menüseite: home, campaign, waves, loadout
 var highscores: Array = []   ## je Spiellänge und Schwierigkeit, siehe record_index()
 var endless := false       ## Endlosmodus gewählt
 var wave_count := 12       ## Anzahl Wellen (6, 12, 18), im Endlosmodus immer 12
@@ -88,10 +90,6 @@ var path_curve: Curve2D
 
 func _ready() -> void:
 	load_settings()
-	# Im Manifest ist die Ausrichtung frei (sonst warnt der Play Store wegen grosser Bildschirme),
-	# gespielt wird aber immer quer - in beide Richtungen.
-	if OS.has_feature("android"):
-		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
 	set_idle(false)
 
 
@@ -193,8 +191,8 @@ func set_campaign(on: bool) -> void:
 
 
 ## Bis zu diesem Level darf man spielen (das nächste auf dieser Stufe ungeschaffte).
-func playable_level() -> int:
-	return mini(progress_of(campaign_diff), Campaign.count() - 1)
+func playable_level(d: int = campaign_diff) -> int:
+	return mini(progress_of(d), Campaign.count() - 1)
 
 
 ## Neue Turmauswahl übernehmen (und für den richtigen Modus merken).
@@ -407,6 +405,9 @@ func load_settings() -> void:
 		highscores.append(0)
 	endless = bool(cfg.get_value("game", "endless", false)) if ok else false
 	wave_count = int(cfg.get_value("game", "waves", 12)) if ok else 12
+	free_map = str(cfg.get_value("game", "map", "garden")) if ok else "garden"
+	if not Maps.MAPS.has(free_map):
+		free_map = "garden"
 	free_loadout = cfg.get_value("game", "loadout", DEFAULT_LOADOUT.duplicate()) if ok else DEFAULT_LOADOUT.duplicate()
 	free_loadout = complete_loadout(free_loadout.filter(func(t): return ALL_TOWERS.has(t)))
 	campaign = bool(cfg.get_value("game", "campaign", false)) if ok else false
@@ -481,6 +482,7 @@ func save_settings() -> void:
 	cfg.set_value("game", "highscores", highscores)
 	cfg.set_value("game", "endless", endless)
 	cfg.set_value("game", "waves", wave_count)
+	cfg.set_value("game", "map", free_map)
 	cfg.set_value("game", "loadout", free_loadout)
 	cfg.set_value("game", "campaign", campaign)
 	cfg.set_value("game", "campaign_done", campaign_done)

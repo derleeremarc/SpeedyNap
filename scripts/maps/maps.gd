@@ -251,10 +251,6 @@ static func get_map(id: String) -> Dictionary:
 	return MAPS.get(id, MAPS["garden"])
 
 
-static func random_id() -> String:
-	return ORDER.pick_random()
-
-
 static func next_id(id: String, step: int) -> String:
 	var i := maxi(0, ORDER.find(id))
 	return ORDER[posmod(i + step, ORDER.size())]

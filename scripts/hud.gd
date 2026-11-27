@@ -18,10 +18,12 @@ signal next_pressed      ## Kampagne: weiter zum nächsten Level
 signal retry_pressed     ## Kampagne: Level nochmal
 signal setup_map(step: int)
 signal setup_difficulty(index: int)
-signal setup_mode(waves: int)   ## 6, 12, 18, 0 = Endlos, -1 = Kampagne
+signal setup_mode(waves: int)   ## 6, 12, 18, 0 = Endlos
+signal menu_page(page: String)  ## Menüseite wechseln: home, campaign, waves, loadout
+signal campaign_pick(level: int, diff: int)   ## Kampagne: dieses Level auf dieser Stufe spielen
+signal loadout_play(types: Array)             ## Turmwahl vor dem Spiel fertig: los
 signal setup_privacy
 signal setup_language(lang: String)
-signal setup_play
 signal loadout_open
 signal loadout_done(types: Array)
 signal abort_pressed      ## laufendes Spiel abbrechen, zurück ins Menü
@@ -99,6 +101,7 @@ var dj_button: Button
 var dj_price: Label
 var upgrades_button: Button
 var pause_button: Button
+var top_bar: Control
 var world_rank_label: Label
 var menu_panel: PanelContainer
 var menu_box: VBoxContainer
@@ -242,6 +245,7 @@ func _build_top_bar() -> void:
 	for side in ["left", "right", "top"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
 	safe.add_child(margin)
+	top_bar = margin
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 10)
@@ -545,91 +549,251 @@ func hide_menu() -> void:
 
 # ---------------------------------------------------------------- Startmenü
 
-func show_setup(map_name: String, diff_index: int) -> void:
+## Grundgerüst einer Menüseite: abgedunkelte Karte im Hintergrund, Inhalt mittig.
+func _menu_screen(alpha: float) -> VBoxContainer:
 	hide_setup()
-	pause_button.visible = false
+	_menu_mode(true)
 	setup_overlay = ColorRect.new()
-	(setup_overlay as ColorRect).color = Color(0.03, 0.02, 0.08, 0.45)
+	(setup_overlay as ColorRect).color = Color(0.03, 0.02, 0.08, alpha)
 	setup_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	setup_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(setup_overlay)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	setup_overlay.add_child(center)
-	var panel := PanelContainer.new()
-	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 7)
-	panel.add_child(box)
+	center.add_child(box)
+	return box
 
-	var title := _label("Speedy Nap", 38, Color(1.0, 0.86, 0.45))
-	title.add_theme_constant_override("outline_size", 10)
+
+func _title(text: String, size: int) -> Label:
+	var title := _label(text, size, Color(1.0, 0.86, 0.45))
+	title.add_theme_constant_override("outline_size", maxi(10, size / 4))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	return title
 
-	# Karte (Kampagne: Level)
-	box.add_child(_section(L.t("CAMPAIGN_LEVEL") % [Game.campaign_level + 1, Campaign.count()] if Game.campaign else L.t("MAP")))
+
+## Grosser Knopf mit Titel und einer Zeile darunter.
+func _big_button(title: String, line: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(320, 140)
+	b.pressed.connect(cb)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 10
+	box.offset_right = -10
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	var tl := _label(title, 32, Color(1.0, 0.92, 0.65))
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(tl)
+	var ll := _label(line, 16, Color(0.85, 0.83, 1.0))
+	ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(ll)
+	return b
+
+
+## Startseite: Kampagne oder Wellenmodus, dazu Weltrangliste und Einstellungen.
+func show_home() -> void:
+	var box := _menu_screen(0.4)
+	box.add_theme_constant_override("separation", 14)
+	box.add_child(_title("Speedy Nap", 68))
+	var sub := _label(L.t("HOME_SUB"), 18, Color(0.88, 0.86, 1.0))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+	var panel := PanelContainer.new()
+	box.add_child(panel)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 14)
+	panel.add_child(inner)
+	var modes := HBoxContainer.new()
+	modes.alignment = BoxContainer.ALIGNMENT_CENTER
+	modes.add_theme_constant_override("separation", 16)
+	inner.add_child(modes)
+	var d := Game.campaign_diff
+	var dname := L.t(Game.DIFFICULTIES[d]["key"])
+	var camp_line: String = L.t("HOME_CAMPAIGN_DONE") % dname if Game.campaign_cleared(d) \
+		else L.t("HOME_CAMPAIGN_LINE") % [dname, Game.playable_level(d) + 1, Campaign.count()]
+	modes.add_child(_big_button(L.t("MODE_CAMPAIGN"), camp_line, func(): menu_page.emit("campaign")))
+	modes.add_child(_big_button(L.t("MODE_FREE"), L.t("HOME_WAVES_LINE"), func(): menu_page.emit("waves")))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	inner.add_child(row)
+	row.add_child(_button(L.t("LEADERBOARD"), Vector2(200, 56), 0, func(): show_leaderboard()))
+	row.add_child(_button(L.t("SETTINGS"), Vector2(200, 56), 0, func(): show_settings()))
+	# Im Browser schliesst man den Tab, auf dem iPhone wischt man die App weg (Apple will keinen Beenden-Knopf)
+	if not OS.has_feature("web") and not OS.has_feature("ios") and OS.get_environment("SN_NO_QUIT") == "":
+		row.add_child(_button(L.t("QUIT"), Vector2(140, 56), 0, func(): quit_pressed.emit()))
+
+
+## Wellenmodus: Karte, Spiellänge und Schwierigkeit, dann weiter zur Turmwahl.
+func show_waves(map_name: String, diff_index: int) -> void:
+	var box := _menu_screen(0.45)
+	var panel := PanelContainer.new()
+	box.add_child(panel)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 7)
+	panel.add_child(inner)
+	inner.add_child(_title(L.t("MODE_FREE"), 34))
+
+	inner.add_child(_section(L.t("MAP")))
 	var map_row := HBoxContainer.new()
 	map_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	map_row.add_theme_constant_override("separation", 10)
-	var prev := _button("<", Vector2(56, 50), 24, func(): setup_map.emit(-1))
-	map_row.add_child(prev)
+	map_row.add_child(_button("<", Vector2(56, 50), 24, func(): setup_map.emit(-1)))
 	var map_label := _label(map_name, 26, Color(1, 1, 1))
-	map_label.custom_minimum_size = Vector2(240, 0)
+	map_label.custom_minimum_size = Vector2(260, 0)
 	map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_row.add_child(map_label)
-	var next := _button(">", Vector2(56, 50), 24, func(): setup_map.emit(1))
-	map_row.add_child(next)
-	box.add_child(map_row)
-	if Game.campaign:
-		prev.disabled = Game.campaign_level <= 0
-		next.disabled = Game.campaign_level >= Game.playable_level()
-		var story := _label(L.t("STORY_%d" % (Game.campaign_level + 1)), 15, Color(0.9, 0.88, 1.0))
-		story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		story.custom_minimum_size = Vector2(520, 0)
-		box.add_child(story)
-		# Wellen und Endgegner
-		var info := _label(L.t("CAMPAIGN_INFO") % [Game.total_waves(), ", ".join(Campaign.boss_names(Game.campaign_level))], 14, Color(1.0, 0.75, 0.6))
-		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info.custom_minimum_size = Vector2(600, 0)
-		box.add_child(info)
+	map_row.add_child(_button(">", Vector2(56, 50), 24, func(): setup_map.emit(1)))
+	inner.add_child(map_row)
 
-	# Modus: 6, 12 oder 18 Wellen oder Endlos
-	box.add_child(_section(L.t("MODE")))
+	inner.add_child(_section(L.t("MODE")))
 	var mode_row := HBoxContainer.new()
 	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	mode_row.add_theme_constant_override("separation", 10)
-	for waves in [-1, 6, 12, 18, 0]:
-		var label: String = L.t("MODE_CAMPAIGN") if waves < 0 else (L.t("MODE_ENDLESS") if waves == 0 else L.t("MODE_WAVES") % waves)
-		var mb := _button(label, Vector2(118, 46), 0, func(): setup_mode.emit(waves))
-		var chosen: bool = Game.campaign if waves < 0 else (not Game.campaign and (Game.endless if waves == 0 else (not Game.endless and Game.wave_count == waves)))
+	for waves in [6, 12, 18, 0]:
+		var label: String = L.t("MODE_ENDLESS") if waves == 0 else L.t("MODE_WAVES") % waves
+		var mb := _button(label, Vector2(128, 46), 0, func(): setup_mode.emit(waves))
+		var chosen: bool = Game.endless if waves == 0 else (not Game.endless and Game.wave_count == waves)
 		if chosen:
 			mb.theme_type_variation = "SelectedButton"
 		mode_row.add_child(mb)
-	box.add_child(mode_row)
-	if not Game.campaign:
-		var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC") % Game.wave_count, 14, Color(0.8, 0.8, 0.95))
-		mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(mode_desc)
-	_setup_difficulty(box, diff_index)
+	inner.add_child(mode_row)
+	var mode_desc := _label(L.t("ENDLESS_DESC") if Game.endless else L.t("NORMAL_DESC") % Game.wave_count, 14, Color(0.8, 0.8, 0.95))
+	mode_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inner.add_child(mode_desc)
+	_setup_difficulty(inner, diff_index)
 
-	# Türme
-	box.add_child(_section(L.t("LOADOUT") % [Game.max_towers(), Game.available_towers().size()]))
-	var lo_row := HBoxContainer.new()
-	lo_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	lo_row.add_theme_constant_override("separation", 6)
-	for id in Game.loadout:
-		var pv := TowerPreview.new()
-		pv.type_id = id
-		pv.scale_factor = 0.8
-		pv.custom_minimum_size = Vector2(62, 50)
-		lo_row.add_child(pv)
-	if Game.available_towers().size() > Game.max_towers():
-		lo_row.add_child(_button(L.t("SWAP"), Vector2(120, 46), 0, func(): loadout_open.emit()))
-	box.add_child(lo_row)
-	_setup_rest(box)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 4)
+	inner.add_child(spacer)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	inner.add_child(row)
+	row.add_child(_button(L.t("BACK"), Vector2(160, 62), 0, func(): menu_page.emit("home")))
+	row.add_child(_button(L.t("PICK_TOWERS"), Vector2(280, 62), 24, func(): menu_page.emit("loadout")))
+
+
+## Kampagnenkarte: alle Level auf einer Karte, oben die Schwierigkeit, unten das gewählte Level.
+func show_campaign_map(level: int, diff_index: int) -> void:
+	hide_setup()
+	_menu_mode(true)
+	var d := diff_index if Game.diff_unlocked(diff_index, true) else 0
+	var sel := {"level": mini(level, Game.playable_level(d))}
+	setup_overlay = ColorRect.new()
+	(setup_overlay as ColorRect).color = Color(0.05, 0.04, 0.11)
+	setup_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	setup_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(setup_overlay)
+	var frame := MarginContainer.new()
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var ins := safe_insets()
+	frame.add_theme_constant_override("margin_left", int(ins.x) + 14)
+	frame.add_theme_constant_override("margin_top", int(ins.y) + 10)
+	frame.add_theme_constant_override("margin_right", int(ins.z) + 14)
+	frame.add_theme_constant_override("margin_bottom", int(ins.w) + 10)
+	setup_overlay.add_child(frame)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	frame.add_child(col)
+
+	# oben: zurück, Titel, Schwierigkeit
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	col.add_child(top)
+	top.add_child(_button(L.t("BACK"), Vector2(130, 50), 0, func(): menu_page.emit("home")))
+	var title := _title(L.t("MODE_CAMPAIGN"), 32)
+	title.custom_minimum_size = Vector2(200, 0)
+	top.add_child(title)
+	top.add_child(_spacer())
+	var locked := -1
+	for i in Game.visible_difficulties():
+		var key: String = Game.DIFFICULTIES[i]["key"]
+		var b := _button(L.t(key), Vector2(124, 50), 0, func(): _campaign_diff(sel["level"], i))
+		if i == d:
+			b.theme_type_variation = "SelectedButton"
+		if not Game.diff_unlocked(i, true):
+			b.disabled = true
+			b.text = L.t(key) + " *"
+			if locked < 0:
+				locked = i
+		top.add_child(b)
+
+	var cmap := CampaignMap.new()
+	cmap.diff = d
+	cmap.selected = sel["level"]
+	cmap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(cmap)
+
+	# unten: das gewählte Level
+	var info := PanelContainer.new()
+	col.add_child(info)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	info.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.add_theme_constant_override("separation", 2)
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(texts)
+	var head := _label("", 22, Color(1.0, 0.86, 0.45))
+	texts.add_child(head)
+	var story := _label("", 15, Color(0.9, 0.88, 1.0))
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story.custom_minimum_size = Vector2(400, 0)
+	texts.add_child(story)
+	var facts := _label("", 14, Color(1.0, 0.75, 0.6))
+	facts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	facts.custom_minimum_size = Vector2(400, 0)
+	texts.add_child(facts)
+	var status := _label("", 15, Color(1.0, 0.85, 0.4))
+	texts.add_child(status)
+	if locked > 0:
+		var lh := _label("* " + L.t("DIFF_LOCKED") % [L.t(Game.DIFFICULTIES[locked]["key"]), L.t(Game.DIFFICULTIES[locked - 1]["key"])], 13, Color(0.7, 0.68, 0.9))
+		texts.add_child(lh)
+	var choose := Campaign.unlocked_towers(Game.campaign_done).size() > Game.MAX_TOWER_TYPES
+	var go := _button(L.t("PICK_TOWERS") if choose else L.t("PLAY"), Vector2(250, 76), 24, func(): campaign_pick.emit(sel["level"], d))
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(go)
+
+	var show_level := func(i: int):
+		sel["level"] = i
+		cmap.selected = i
+		var lv_name: String = L.t(Maps.get_map(Campaign.level(i)["map"])["name"])
+		head.text = L.t("LEVEL_HEAD") % [i + 1, lv_name]
+		story.text = L.t("STORY_%d" % (i + 1))
+		facts.text = L.t("CAMPAIGN_INFO") % [int(Campaign.level(i)["waves"]), ", ".join(Campaign.boss_names(i))]
+		var open := i <= Game.playable_level(d)
+		var best := Game.level_score(i, d)
+		var state: String
+		if not open:
+			state = L.t("LEVEL_LOCKED") % i
+		elif best > 0:
+			state = L.t("LEVEL_BEST") % best
+		elif i < Game.progress_of(d):
+			state = L.t("CAMPAIGN_DONE_NO_SCORE")
+		else:
+			state = L.t("CAMPAIGN_NOT_DONE")
+		status.text = state + "  ·  " + L.t("CAMPAIGN_TOTAL") % [L.t(Game.DIFFICULTIES[d]["key"]), Game.campaign_total(d)]
+		go.disabled = not open
+	cmap.picked.connect(func(i: int):
+		Sfx.play("swap", -6.0, 1.0, 0.03, 0.0)
+		show_level.call(i))
+	show_level.call(sel["level"])
+
+
+## Andere Schwierigkeit auf der Kampagnenkarte: merken und die Karte neu zeigen
+## (gewählt bleibt dasselbe Level, sofern es auf dieser Stufe schon offen ist).
+func _campaign_diff(level: int, d: int) -> void:
+	Game.campaign_diff = d
+	Game.campaign_level = mini(level, Game.playable_level(d))
+	Game.save_settings()
+	show_campaign_map(level, d)
 
 
 func _setup_difficulty(box: VBoxContainer, diff_index: int) -> void:
@@ -658,34 +822,10 @@ func _setup_difficulty(box: VBoxContainer, diff_index: int) -> void:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(560, 0)
 	box.add_child(desc)
-	if Game.campaign:
-		# Bestwert dieses Levels und Kampagnen-Total auf dieser Stufe
-		var lv := Game.level_score(Game.campaign_level)
-		var lv_text: String = L.t("LEVEL_BEST") % lv if lv > 0 else (L.t("CAMPAIGN_DONE_NO_SCORE") if Game.campaign_level < Game.progress_of(diff_index) else L.t("CAMPAIGN_NOT_DONE"))
-		var tot := _label(lv_text + "  ·  " + L.t("CAMPAIGN_TOTAL") % [L.t(Game.DIFFICULTIES[diff_index]["key"]), Game.campaign_total()], 16, Color(1.0, 0.85, 0.4))
-		tot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(tot)
-		return
 	var best: int = Game.highscores[Game.record_index()]
 	var rec := _label(L.t("RECORD") % best if best > 0 else L.t("NO_RECORD"), 16, Color(1.0, 0.85, 0.4))
 	rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(rec)
-
-
-func _setup_rest(box: VBoxContainer) -> void:
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 4)
-	box.add_child(spacer)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	box.add_child(row)
-	row.add_child(_button(L.t("LEADERBOARD"), Vector2(150, 62), 0, func(): show_leaderboard()))
-	row.add_child(_button(L.t("SETTINGS"), Vector2(150, 62), 0, func(): show_settings()))
-	row.add_child(_button(L.t("PLAY"), Vector2(240, 62), 26, func(): setup_play.emit()))
-	# Im Browser schliesst man den Tab, auf dem iPhone wischt man die App weg (Apple will keinen Beenden-Knopf)
-	if not OS.has_feature("web") and not OS.has_feature("ios") and OS.get_environment("SN_NO_QUIT") == "":
-		row.add_child(_button(L.t("QUIT"), Vector2(120, 62), 0, func(): quit_pressed.emit()))
 
 
 ## Einstellungen: Sprache, Weltrangliste (Name, mitmachen/austreten), Datenschutz.
@@ -900,14 +1040,25 @@ func show_leaderboard() -> void:
 	fn["rebuild"].call()
 
 
+## Turmwahl vor dem Spiel (nach der Wahl von Level bzw. Karte).
+func show_start_loadout() -> void:
+	show_loadout(true)
+
+
 ## Turmauswahl: genau MAX_TOWER_TYPES von allen Türmen. Liegt über allem anderen.
-func show_loadout() -> void:
+## start: Seite im Startmenü (zurück / los) statt Tauschen im laufenden Spiel.
+func show_loadout(start: bool = false) -> void:
 	var picked: Array = Game.loadout.duplicate()
+	if start:
+		hide_setup()
+		_menu_mode(true)
 	var overlay := ColorRect.new()
 	overlay.color = Color(0.03, 0.02, 0.08, 0.7)
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
+	if start:
+		setup_overlay = overlay
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
@@ -918,6 +1069,19 @@ func show_loadout() -> void:
 	panel.add_child(box)
 	var towers: Array = Game.available_towers()
 	var max_n: int = Game.max_towers()
+	if start:
+		# wofür gewählt wird: Level bzw. Karte und Spiellänge
+		var what: String
+		if Game.campaign:
+			what = L.t("LEVEL_HEAD") % [Game.campaign_level + 1, L.t(Maps.get_map(Game.map_id)["name"])] \
+				+ "  ·  " + L.t(Game.DIFFICULTIES[Game.campaign_diff]["key"])
+		else:
+			what = L.t(Maps.get_map(Game.map_id)["name"]) + "  ·  " \
+				+ (L.t("MODE_ENDLESS") if Game.endless else L.t("MODE_WAVES") % Game.wave_count) \
+				+ "  ·  " + L.t(Game.DIFFICULTIES[Game.difficulty]["key"])
+		var wl := _label(what, 18, Color(0.85, 0.83, 1.0))
+		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(wl)
 	var title := _label(L.t("LOADOUT_TITLE") % max_n, 30, Color(1.0, 0.86, 0.45))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
@@ -934,11 +1098,21 @@ func show_loadout() -> void:
 	var count := _label("", 18, Color(1.0, 0.85, 0.4))
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(count)
-	var done := _button(L.t("DONE"), Vector2(220, 54), 22, func():
-		overlay.queue_free()
-		loadout_done.emit(picked))
-	done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(done)
+	var done: Button
+	if start:
+		var buttons := HBoxContainer.new()
+		buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+		buttons.add_theme_constant_override("separation", 12)
+		box.add_child(buttons)
+		buttons.add_child(_button(L.t("BACK"), Vector2(160, 60), 0, func(): menu_page.emit("campaign" if Game.campaign else "waves")))
+		done = _button(L.t("PLAY"), Vector2(280, 60), 26, func(): loadout_play.emit(picked))
+		buttons.add_child(done)
+	else:
+		done = _button(L.t("DONE"), Vector2(220, 54), 22, func():
+			overlay.queue_free()
+			loadout_done.emit(picked))
+		done.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(done)
 	var cards := {}
 	var refresh := func():
 		for id in cards:
@@ -966,6 +1140,13 @@ func show_loadout() -> void:
 	refresh.call()
 
 
+## Im Startmenü ist von der Spielleiste nichts zu sehen.
+func _menu_mode(on: bool) -> void:
+	pause_button.visible = not on
+	top_bar.visible = not on
+	upgrades_button.visible = not on
+
+
 func _section(text: String) -> Label:
 	var l := _label(text, 15, Color(0.7, 0.68, 0.95))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -973,7 +1154,7 @@ func _section(text: String) -> Label:
 
 
 func hide_setup() -> void:
-	pause_button.visible = true
+	_menu_mode(false)
 	if setup_overlay != null:
 		setup_overlay.queue_free()
 		setup_overlay = null
