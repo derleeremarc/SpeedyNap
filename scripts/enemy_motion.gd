@@ -28,10 +28,10 @@ const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "mar
 	"rasta": "flee", "kids": "flee", "witnesses": "flee",
 	"santa": "fly", "ufo": "fly",
 	"bat": "fall", "owl": "fall", "alphorn": "flee", "dragon": "flee", "dragon_seg": "flee",
-	"bear": "tumble", "clownfish": "puff", "parrotfish": "puff", "angler": "puff",
+	"bear": "tumble", "clownfish": "belly_up", "parrotfish": "belly_up", "angler": "belly_up",
 	"shark": "flee", "whale": "inflate", "guitarist": "flee", "drummer": "flee",
 	"krampus": "sink"}
-const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0, "inflate": 1.5}
+const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0, "inflate": 1.5, "belly_up": 1.8}
 
 
 ## Grundhaltung des ganzen Körpers als Transformation (lift = Höhe über dem Weg).
@@ -368,6 +368,12 @@ static func _exit_step(k: float, e: Enemy, style: String, start: Vector2, dir: f
 			e.rotation = sin(k * 10.0) * 0.15
 			e.scale = Vector2.ONE * (1.0 - k * 0.5)
 			e.modulate.a = 1.0 - k * k
+		"belly_up":
+			# Fisch dreht sich auf den Rücken und treibt langsam nach oben
+			var turn := smoothstep(0.0, 0.3, k)
+			e.rotation = dir * turn * PI * 0.95 + sin(k * 9.0) * 0.08 * turn
+			e.position = start + Vector2(sin(k * 5.0) * 10.0, -k * k * 160.0 - turn * 6.0)
+			e.modulate.a = 1.0 - clampf((k - 0.6) / 0.4, 0.0, 1.0)
 		"inflate":
 			# bläht sich auf, zittert ... und platzt
 			if k < 0.75:
