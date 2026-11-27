@@ -133,29 +133,60 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 	elif Game.swiss:
 		swiss_flag(ci, c, r, swing)
 	elif Game.facepaint:
-		rock_paint(ci, c, r)
+		rock_look(ci, c, r, swing)
 	elif Game.diving:
 		diving_helmet(ci, c, r)
+	elif Game.irish:
+		irish_hat(ci, c, r, swing)
 	elif Game.lantern:
 		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
 		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
 		paper_lantern(ci, tip, clampf(r.x / 15.0, 0.5, 1.6), swing * 0.8)
 
 
-## Rockstar-Schminke: weiss gepudertes Gesicht, schwarzer Stern um das vordere Auge,
-## ein schwarzer Flügel über dem hinteren.
-static func rock_paint(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
-	disc(ci, c + Vector2(r.x * 0.15, r.y * 0.05), r * 0.78, Color(1.0, 1.0, 1.0, 0.55))
-	var eye := c + Vector2(r.x * 0.38, -r.y * 0.15)
-	var star := PackedVector2Array()
-	for i in 11:
-		var rad := r.x * (0.5 if i % 2 == 0 else 0.24)
-		star.append(eye + Vector2.from_angle(-PI / 2.0 + i * TAU / 10.0) * rad)
-	stroke(ci, star, Color(0.02, 0.02, 0.03, 0.95), maxf(1.2, r.x * 0.12))
-	var back := c + Vector2(-r.x * 0.12, -r.y * 0.22)
-	fill(ci, PackedVector2Array([back + Vector2(-r.x * 0.3, -r.y * 0.25), back + Vector2(r.x * 0.12, -r.y * 0.05),
-		back + Vector2(-r.x * 0.05, r.y * 0.18)]), Color(0.02, 0.02, 0.03, 0.85))
-	line(ci, c + Vector2(r.x * 0.55, r.y * 0.45), c + Vector2(r.x * 0.8, r.y * 0.4), Color(0.02, 0.02, 0.03, 0.8), maxf(1.0, r.x * 0.1))
+## Rockkonzert: lange schwarze Perücke (die Strähnen hängen nach hinten und schwingen mit)
+## und ein schwarzes Bandana mit weissen Tupfen, hinten geknotet.
+static func rock_look(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var hair := Color(0.06, 0.05, 0.07)
+	var shine := Color(0.22, 0.2, 0.28)
+	# lange Strähnen hinten
+	for k in 5:
+		var x := c.x - r.x * (0.75 - k * 0.15)
+		var top := Vector2(x, c.y - r.y * 0.55)
+		var bottom := Vector2(x - r.x * 0.25 + swing * r.x * 0.6, c.y + r.y * (1.25 + (k % 2) * 0.2))
+		line(ci, top, bottom, hair, maxf(2.5, r.x * 0.32))
+	line(ci, Vector2(c.x - r.x * 0.5, c.y - r.y * 0.3), Vector2(c.x - r.x * 0.62 + swing * r.x * 0.4, c.y + r.y * 0.9), shine, maxf(1.0, r.x * 0.08))
+	# Haarkappe oben (lässt das Gesicht frei)
+	disc(ci, c + Vector2(-r.x * 0.08, -r.y * 0.66), Vector2(r.x * 0.95, r.y * 0.4), hair)
+	# Bandana über der Stirn, hinten geknotet mit flatternden Enden
+	var band := maxf(2.5, r.y * 0.26)
+	var a := c + Vector2(-r.x * 0.9, -r.y * 0.52)
+	var b := c + Vector2(r.x * 0.8, -r.y * 0.62)
+	line(ci, a, b, Color(0.08, 0.08, 0.1), band)
+	for k in 4:
+		dot(ci, a.lerp(b, 0.2 + k * 0.2), maxf(0.8, band * 0.16), Color(0.95, 0.95, 0.95))
+	dot(ci, a, band * 0.55, Color(0.08, 0.08, 0.1))
+	for k in 2:
+		var tail := a + Vector2(-r.x * 0.45, r.y * (0.15 + k * 0.25)).rotated(swing * 0.8 + k * 0.2)
+		line(ci, a, tail, Color(0.08, 0.08, 0.1), band * 0.7)
+
+
+## Grüner Zylinder mit schwarzem Band, goldener Schnalle und einem Kleeblatt.
+static func irish_hat(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var green := Color(0.12, 0.55, 0.22)
+	var base := c + Vector2(-r.x * 0.05, -r.y * 0.55)
+	var tilt := Vector2(r.x * 0.1 + swing * r.x * 0.1, 0)
+	disc(ci, base, Vector2(r.x * 0.95, r.y * 0.2), green.darkened(0.25))
+	fill(ci, PackedVector2Array([base + Vector2(-r.x * 0.55, 0), base + Vector2(r.x * 0.55, 0),
+		base + Vector2(r.x * 0.45, -r.y * 0.95) + tilt, base + Vector2(-r.x * 0.45, -r.y * 0.95) + tilt]), green)
+	disc(ci, base + Vector2(0, -r.y * 0.95) + tilt, Vector2(r.x * 0.45, r.y * 0.12), green.lightened(0.15))
+	line(ci, base + Vector2(-r.x * 0.54, -r.y * 0.2), base + Vector2(r.x * 0.54, -r.y * 0.2) + tilt * 0.2, Color(0.08, 0.08, 0.08), maxf(2.0, r.y * 0.22))
+	var buckle := base + Vector2(r.x * 0.05, -r.y * 0.2)
+	box(ci, Rect2(buckle - Vector2(r.x * 0.14, r.y * 0.13), Vector2(r.x * 0.28, r.y * 0.26)), Color(1.5, 1.15, 0.35))
+	box(ci, Rect2(buckle - Vector2(r.x * 0.07, r.y * 0.06), Vector2(r.x * 0.14, r.y * 0.12)), Color(0.08, 0.08, 0.08))
+	var leaf := base + Vector2(-r.x * 0.38, -r.y * 0.55) + tilt * 0.5
+	for k in 3:
+		dot(ci, leaf + Vector2.from_angle(-PI / 2.0 + k * TAU / 3.0) * r.x * 0.1, maxf(1.5, r.x * 0.1), Color(0.35, 1.1, 0.35))
 
 
 ## Taucherhaube aus Messing mit rundem Sichtfenster, Schrauben und aufsteigenden Blasen.

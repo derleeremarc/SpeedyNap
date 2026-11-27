@@ -700,7 +700,6 @@ func _process_flak(delta: float, s: Dictionary) -> void:
 		return
 	cooldown = s["cooldown"]
 	recoil = 1.0
-	Sfx.play("shot", -14.0, 2.3, 0.15, 0.06)
 	for i in int(s["shots"]):
 		var tgt: Enemy = targets[mini(i, targets.size() - 1)]
 		var p := Projectile.new()

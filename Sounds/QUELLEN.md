@@ -83,6 +83,13 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Boss - Gitarristin (Riff).mp3 | Guitarist.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | riff |
 | Boss - Gitarristin (Yeah).mp3 | Yeah Guitarist.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | guitar_yeah |
 | Musik - Rockkonzert.mp3 | Rock Concert Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_rock |
+| Gegner - Panda.mp3 | Panda.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | panda |
+| Turm - Popcorn-Flak.mp3 | Popcorn.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | popcorn_1..3 |
+| Boss - Gnom.mp3 | Gnome.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | gnome_1, gnome_2 |
+| Boss - Kopfloser Reiter (Galopp).mp3 | Horse Galloping.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | gallop (Schleife) |
+| Boss - Kopfloser Reiter (Wiehern).mp3 | Horse Neigh.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | neigh |
+| Boss - Kopfloser Reiter (Schnauben).mp3 | Horse Snort.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | snort |
+| Musik - Irland.mp3 | Irish Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ireland |
 | Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
 | Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |

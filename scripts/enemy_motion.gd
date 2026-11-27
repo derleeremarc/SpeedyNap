@@ -14,7 +14,7 @@ const GROUND := {"mouse": 9.0, "kitten": 9.0, "raccoon": 15.0, "marmot": 13.0, "
 	"chicken": 14.0, "duck": 12.0, "cow": 25.0, "snail": 11.0, "reindeer": 14.0, "robot": 20.0, "postman": 18.0,
 	"mistress": 22.0, "master": 22.0, "doppelganger": 22.0, "neighbor": 20.0, "rasta": 20.0, "kids": 18.0,
 	"witnesses": 20.0, "santa": 14.0, "krampus": 14.0, "skier": 14.0, "snowcat": 22.0, "trex": 20.0, "teacher": 16.0,
-	"alphorn": 16.0, "dragon": 16.0, "dragon_seg": 16.0, "bear": 16.0, "guitarist": 16.0, "drummer": 16.0}
+	"alphorn": 16.0, "dragon": 16.0, "dragon_seg": 16.0, "bear": 16.0, "guitarist": 16.0, "drummer": 16.0, "panda": 16.0, "gnome": 15.0, "horseman": 18.0}
 
 ## Wie ein besiegter Gegner abgeht
 const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "marmot": "tumble", "beaver": "tumble",
@@ -28,7 +28,7 @@ const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "mar
 	"rasta": "flee", "kids": "flee", "witnesses": "flee",
 	"santa": "fly", "ufo": "fly",
 	"bat": "fall", "owl": "fall", "alphorn": "flee", "dragon": "flee", "dragon_seg": "flee",
-	"bear": "tumble", "clownfish": "belly_up", "parrotfish": "belly_up", "angler": "belly_up",
+	"bear": "tumble", "panda": "tumble", "gnome": "puff", "horseman": "flee", "clownfish": "belly_up", "parrotfish": "belly_up", "angler": "belly_up",
 	"shark": "flee", "whale": "inflate", "guitarist": "flee", "drummer": "flee",
 	"krampus": "sink"}
 const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0, "inflate": 1.5, "belly_up": 1.8}
@@ -69,6 +69,17 @@ static func lift(e: Enemy) -> float:
 			return cos(e.gait_t * 10.0) * 3.0
 		"bat":
 			return cos(e.gait_t * 24.0) * 2.5
+		"panda":
+			if e.perch_state == 1:
+				return -22.0 * smoothstep(0.0, 1.0, clampf(e.swoop_t / 0.6, 0.0, 1.0))
+			if e.perch_state == 2:
+				return -22.0
+			if e.perch_state == 4:
+				var f := clampf(e.swoop_t / 0.4, 0.0, 1.0)
+				return -22.0 * (1.0 - f * f) - sin(f * PI) * 10.0   # kippt ab und plumpst
+			return -absf(sin(e.gait_t * 8.0)) * 2.0
+		"horseman":
+			return -absf(sin(e.gait_t * (14.0 if e.sprint_t > 0.0 else 9.0))) * 4.0
 		"bear":
 			if e.perch_state == 1:
 				return -22.0 * smoothstep(0.0, 1.0, clampf(e.swoop_t / 0.6, 0.0, 1.0))
@@ -133,8 +144,10 @@ static func _squash(e: Enemy) -> Vector2:
 			return _stretch(cos(e.gait_t * 10.0) * 0.06)
 		"alphorn", "guitarist", "drummer":
 			return _stretch(cos(e.gait_t * 12.0) * 0.02 + wind * 0.07 - _arc(act) * 0.05)
-		"bear":
+		"bear", "panda":
 			return _stretch(cos(e.gait_t * 16.0) * 0.04 - wind * 0.1 + _arc(act) * 0.1)
+		"gnome":
+			return _stretch(cos(e.gait_t * 20.0) * 0.05 - wind * 0.12 + _arc(act) * 0.15)
 		"whale":
 			return _stretch(sin(e.anim_t * 1.4) * 0.03 - wind * 0.06 + _arc(act) * 0.08)
 		"ptero":
@@ -217,6 +230,12 @@ static func _lean(e: Enemy) -> float:
 			return sin(e.gait_t * 6.0) * 0.03 - wind * 0.12
 		"shark":
 			return sin(e.anim_t * 1.6) * 0.05 + (0.1 if e.sprint_t > 0.0 else 0.0)
+		"panda":
+			if e.perch_state == 4:
+				return clampf(e.swoop_t / 0.4, 0.0, 1.0) * 1.4   # dreht sich beim Fallen
+			return 0.0
+		"horseman":
+			return sin(e.gait_t * 9.0) * 0.04 + (0.08 if e.sprint_t > 0.0 else 0.0)
 		"whale":
 			return sin(e.anim_t * 0.8) * 0.05
 		"ufo":

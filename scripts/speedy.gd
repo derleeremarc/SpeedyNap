@@ -263,6 +263,18 @@ func _draw_bed_back() -> void:
 			for k in 5:
 				DrawUtil.dot(self, Vector2(-60 + k * 30, -25), 3.0, Color(0.2, 0.2, 0.22))
 			DrawUtil.dot(self, Vector2(70, -25), 3.0, Color(2.4, 0.4, 0.3))
+		"gold":
+			# schwarzer Kessel voller Goldmünzen
+			_e(Vector2(0, 20), Vector2(88, 32), Color(0.1, 0.1, 0.12))
+			_e(Vector2(0, 8), Vector2(82, 22), Color(0.2, 0.2, 0.24))
+			_e(Vector2(0, 8), Vector2(74, 17), Color(1.3, 0.95, 0.25))
+			var r := RandomNumberGenerator.new()
+			r.seed = 11
+			for k in 24:
+				var a := r.randf() * TAU
+				var c := Vector2(cos(a) * r.randf_range(0.0, 70.0), 8.0 + sin(a) * r.randf_range(0.0, 15.0))
+				DrawUtil.disc(self, c, Vector2(6, 3.5), Color(1.7, 1.3, 0.35))
+				draw_line(c + Vector2(-3, 0), c + Vector2(3, 0), Color(0.9, 0.6, 0.15), 1.0)
 		"shell":
 			# grosse Muschel, darin eine Perle
 			_e(Vector2(0, 18), Vector2(92, 30), Color(0.75, 0.55, 0.6))

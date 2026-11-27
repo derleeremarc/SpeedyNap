@@ -44,10 +44,10 @@ STÖRENFRIEDE MIT EIGENEN TRICKS
 • Waschbären klauen Leckerlis und fressen deine Gurken
 • Eulen setzen sich auf einen Turm und legen ihn lahm
 • Fledermäuse flattern blitzschnell im Zickzack
-• Bären klettern auf deine Türme und legen sie kurz lahm
+• Bären klettern auf deine Türme und legen sie kurz lahm – in China sind es Pandas, die wieder herunterplumpsen
 • Dazu Mäuse, Kätzchen, Krähen, Bienenschwärme, Terrier und kleine Flugsaurier
 
-NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND DREIZEHN MIT EIGENEM SCHAUPLATZ
+NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND FÜNFZEHN MIT EIGENEM SCHAUPLATZ
 • Der Staubsaugerroboter
 • Der Postbote auf seinem Elektro-Töffli: „Ding-Dong! Paket!“
 • Nichte und Neffe: klein, blond und sehr, sehr laut
@@ -57,16 +57,16 @@ NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND DREIZEHN MIT EIGENEM SCHAUPLAT
 • Herrchen an Krücken, mit Gips am Bein: „Böser Büsi!“
 • Zwei äusserst hartnäckige Besucher mit Zeitschriften-Trolley
 • Speedys Doppelgänger, der sich als Speedy ausgibt
-• Dazu der Weihnachtsmann, der Krampus, ein Skifahrer, der Pistenbully, der T-Rex, die Italienischlehrerin („TELEEEFONO!“) auf dem Mond ein Ufo, das deine Türme entführt, auf der Alp der Alphornbläser mit seinen Kühen in China der Festdrache, dessen fünf Teile du einzeln verjagen musst, am Rockkonzert die Gitarristin und der Drummer und am Meeresgrund ein Hai und Buckelwal Timmy
+• Dazu der Weihnachtsmann, der Krampus, ein Skifahrer, der Pistenbully, der T-Rex, die Italienischlehrerin („TELEEEFONO!“) auf dem Mond ein Ufo, das deine Türme entführt, auf der Alp der Alphornbläser mit seinen Kühen in China der Festdrache, dessen fünf Teile du einzeln verjagen musst, am Rockkonzert die Gitarristin und der Drummer am Meeresgrund ein Hai und Buckelwal Timmy und in Irland ein Gnom und der kopflose Reiter
 
 SCHÄFCHEN ZÄHLEN UND DISCO
 Wird es knapp, kauf mit deinen Leckerlis ein Schaf: Es springt über Speedy, und er schläft wieder tiefer. Oder hol den DJ: 15 Sekunden Discolicht, alle Gegner tanzen zur Musik und kommen kaum noch vorwärts.
 
-VIERZEHN SCHAUPLÄTZE
-Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, im Klassenzimmer wartet die strenge Italienischlehrerin. Auf der Schweizer Alp trägt jeder ein Schweizerfähnchen, in China feiern alle mit roten Laternen das Frühlingsfest, am Rockkonzert sind alle geschminkt wie Rockstars (und das Schaf ist schwarz), und am Meeresgrund beim alten Schiffswrack tragen alle eine Taucherhaube – statt Vögeln schwimmen hier Fische.
+FÜNFZEHN SCHAUPLÄTZE
+Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, im Klassenzimmer wartet die strenge Italienischlehrerin. Auf der Schweizer Alp trägt jeder ein Schweizerfähnchen, in China feiern alle mit roten Laternen das Frühlingsfest, am Rockkonzert tragen alle Bandana und lange schwarze Haare (und das Schaf ist schwarz), und am Meeresgrund beim alten Schiffswrack tragen alle eine Taucherhaube – statt Vögeln schwimmen hier Fische. In Irland tragen alle einen grünen Hut mit Kleeblatt.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
-• Kampagne: vierzehn Level vom Wohnzimmer über den Mond bis auf den Meeresgrund, mit jedem Sieg kommen neue Türme dazu. Erst Leicht, dann Mittel, dann Schwer – und wer alles schafft, schaltet Extrem frei
+• Kampagne: fünfzehn Level vom Wohnzimmer über den Mond und den Meeresgrund bis nach Irland, mit jedem Sieg kommen neue Türme dazu. Erst Leicht, dann Mittel, dann Schwer – und wer alles schafft, schaltet Extrem frei
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen
 • Endlosmodus: Wie lange schläft Speedy durch?
 • Punkte und Rekorde für jede Stufe und Spiellänge, Kampagnen-Total je Stufe

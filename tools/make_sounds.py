@@ -79,6 +79,15 @@ CLIPS = {
     "drums": ("Boss - Drummer.mp3", 2.0, 18.0, -17, True),
     "riff": ("Boss - Gitarristin (Riff).mp3", 1.1, 5.6, -13, False, "afade=t=out:st=3.8:d=0.7"),
     "guitar_yeah": ("Boss - Gitarristin (Yeah).mp3", 0.0, 1.95, -12, False),
+    "panda": ("Gegner - Panda.mp3", 0.2, 0.95, -14, False),
+    "popcorn_1": ("Turm - Popcorn-Flak.mp3", 7.35, 7.9, -17, False),
+    "popcorn_2": ("Turm - Popcorn-Flak.mp3", 11.3, 11.85, -17, False),
+    "popcorn_3": ("Turm - Popcorn-Flak.mp3", 14.45, 15.0, -17, False),
+    "gnome_1": ("Boss - Gnom.mp3", 1.05, 2.05, -13, False),
+    "gnome_2": ("Boss - Gnom.mp3", 3.25, 4.15, -13, False),
+    "gallop": ("Boss - Kopfloser Reiter (Galopp).mp3", 0.0, 8.0, -17, True),
+    "neigh": ("Boss - Kopfloser Reiter (Wiehern).mp3", 0.0, 1.55, -12, False),
+    "snort": ("Boss - Kopfloser Reiter (Schnauben).mp3", 0.1, 1.2, -14, False),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
     "alphorn_2": ("Boss - Alphornbläser.mp3", 17.4, 21.85, -13, False, "afade=t=out:st=3.5:d=0.95"),
@@ -102,10 +111,11 @@ MUSIC = {
     "music_china": ("Musik - China.mp3", 0.0, 26.044),
     "music_rock": ("Musik - Rockkonzert.mp3", 0.0, 129.17),
     "music_ocean": ("Musik - Unterwasser.mp3", 0.0, 120.0),
+    "music_ireland": ("Musik - Irland.mp3", 0.0, 71.1),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler"}
-NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler", "gallop"}
+NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean", "music_ireland"}
 
 
 def run(args):

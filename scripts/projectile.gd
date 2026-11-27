@@ -46,7 +46,7 @@ func _hit() -> void:
 				continue
 			if e.global_position.distance_to(target_pos) <= splash + e.radius:
 				e.take_damage(damage * (1.0 if e.flying or e.perching() else ground_mult))
-		Sfx.play("slap", -16.0, 2.2, 0.15, 0.05)
+		Sfx.play("popcorn", -6.0, 1.0, 0.12, 0.05)
 		Fx.burst(target_pos, Color(1.6, 1.5, 1.1), 14, 170.0, 0.4, 0.5)
 		Fx.burst(target_pos, Color(2.4, 2.0, 0.8), 6, 110.0, 0.25, 0.3)
 		queue_free()

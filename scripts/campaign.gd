@@ -39,6 +39,8 @@ const LEVELS := [
 		"bosses": {5: ["guitarist"], 9: ["kids"], 13: ["drummer"]}, "enemies": [], "reward": []},
 	{"map": "ocean", "waves": 14, "cap": 13, "hp": 1.32, "speed": 1.08,
 		"bosses": {5: ["shark"], 9: ["doppelganger"], 14: ["whale"]}, "enemies": [], "reward": []},
+	{"map": "ireland", "waves": 14, "cap": 13, "hp": 1.35, "speed": 1.09,
+		"bosses": {5: ["gnome"], 10: ["rasta"], 14: ["horseman"]}, "enemies": [], "reward": []},
 ]
 
 

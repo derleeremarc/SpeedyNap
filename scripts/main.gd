@@ -182,6 +182,7 @@ func _ready() -> void:
 	Game.facepaint = map.get("facepaint", false)
 	Game.diving = map.get("diving", false)
 	Game.rock = map.get("rock", false)
+	Game.irish = map.get("irish", false)
 	Sfx.set_variant(Game.space, Game.diving)
 	Sfx.set_music(map.get("music", "lullaby"))
 
@@ -373,6 +374,16 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 14.0
 			p.scale_amount_min = 0.04
 			p.scale_amount_max = 0.1
+		"mist":
+			# feiner Nieselregen und Nebeltröpfchen
+			col = Color(1.6, 1.7, 1.8, 0.45)
+			p.amount = 50
+			p.lifetime = 8.0
+			p.direction = Vector2(0.3, 1)
+			p.initial_velocity_min = 30.0
+			p.initial_velocity_max = 50.0
+			p.scale_amount_min = 0.03
+			p.scale_amount_max = 0.07
 		"confetti":
 			# Konfetti und Bühnennebel-Funkeln
 			col = Color(2.2, 1.4, 2.2, 0.8)
@@ -767,6 +778,12 @@ func _spawn(type_id: String) -> void:
 		"drummer":
 			Fx.float_text(Vector2(640, 170), L.t("DRUMMER_START"), Color(2.4, 1.6, 0.6), 24, 40, 2.2)
 			Game.shake(0.5)
+		"gnome":
+			Fx.float_text(Vector2(640, 170), L.t("GNOME_START"), Color(1.0, 2.2, 0.8), 24, 40, 2.2)
+			Game.shake(0.3)
+		"horseman":
+			Fx.float_text(Vector2(640, 170), L.t("HORSEMAN_START"), Color(2.4, 1.2, 0.4), 26, 40, 2.2)
+			Game.shake(0.6)
 
 
 # ---------------------------------------------------------------- Endlos-Phase

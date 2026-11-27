@@ -11,13 +11,13 @@ var main
 var Game
 
 const SCENES := [
-	{"name": "rock", "map": "rock", "wave": 6, "spawn": [["guitarist", 700.0], ["drummer", 1350.0], ["bat", 0.0], ["bat", 0.0]],
-		"perch": [["bear", 7]], "shot": 300},
-	{"name": "ocean", "map": "ocean", "wave": 6, "spawn": [["shark", 640.0], ["whale", 1250.0], ["crow", 0.0], ["duck", 0.0], ["owl", 0.0], ["crow", 0.0]],
-		"perch": [["bear", 5]], "shot": 320},
-	{"name": "whale_pop", "map": "ocean", "wave": 3, "spawn": [["whale", 900.0]], "perch": [], "shot": 150, "kill_at": 110},
-	{"name": "bear_sit", "map": "rock", "wave": 2, "spawn": [], "perch": [["bear", 7], ["owl", 3]], "shot": 110},
-	{"name": "loadout", "map": "rock", "wave": -1, "spawn": [], "perch": [], "shot": 40},
+	{"name": "rock", "map": "rock", "wave": 6, "spawn": [["guitarist", 700.0], ["drummer", 1350.0]], "perch": [], "shot": 200},
+	{"name": "ocean", "map": "ocean", "wave": 6, "spawn": [["shark", 640.0], ["whale", 1250.0], ["crow", 0.0], ["duck", 0.0], ["owl", 0.0]],
+		"perch": [], "shot": 260},
+	{"name": "ireland", "map": "ireland", "wave": 6, "spawn": [["gnome", 650.0], ["horseman", 1250.0]], "perch": [["bear", 7]], "shot": 140},
+	{"name": "china_panda", "map": "china", "wave": 2, "spawn": [], "perch": [["bear", 7]], "shot": 110, "only": 7},
+	{"name": "panda_fall", "map": "china", "wave": 2, "spawn": [], "perch": [["bear", 7]], "shot": 222, "only": 7},
+	{"name": "rock_close", "map": "rock", "wave": 2, "spawn": [["guitarist", 520.0]], "perch": [["bear", 7]], "shot": 110, "only": 7},
 ]
 
 
@@ -54,6 +54,9 @@ func _process(_d: float) -> bool:
 		Game.add_treats(9000)
 		Game.loadout = ["flak", "gong", "catnip", "yarn", "laser"]
 		var plan := {0: ["flak", 2], 2: ["gong", 1], 3: ["yarn", 1], 5: ["flak", 1], 6: ["laser", 1], 7: ["yarn", 2], 9: ["flak", 0]}
+		if sc.has("only"):
+			plan = {sc["only"]: ["catnip", 0]}
+			Game.loadout = ["catnip", "yarn", "laser", "gong", "flak"]
 		for i in plan:
 			main.selected_spot = i
 			main._on_build(plan[i][0])
@@ -97,7 +100,7 @@ func _last(type_id: String):
 
 func _perch(type_id: String, spot: int) -> void:
 	main._spawn(type_id)
-	var e = _last(type_id)
+	var e = _last(main.map.get("swap", {}).get(type_id, type_id))
 	var t = main.spots[spot]["tower"]
 	e.progress = main.curve.get_closest_offset(t.global_position)
 	e.position = e._sample(e.progress)

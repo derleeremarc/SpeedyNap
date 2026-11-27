@@ -185,6 +185,7 @@ const MAPS := {
 		"music": "china",
 		"lantern": true,
 		"bosses": {"hard": ["dragon"]},
+		"swap": {"bear": "panda"},
 	},
 	# Rockkonzert: Bühne, Lautsprechertürme, Scheinwerfer. Alle sind wie Rockstars geschminkt.
 	"rock": {
@@ -224,9 +225,26 @@ const MAPS := {
 		"swap": {"crow": "clownfish", "bat": "clownfish", "ptero": "clownfish", "duck": "parrotfish",
 			"bees": "parrotfish", "owl": "angler", "cloud": "angler"},
 	},
+	# Irland: grüne Hügel, Steinmauern, Burgruine, Regenbogen mit Goldtopf. Grüne Hüte für alle.
+	"ireland": {
+		"name": "MAP_IRELAND",
+		"path": [Vector2(-220, 300), Vector2(260, 300), Vector2(260, 620), Vector2(600, 620),
+			Vector2(600, 170), Vector2(900, 170), Vector2(900, 500), Vector2(1095, 500)],
+		"spots": [Vector2(130, 200), Vector2(140, 400), Vector2(160, 520), Vector2(370, 380),
+			Vector2(370, 530), Vector2(480, 720), Vector2(480, 260), Vector2(720, 280),
+			Vector2(720, 460), Vector2(750, 70), Vector2(1000, 300), Vector2(1000, 620)],
+		"speedy": Vector2(1165, 485),
+		"bed": "gold",
+		"script": "res://scripts/maps/ireland.gd",
+		"particles": "mist",
+		"clear": Color(0.45, 0.68, 0.38),
+		"music": "ireland",
+		"irish": true,
+		"bosses": {"medium": ["gnome"], "hard": ["horseman"]},
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland"]
 
 
 static func get_map(id: String) -> Dictionary:
