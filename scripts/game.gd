@@ -24,7 +24,10 @@ const DIFFICULTIES := [
 	{"key": "HARD", "hp": 1.65, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0, "boss_ramp": 0.15},
 	{"key": "EXTREME", "hp": 2.1, "speed": 1.14, "treats": 200, "auto": 4.0, "mult": 3.0, "boss_ramp": 0.2},
 ]
-const EXTREME := 3   ## erst sichtbar, wenn die Kampagne auf Schwer geschafft ist
+const EXTREME := 3   ## erst sichtbar, wenn auf Schwer UNLOCK_LEVELS Level geschafft sind
+## So viele Kampagnen-Level auf einer Stufe schalten die nächste Stufe frei (fest, damit es
+## auch passt, wenn weitere Level dazukommen).
+const UNLOCK_LEVELS := 10
 const BOSS_RAMP_MAX := 5
 ## Kampagne auf Mittel und Schwer: so viel zäher und schneller als auf Leicht
 const CAMPAIGN_HP := [1.0, 1.4, 1.85, 2.35]
@@ -129,14 +132,20 @@ func current_difficulty() -> int:
 	return campaign_diff if campaign else difficulty
 
 
-## Ist diese Schwierigkeit schon freigeschaltet? In der Kampagne muss die vorherige Stufe
-## ganz geschafft sein; Extrem gibt es (auch im freien Spiel) erst nach der Kampagne auf Schwer.
+## Ist diese Schwierigkeit schon freigeschaltet? In der Kampagne müssen auf der vorherigen
+## Stufe UNLOCK_LEVELS Level geschafft sein; Extrem gibt es (auch im freien Spiel) erst,
+## wenn das auf Schwer gelungen ist.
 func diff_unlocked(d: int, in_campaign: bool = campaign) -> bool:
 	if d <= 0 or d <= diff_open:
 		return true
 	if d == EXTREME or in_campaign:
-		return campaign_cleared(d - 1) or (in_campaign and progress_of(d) > 0)
+		return unlocks_next(d - 1) or (in_campaign and progress_of(d) > 0)
 	return true
+
+
+## Schaltet der Fortschritt auf dieser Stufe die nächste frei?
+func unlocks_next(d: int) -> bool:
+	return progress_of(d) >= mini(UNLOCK_LEVELS, Campaign.count())
 
 
 ## So viele Schwierigkeits-Knöpfe werden gezeigt (Extrem bleibt versteckt bis freigeschaltet).
@@ -227,7 +236,7 @@ func campaign_win(total: int) -> Dictionary:
 	var new_diff := -1
 	if campaign_level >= progress_of(d):
 		campaign_progress[d] = campaign_level + 1
-		if campaign_cleared(d) and d + 1 < DIFFICULTIES.size() and d + 1 > diff_open:
+		if unlocks_next(d) and d + 1 < DIFFICULTIES.size() and d + 1 > diff_open:
 			new_diff = d + 1
 			diff_open = d + 1
 	var reward: Array = Campaign.level(campaign_level)["reward"]
@@ -422,12 +431,10 @@ func load_settings() -> void:
 	campaign_scores = [] if fresh_scores else cfg.get_value("game", "campaign_scores", [])
 	while campaign_scores.size() < DIFFICULTIES.size():
 		campaign_scores.append([])
-	# Einmal freigeschaltete Stufen bleiben offen, auch wenn inzwischen neue Level dazugekommen
-	# sind. Ältere Spielstände (Kampagne mit 10 Leveln) rechnen wir hier um.
+	# Einmal freigeschaltete Stufen bleiben offen (auch aus älteren Spielständen).
 	diff_open = int(cfg.get_value("game", "diff_open", 0)) if ok else 0
-	var old_count := 10 if (ok and not cfg.has_section_key("game", "campaign_count")) else Campaign.count()
 	for d in range(1, DIFFICULTIES.size()):
-		if progress_of(d - 1) >= mini(old_count, Campaign.count()) or (d < EXTREME and progress_of(d) > 0):
+		if unlocks_next(d - 1) or (d < EXTREME and progress_of(d) > 0):
 			diff_open = maxi(diff_open, d)
 	campaign_diff = clampi(int(cfg.get_value("game", "campaign_diff", 0)), 0, DIFFICULTIES.size() - 1) if ok else 0
 	if not diff_unlocked(campaign_diff, true):

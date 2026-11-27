@@ -754,7 +754,7 @@ func show_campaign_map(level: int, diff_index: int) -> void:
 	var status := _label("", 15, Color(1.0, 0.85, 0.4))
 	texts.add_child(status)
 	if locked > 0:
-		var lh := _label("* " + L.t("DIFF_LOCKED") % [L.t(Game.DIFFICULTIES[locked]["key"]), L.t(Game.DIFFICULTIES[locked - 1]["key"])], 13, Color(0.7, 0.68, 0.9))
+		var lh := _label("* " + L.t("DIFF_LOCKED") % [L.t(Game.DIFFICULTIES[locked]["key"]), L.t(Game.DIFFICULTIES[locked - 1]["key"]), mini(Game.UNLOCK_LEVELS, Campaign.count())], 13, Color(0.7, 0.68, 0.9))
 		texts.add_child(lh)
 	var choose := Campaign.unlocked_towers(Game.campaign_done).size() > Game.MAX_TOWER_TYPES
 	var go := _button(L.t("PICK_TOWERS") if choose else L.t("PLAY"), Vector2(250, 76), 24, func(): campaign_pick.emit(sel["level"], d))
@@ -816,7 +816,7 @@ func _setup_difficulty(box: VBoxContainer, diff_index: int) -> void:
 	box.add_child(diff_row)
 	var desc_text: String = L.t(Game.DIFFICULTIES[diff_index]["key"] + "_DESC")
 	if locked > 0:
-		desc_text += "\n* " + L.t("DIFF_LOCKED") % [L.t(Game.DIFFICULTIES[locked]["key"]), L.t(Game.DIFFICULTIES[locked - 1]["key"])]
+		desc_text += "\n* " + L.t("DIFF_LOCKED") % [L.t(Game.DIFFICULTIES[locked]["key"]), L.t(Game.DIFFICULTIES[locked - 1]["key"]), mini(Game.UNLOCK_LEVELS, Campaign.count())]
 	var desc := _label(desc_text, 15, Color(0.8, 0.8, 0.95))
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

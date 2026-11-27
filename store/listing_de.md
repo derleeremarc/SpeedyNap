@@ -66,7 +66,7 @@ FÜNFZEHN SCHAUPLÄTZE
 Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, im Klassenzimmer wartet die strenge Italienischlehrerin. Auf der Schweizer Alp trägt jeder ein Schweizerfähnchen, in China feiern alle mit roten Laternen das Frühlingsfest, am Rockkonzert tragen alle Bandana und lange schwarze Haare (und das Schaf ist schwarz), und am Meeresgrund beim alten Schiffswrack tragen alle eine Taucherhaube – statt Vögeln schwimmen hier Fische. In Irland tragen alle einen grünen Hut mit Kleeblatt.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
-• Kampagne: fünfzehn Level vom Wohnzimmer über den Mond und den Meeresgrund bis nach Irland, mit jedem Sieg kommen neue Türme dazu. Erst Leicht, dann Mittel, dann Schwer – und wer alles schafft, schaltet Extrem frei
+• Kampagne: fünfzehn Level vom Wohnzimmer über den Mond und den Meeresgrund bis nach Irland, mit jedem Sieg kommen neue Türme dazu. Wer auf Leicht Level 10 schafft, schaltet Mittel frei, dort Level 10 schaltet Schwer frei – und auf Schwer wartet danach Extrem
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen
 • Endlosmodus: Wie lange schläft Speedy durch?
 • Punkte und Rekorde für jede Stufe und Spiellänge, Kampagnen-Total je Stufe

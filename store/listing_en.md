@@ -66,7 +66,7 @@ FIFTEEN LOCATIONS
 Garden, living room, office, bedroom, city and moon – with space helmets for everyone on the moon, of course. Plus the Christmas room, where everyone wears a Santa hat – with leaping reindeer, Santa Claus and Krampus. On the snowy mountain everyone wears a scarf, in the prehistoric valley the T. rex stomps around, in the classroom the strict Italian teacher is waiting. On the Swiss Alp everyone carries a little Swiss flag, in China everyone celebrates the Spring Festival with red lanterns, at the rock concert everyone wears a bandana and long black hair (and the sheep is black), and on the seabed by the old shipwreck everyone wears a diving helmet – and fish swim around instead of birds. In Ireland everyone wears a green hat with a shamrock.
 
 FOR QUICK BREAKS AND LONG EVENINGS
-• Campaign: fifteen levels from the living room via the moon and the seabed all the way to Ireland, every win unlocks new towers. First Easy, then Medium, then Hard – beat them all to unlock Extreme
+• Campaign: fifteen levels from the living room via the moon and the seabed all the way to Ireland, every win unlocks new towers. Beat level 10 on Easy to unlock Medium, level 10 on Medium unlocks Hard – and level 10 on Hard unlocks Extreme
 • 6, 12 or 18 waves on three difficulty levels
 • Endless mode: how long can Speedy sleep?
 • Scores and high scores for every level and game length, a campaign total per difficulty
