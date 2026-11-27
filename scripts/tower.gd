@@ -64,6 +64,17 @@ const TYPES := {
 			{"title": "T_PORTAL_3", "cost": 280, "range": 235.0, "cooldown": 2.4, "damage": 25.0, "warp": 400.0, "shots": 2},
 		],
 	},
+	# Popcorn-Flak: platzende Popcorn-Salven in der Luft, gegen Bodengegner kaum wirksam
+	"flak": {
+		"name": "T_FLAK",
+		"desc": "T_FLAK_DESC",
+		"air": true, "ground": true,
+		"levels": [
+			{"title": "T_FLAK", "cost": 80, "range": 220.0, "cooldown": 0.9, "damage": 26.0, "splash": 42.0, "shots": 1, "ground": 0.2},
+			{"title": "T_FLAK_2", "cost": 100, "range": 245.0, "cooldown": 0.7, "damage": 40.0, "splash": 50.0, "shots": 1, "ground": 0.2},
+			{"title": "T_FLAK_3", "cost": 210, "range": 270.0, "cooldown": 0.55, "damage": 55.0, "splash": 60.0, "shots": 2, "ground": 0.2},
+		],
+	},
 	"gong": {
 		"name": "T_GONG",
 		"desc": "T_GONG_DESC",
@@ -364,6 +375,7 @@ func _process(delta: float) -> void:
 		"bubbles": _process_bubbles(delta, s)
 		"portal": _process_portal(delta, s)
 		"gong": _process_gong(delta, s)
+		"flak": _process_flak(delta, s)
 		"sprinkler": _process_sprinkler(delta, s)
 		"yarn", "snowball": _process_yarn(delta, s)
 		"cucumber": _process_cucumber(delta, s)
@@ -672,6 +684,39 @@ func _process_gong(delta: float, s: Dictionary) -> void:
 	Fx.ring(global_position + Vector2(0, -18), Color(2.0, 1.4, 0.5, 0.6), r * 0.6, 0.4, 3.0)
 
 
+## Popcorn-Flak: zielt zuerst auf alles, was fliegt oder schwimmt; das Popcorn platzt am Ziel
+## und trifft alle in der Nähe - in der Luft voll, am Boden nur ein bisschen.
+func _process_flak(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	recoil = maxf(0.0, recoil - delta * 5.0)
+	var all := _find_targets(99)
+	if all.is_empty():
+		return
+	var air: Array = all.filter(func(e): return e.flying)
+	var targets: Array = air if not air.is_empty() else all
+	var first: Enemy = targets[0]
+	aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 12.0))
+	if cooldown > 0.0:
+		return
+	cooldown = s["cooldown"]
+	recoil = 1.0
+	Sfx.play("shot", -14.0, 2.3, 0.15, 0.06)
+	for i in int(s["shots"]):
+		var tgt: Enemy = targets[mini(i, targets.size() - 1)]
+		var p := Projectile.new()
+		p.target = tgt
+		p.target_pos = tgt.global_position
+		p.damage = s["damage"]
+		p.flak = true
+		p.splash = s["splash"]
+		p.ground_mult = s["ground"]
+		p.speed = 620.0
+		p.color = Color(1.6, 1.5, 1.1)
+		p.position = position + Vector2(0, -26) + Vector2.from_angle(aim) * 26.0 + Vector2(i * 8.0, 0)
+		p.z_index = 10
+		get_parent().add_child(p)
+
+
 ## Seifenblasen: langsame Blasen. Kleine Gegner schweben darin ein Stück
 ## zurück, grosse kleben kurz im Schaum.
 func _process_bubbles(delta: float, s: Dictionary) -> void:
@@ -821,6 +866,7 @@ func _draw() -> void:
 		"bubbles": _draw_bubbles()
 		"portal": _draw_portal()
 		"gong": _draw_gong()
+		"flak": _draw_flak()
 		"cucumber": _draw_cucumber()
 		"chili": _draw_chili()
 		"laser": _draw_laser()
@@ -1060,6 +1106,44 @@ func _draw_gong() -> void:
 			var w := (1.0 - pulse) * 30.0 + k * 9.0
 			DrawUtil.arc(self, c, r + w, -0.8, 0.8, 8, Color(2.2, 1.7, 0.6, pulse * 0.7), 2.0)
 			DrawUtil.arc(self, c, r + w, PI - 0.8, PI + 0.8, 8, Color(2.2, 1.7, 0.6, pulse * 0.7), 2.0)
+
+
+## Popcorn-Flak: rot-weiss gestreifter Popcornwagen mit Glaskasten voller Popcorn und
+## einem Lauf obendrauf. Stufe 2: zwei Läufe, Stufe 3: Leuchtschild und dickere Läufe.
+func _draw_flak() -> void:
+	var red := Color(0.85, 0.12, 0.12)
+	var white := Color(0.95, 0.93, 0.9)
+	# Wagen mit Rädern
+	for x: float in [-14.0, 14.0]:
+		DrawUtil.dot(self, Vector2(x, 12), 5.0, Color(0.15, 0.15, 0.18))
+		DrawUtil.dot(self, Vector2(x, 12), 2.0, Color(0.7, 0.7, 0.75))
+	DrawUtil.box(self, Rect2(-20, -4, 40, 14), red)
+	for k in 4:
+		DrawUtil.box(self, Rect2(-20 + k * 10, -4, 5, 14), white)
+	# Glaskasten voller Popcorn
+	DrawUtil.box(self, Rect2(-16, -24, 32, 20), Color(0.7, 0.85, 1.1, 0.35))
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for k in 14:
+		DrawUtil.dot(self, Vector2(r.randf_range(-13, 13), r.randf_range(-12, -6)), r.randf_range(2.2, 3.4), Color(1.25, 1.15, 0.8))
+	DrawUtil.box(self, Rect2(-18, -27, 36, 4), red.darkened(0.2))
+	if level >= 2:
+		DrawUtil.box(self, Rect2(-14, -38, 28, 9), Color(0.2, 0.1, 0.25))
+		for k in 5:
+			DrawUtil.dot(self, Vector2(-10 + k * 5, -33.5), 1.6, Color(2.4, 2.0, 0.6) if int(anim_t * 4.0 + k) % 2 == 0 else Color(0.8, 0.6, 0.3))
+	# Lauf bzw. Läufe, zum Ziel gedreht, mit Rückstoss
+	var barrels := 2 if level >= 1 else 1
+	var base := Vector2(0, -28 - (10 if level >= 2 else 0))
+	draw_set_transform(base, aim, Vector2(1, 1 if cos(aim) >= 0.0 else -1))
+	for k in barrels:
+		var y := (k - (barrels - 1) * 0.5) * 7.0
+		var back := -recoil * 6.0
+		DrawUtil.line(self, Vector2(back, y), Vector2(22 + level * 3 + back, y), Color(0.35, 0.35, 0.4), 6.0 + level)
+		DrawUtil.dot(self, Vector2(22 + level * 3 + back, y), 3.5 + level * 0.5, Color(0.2, 0.2, 0.24))
+		if recoil > 0.6:
+			DrawUtil.dot(self, Vector2(28 + level * 3, y), 4.0, Color(2.4, 2.2, 1.4))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	DrawUtil.dot(self, base, 6.0, Color(0.45, 0.45, 0.5))
 
 
 ## Eingeschneit: Schneehaufen über dem Turm, schmilzt zum Schluss zusammen.

@@ -16,6 +16,9 @@ var bubble := false    ## Seifenblase: schliesst kleine Gegner ein
 var back := 0.0
 var float_time := 0.0
 var portal := false    ## Portal-Kugel: schickt den Gegner ein Stück zurück
+var flak := false      ## Popcorn-Flak: platzt am Ziel und trifft alle rundherum
+var splash := 0.0
+var ground_mult := 1.0
 
 
 func _process(delta: float) -> void:
@@ -35,6 +38,19 @@ func _process(delta: float) -> void:
 
 
 func _hit() -> void:
+	if flak:
+		# Popcorn platzt: alles in der Nähe bekommt etwas ab, Fliegendes voll
+		for n in Game.enemies():
+			var e := n as Enemy
+			if e == null or e.dead or e.burrowed:
+				continue
+			if e.global_position.distance_to(target_pos) <= splash + e.radius:
+				e.take_damage(damage * (1.0 if e.flying or e.perching() else ground_mult))
+		Sfx.play("slap", -16.0, 2.2, 0.15, 0.05)
+		Fx.burst(target_pos, Color(1.6, 1.5, 1.1), 14, 170.0, 0.4, 0.5)
+		Fx.burst(target_pos, Color(2.4, 2.0, 0.8), 6, 110.0, 0.25, 0.3)
+		queue_free()
+		return
 	if portal and is_instance_valid(target):
 		target.warp_pending = maxi(0, target.warp_pending - 1)
 	if is_instance_valid(target) and not target.dead:
@@ -52,6 +68,13 @@ func _hit() -> void:
 
 
 func _draw() -> void:
+	if flak:
+		# ein Popcornkorn, das sich dreht
+		draw_set_transform(Vector2.ZERO, spin, Vector2.ONE)
+		for k in 4:
+			DrawUtil.dot(self, Vector2.from_angle(k * TAU / 4.0) * 3.0, 3.2, Color(1.4, 1.3, 0.95))
+		DrawUtil.dot(self, Vector2.ZERO, 2.2, Color(1.6, 1.2, 0.5))
+		return
 	if portal:
 		for i in trail.size():
 			DrawUtil.dot(self, trail[i] - global_position, 1.5 + i * 0.6, Color(color.r, color.g, color.b, 0.08 + i * 0.05))

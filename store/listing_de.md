@@ -16,7 +16,7 @@ Der schwarze Kater Speedy liegt zusammengerollt auf seinem Kissen und träumt vo
 
 Baue Türme, rüste sie auf und halte die Störenfriede fern, bevor sie Speedy erreichen. Denn wenn er aufwacht, ist er richtig sauer.
 
-DREIZEHN TÜRME – FÜNF DÜRFEN MIT
+VIERZEHN TÜRME – FÜNF DÜRFEN MIT
 Wähle vor jedem Spiel deine fünf Türme:
 • Wollknäuel-Werfer – bis zur Doppel-Knäuel-Gatling
 • Schneeballwerfer – trifft mitten ins Gesicht und bremst
@@ -31,6 +31,7 @@ Wähle vor jedem Spiel deine fünf Türme:
 • Seifenblasen-Maschine – kleine Gegner schweben in Blasen zurück
 • Portal-Kanone – wen sie trifft, der fällt durch ein Portal und muss ein gutes Stück zurück
 • Gong – dröhnt rundum, schadet allen in der Nähe und bremst sie
+• Popcorn-Flak – platzendes Popcorn in der Luft, stark gegen alles, was fliegt oder schwimmt
 
 STÖRENFRIEDE MIT EIGENEN TRICKS
 • Kühe werden wütend und rennen mit glühenden Augen los
@@ -43,9 +44,10 @@ STÖRENFRIEDE MIT EIGENEN TRICKS
 • Waschbären klauen Leckerlis und fressen deine Gurken
 • Eulen setzen sich auf einen Turm und legen ihn lahm
 • Fledermäuse flattern blitzschnell im Zickzack
+• Bären klettern auf deine Türme und legen sie kurz lahm
 • Dazu Mäuse, Kätzchen, Krähen, Bienenschwärme, Terrier und kleine Flugsaurier
 
-NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND NEUN MIT EIGENEM SCHAUPLATZ
+NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND DREIZEHN MIT EIGENEM SCHAUPLATZ
 • Der Staubsaugerroboter
 • Der Postbote auf seinem Elektro-Töffli: „Ding-Dong! Paket!“
 • Nichte und Neffe: klein, blond und sehr, sehr laut
@@ -55,16 +57,16 @@ NEUN ENDGEGNER IN WECHSELNDER REIHENFOLGE – UND NEUN MIT EIGENEM SCHAUPLATZ
 • Herrchen an Krücken, mit Gips am Bein: „Böser Büsi!“
 • Zwei äusserst hartnäckige Besucher mit Zeitschriften-Trolley
 • Speedys Doppelgänger, der sich als Speedy ausgibt
-• Dazu der Weihnachtsmann, der Krampus, ein Skifahrer, der Pistenbully, der T-Rex, die Italienischlehrerin („TELEEEFONO!“) auf dem Mond ein Ufo, das deine Türme entführt, auf der Alp der Alphornbläser mit seinen Kühen und in China der Festdrache, dessen fünf Teile du einzeln verjagen musst
+• Dazu der Weihnachtsmann, der Krampus, ein Skifahrer, der Pistenbully, der T-Rex, die Italienischlehrerin („TELEEEFONO!“) auf dem Mond ein Ufo, das deine Türme entführt, auf der Alp der Alphornbläser mit seinen Kühen in China der Festdrache, dessen fünf Teile du einzeln verjagen musst, am Rockkonzert die Gitarristin und der Drummer und am Meeresgrund ein Hai und Buckelwal Timmy
 
 SCHÄFCHEN ZÄHLEN UND DISCO
 Wird es knapp, kauf mit deinen Leckerlis ein Schaf: Es springt über Speedy, und er schläft wieder tiefer. Oder hol den DJ: 15 Sekunden Discolicht, alle Gegner tanzen zur Musik und kommen kaum noch vorwärts.
 
-ZWÖLF SCHAUPLÄTZE
-Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, im Klassenzimmer wartet die strenge Italienischlehrerin. Auf der Schweizer Alp trägt jeder ein Schweizerfähnchen, und in China feiern alle mit roten Laternen das Frühlingsfest.
+VIERZEHN SCHAUPLÄTZE
+Garten, Wohnzimmer, Büro, Schlafzimmer, Stadt und Mond – auf dem Mond natürlich alle mit Weltraumhaube. Dazu die Weihnachtsstube, in der alle eine Nikolausmütze tragen – mit springenden Rentieren, dem Weihnachtsmann und dem Krampus. Am verschneiten Berg tragen alle Schal, in der Urzeit stampft der T-Rex, im Klassenzimmer wartet die strenge Italienischlehrerin. Auf der Schweizer Alp trägt jeder ein Schweizerfähnchen, in China feiern alle mit roten Laternen das Frühlingsfest, am Rockkonzert sind alle geschminkt wie Rockstars (und das Schaf ist schwarz), und am Meeresgrund beim alten Schiffswrack tragen alle eine Taucherhaube – statt Vögeln schwimmen hier Fische.
 
 FÜR KURZE PAUSEN UND LANGE ABENDE
-• Kampagne: zwölf Level vom Wohnzimmer über den Mond bis nach China, mit jedem Sieg kommen neue Türme dazu. Erst Leicht, dann Mittel, dann Schwer – und wer alles schafft, schaltet Extrem frei
+• Kampagne: vierzehn Level vom Wohnzimmer über den Mond bis auf den Meeresgrund, mit jedem Sieg kommen neue Türme dazu. Erst Leicht, dann Mittel, dann Schwer – und wer alles schafft, schaltet Extrem frei
 • 6, 12 oder 18 Wellen in drei Schwierigkeitsstufen
 • Endlosmodus: Wie lange schläft Speedy durch?
 • Punkte und Rekorde für jede Stufe und Spiellänge, Kampagnen-Total je Stufe

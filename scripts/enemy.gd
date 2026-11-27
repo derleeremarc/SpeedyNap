@@ -49,7 +49,22 @@ const TYPES := {
 	# China: der Festdrache besteht aus Kopf und vier Körperteilen, jedes muss einzeln verjagt werden
 	"dragon": {"name": "E_DRAGON", "hp": 900.0, "total_hp": 2700.0, "speed": 30.0, "reward": 120, "disturb": 40.0, "flying": false, "radius": 30.0, "boss": true},
 	"dragon_seg": {"name": "E_DRAGON", "hp": 450.0, "speed": 30.0, "reward": 25, "disturb": 15.0, "flying": false, "radius": 26.0, "boss": true},
+	# Bär: klettert kurz auf einen Turm und legt ihn so lahm
+	"bear": {"name": "E_BEAR", "hp": 210.0, "speed": 46.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
+	# Meeresgrund: Fische statt Vögel (schwimmen frei, zählen als Luftziele)
+	"clownfish": {"name": "E_CLOWNFISH", "hp": 20.0, "speed": 80.0, "reward": 5, "disturb": 4.0, "flying": true, "radius": 14.0},
+	"parrotfish": {"name": "E_PARROTFISH", "hp": 50.0, "speed": 74.0, "reward": 6, "disturb": 5.0, "flying": true, "radius": 16.0},
+	"angler": {"name": "E_ANGLER", "hp": 95.0, "speed": 54.0, "reward": 9, "disturb": 7.0, "flying": true, "radius": 17.0},
+	"shark": {"name": "E_SHARK", "hp": 2100.0, "speed": 34.0, "reward": 200, "disturb": 90.0, "flying": true, "radius": 36.0, "boss": true},
+	"whale": {"name": "E_WHALE", "hp": 3100.0, "speed": 17.0, "reward": 250, "disturb": 100.0, "flying": true, "radius": 46.0, "boss": true},
+	# Rockkonzert
+	"guitarist": {"name": "E_GUITARIST", "hp": 1500.0, "speed": 36.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 28.0, "boss": true},
+	"drummer": {"name": "E_DRUMMER", "hp": 2400.0, "speed": 24.0, "reward": 200, "disturb": 95.0, "flying": false, "radius": 30.0, "boss": true},
 }
+## Diese Endgegner schwimmen bzw. fliegen dem Weg entlang (nicht im Bogen direkt zu Speedy)
+const PATH_FLYERS := ["ufo", "shark", "whale"]
+## Bär: so lange sitzt er auf einem Turm
+const BEAR_SIT := 2.5
 ## Festdrache: so viele Körperteile hinter dem Kopf, so weit auseinander (auf dem Weg)
 const DRAGON_PARTS := 4
 const DRAGON_GAP := 62.0
@@ -58,9 +73,10 @@ const OWL_PERCH := 5.0
 
 ## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
 const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35, "santa": 1.35, "krampus": 1.4,
-	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35, "ufo": 1.55, "alphorn": 1.35, "dragon": 1.3, "dragon_seg": 1.3}
+	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35, "ufo": 1.55, "alphorn": 1.35, "dragon": 1.3, "dragon_seg": 1.3,
+	"shark": 1.35, "whale": 1.5, "guitarist": 1.35, "drummer": 1.35}
 const BAR_TOP := {"ufo": 108.0, "skier": 104.0, "snowcat": 112.0, "trex": 150.0, "teacher": 124.0, "master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0,
-	"alphorn": 132.0, "dragon": 126.0, "dragon_seg": 104.0}
+	"alphorn": 132.0, "dragon": 126.0, "dragon_seg": 104.0, "shark": 84.0, "whale": 112.0, "guitarist": 128.0, "drummer": 128.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -94,12 +110,20 @@ const HEADS := {
 	"bat": [[Vector2(0, -9), Vector2(8, 7)]],
 	"owl": [[Vector2(2, -15), Vector2(14, 12)]],
 	"alphorn": [[Vector2(8, -74), Vector2(15, 15)]],
+	"bear": [[Vector2(22, -13), Vector2(13, 12)]],
+	"clownfish": [[Vector2(7, -1), Vector2(9, 8)]],
+	"parrotfish": [[Vector2(10, -2), Vector2(10, 9)]],
+	"angler": [[Vector2(8, -3), Vector2(14, 13)]],
+	"shark": [[Vector2(28, -4), Vector2(16, 13)]],
+	"whale": [[Vector2(36, -6), Vector2(20, 17)]],
+	"guitarist": [[Vector2(8, -74), Vector2(14, 14)]],
+	"drummer": [[Vector2(6, -74), Vector2(14, 14)]],
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0,
 	"skier": -30.0, "snowcat": -20.0, "trex": -40.0, "teacher": -45.0, "ufo": -6.0,
-	"alphorn": -45.0, "dragon": -46.0, "dragon_seg": -44.0}
+	"alphorn": -45.0, "dragon": -46.0, "dragon_seg": -44.0, "shark": -4.0, "whale": -4.0, "guitarist": -45.0, "drummer": -42.0, "bear": -6.0}
 
 ## Biber-Schwanzschlag: Dauer, Moment des Treffers, Beginn des Rücksprungs
 const SLAP_TIME := 1.1
@@ -199,7 +223,7 @@ var warp_out_t := 0.0  ## Portal: taucht gerade aus dem blauen Portal auf
 var warp_dist := 0.0   ## Portal: so weit geht es zurück
 var warp_cd := 0.0     ## Portal: kurz nicht gleich wieder teleportierbar
 var warp_pending := 0  ## Portal-Kugeln unterwegs zu diesem Gegner (andere Kanonen suchen sich ein anderes Ziel)
-var perch_state := 0   ## Eule: 0 = sucht, 1 = stösst herab, 2 = sitzt auf einem Turm, 3 = fertig
+var perch_state := 0   ## Eule/Bär: 0 = sucht, 1 = hin zum Turm, 2 = sitzt oben, 3 = fertig, 4 = klettert herunter (Bär)
 var perch_tower: Node2D
 var perch_t := 0.0
 var perch_cd := 1.0
@@ -302,6 +326,26 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			Sfx.loop_start("dragon")
 		"dragon_seg":
 			Sfx.loop_start("dragon")
+		"bear":
+			perch_cd = randf_range(0.5, 1.5)
+			Sfx.play("bear", -8.0, 1.0, 0.08, 1.0)
+		"clownfish": Sfx.play("clownfish", -10.0, 1.0, 0.12, 0.6)
+		"parrotfish": Sfx.play("parrotfish", -10.0, 1.0, 0.12, 0.6)
+		"angler":
+			ability_t = randf_range(3.0, 5.0)
+			Sfx.loop_start("angler")
+		"shark":
+			ability_t = 4.0
+			Sfx.loop_start("shark")
+		"whale":
+			ability_t = 4.5
+			Sfx.play("whale", 0.0, 1.0, 0.0, 0.0)
+		"guitarist":
+			ability_t = 4.0
+			Sfx.play("guitar_yeah", -2.0, 1.0, 0.0, 0.0)
+		"drummer":
+			ability_t = 4.5
+			Sfx.loop_start("drums")
 
 
 func _ready() -> void:
@@ -346,6 +390,11 @@ func _spawn_dragon_body() -> void:
 		front = s
 
 
+## Eule oder Bär sind gerade auf dem Weg zu einem Turm, sitzen darauf oder klettern herunter.
+func perching() -> bool:
+	return perch_state == 1 or perch_state == 2 or perch_state == 4
+
+
 func remaining() -> float:
 	return path_length - progress
 
@@ -378,6 +427,8 @@ func _sample(p: float) -> Vector2:
 		off = sin(anim_t * 2.4) * 16.0  # Slalom
 	if type_id == "bat":
 		off = sin(anim_t * 7.0) * 20.0 + sin(anim_t * 11.3) * 9.0   # flattert wild hin und her
+	elif type_id in PATH_FLYERS:
+		off = sin(anim_t * 0.9) * 10.0   # schwimmt in sanften Bögen dem Weg entlang
 	return pos + normal * off
 
 
@@ -439,7 +490,7 @@ func _process(delta: float) -> void:
 			mult = 0.0
 		if warp_in_t > 0.0:
 			mult = 0.0
-		if perch_state == 1 or perch_state == 2:
+		if perching():
 			mult = 0.0
 		if lead != null:
 			if is_instance_valid(lead) and not lead.dead:
@@ -485,7 +536,7 @@ func _process(delta: float) -> void:
 	play_text_t = maxf(0.0, play_text_t - delta)
 	var old := position
 	position = _sample(progress)
-	if perch_state == 1 or perch_state == 2:
+	if perching():
 		_process_perch(delta)
 	if fall_t > 0.0:
 		fall_t -= delta
@@ -690,6 +741,96 @@ func _ability(delta: float) -> void:
 
 func _ability_new(delta: float) -> void:
 	match type_id:
+		"bear":
+			if perch_state == 0 and progress > 100.0:
+				perch_cd -= delta
+				if perch_cd <= 0.0:
+					perch_cd = 0.4
+					var target := _nearest_tower(130.0)
+					if target != null and target.owl_t <= 0.0:
+						perch_tower = target
+						perch_state = 1
+						swoop_t = 0.0
+						swoop_from = position
+		"angler":
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(6.0, 8.0)
+				var target := _nearest_tower(170.0)
+				if target != null:
+					target.stun(2.0)
+					Fx.ring(position + Vector2(facing * 20.0, -20.0), Color(1.6, 2.4, 1.4, 0.8), 70.0, 0.5, 3.0)
+					Fx.float_text(target.global_position + Vector2(0, -50), L.t("HYPNOTIZED"), Color(1.6, 2.4, 1.4), 16, 30, 1.4)
+		"shark":
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(6.5, 8.0)
+				sprint_t = 1.6
+				Fx.float_text(position + Vector2(0, -110), L.arr("SHARK_LINES").pick_random(), Color(1.4, 1.8, 2.4), 22, 35, 1.3)
+				var target := _nearest_tower(150.0)
+				if target != null:
+					target.knock_out(2.5, signf(target.global_position.x - global_position.x))
+					Sfx.play("bonk", -2.0, 0.8, 0.05, 0.0)
+					Fx.float_text(target.global_position + Vector2(0, -60), L.t("CHOMP"), Color(2.2, 1.6, 1.6), 22, 30, 1.2)
+					Game.shake(0.2)
+				if _speedy_near(450.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
+		"whale":
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(8.0, 9.5)
+				pause_t = 1.6
+				Sfx.play("whale", 0.0, 1.0, 0.04, 1.0)
+				Fx.float_text(position + Vector2(0, -150), L.arr("WHALE_LINES").pick_random(), Color(1.4, 1.8, 2.4), 22, 35, 1.6)
+				# Fontäne aus dem Blasloch: nasse Türme in der Nähe machen kurz Pause
+				Fx.burst(position + Vector2(facing * 30.0, -70.0), Color(1.2, 1.7, 2.4, 0.9), 40, 260.0, 0.8, 0.8, 300.0)
+				Game.shake(0.3)
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 170.0:
+						t.stun(1.5)
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("SOAKED"), Color(1.2, 1.8, 2.4), 16, 30, 1.2)
+				if _speedy_near(700.0):
+					Game.disturb(3.0)
+					Game.speedy.flinch()
+		"guitarist":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(6.5, 8.0)
+				pause_t = 1.2
+				shout_anim = 3.0
+				Sfx.play("riff", 0.0, 1.0, 0.0, 1.0)
+				Fx.float_text(position + Vector2(0, -150), L.arr("GUITAR_LINES").pick_random(), Color(2.4, 1.2, 2.0), 24, 35, 1.4)
+				Fx.ring(position + Vector2(0, -40), Color(2.2, 0.9, 2.0, 0.8), 260.0, 0.6, 5.0)
+				Game.shake(0.25)
+				if _speedy_near(650.0):
+					Game.disturb(2.5)
+					Game.speedy.flinch()
+				# das Publikum tobt: alle in der Nähe rennen schneller
+				for n in Game.enemies():
+					var e := n as Enemy
+					if e != null and e != self and not e.dead and e.position.distance_to(position) < 260.0:
+						e.rally_t = 2.5
+		"drummer":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.0, 8.5)
+				pause_t = 2.0
+				shout_anim = 2.0
+				Fx.float_text(position + Vector2(0, -150), L.arr("DRUM_LINES").pick_random(), Color(2.4, 1.6, 0.6), 24, 35, 1.4)
+				Game.shake(0.35)
+				if _speedy_near(600.0):
+					Game.disturb(3.0)
+					Game.speedy.flinch()
+				# Schlagzeugsolo: der Bass dröhnt, Türme in der Nähe sind kurz benommen
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 170.0:
+						t.stun(1.6)
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("BOOM"), Color(2.4, 1.6, 0.6), 16, 30, 1.0)
+			elif shout_anim > 0.0 and randf() < delta * 5.0:
+				Fx.ring(position + Vector2(facing * 14.0, -30.0), Color(2.4, 1.6, 0.6, 0.6), 170.0, 0.45, 4.0)
 		"owl":
 			if perch_state == 0 and progress > 60.0:
 				perch_cd -= delta
@@ -927,6 +1068,15 @@ func _ability_new(delta: float) -> void:
 # ---------------------------------------------------------------- Eule: setzt sich auf einen Turm
 
 func _process_perch(delta: float) -> void:
+	if perch_state == 4:
+		# Bär klettert herunter, zurück auf den Weg
+		swoop_t += delta
+		var back := clampf(swoop_t / 0.5, 0.0, 1.0)
+		position = swoop_from.lerp(_sample(progress), smoothstep(0.0, 1.0, back))
+		if back >= 1.0:
+			perch_state = 3
+			land_t = EnemyMotion.LAND_TIME
+		return
 	if not is_instance_valid(perch_tower):
 		_owl_leave()
 		return
@@ -940,12 +1090,13 @@ func _process_perch(delta: float) -> void:
 			facing = signf(spot.x - swoop_from.x)
 		if k >= 1.0:
 			perch_state = 2
-			perch_t = OWL_PERCH
+			var bear := type_id == "bear"
+			perch_t = BEAR_SIT if bear else OWL_PERCH
 			flying = false
 			land_t = EnemyMotion.LAND_TIME
-			perch_tower.owl_perch(OWL_PERCH)
-			Sfx.play("owl", -5.0, 1.0, 0.06, 0.4)
-			Fx.float_text(spot + Vector2(0, -90), L.t("OWL_PERCH"), Color(1.8, 1.5, 1.0), 18, 30, 1.2)
+			perch_tower.owl_perch(perch_t)
+			Sfx.play("bear" if bear else "owl", -5.0, 1.0, 0.06, 0.4)
+			Fx.float_text(spot + Vector2(0, -90), L.t("BEAR_CLIMB" if bear else "OWL_PERCH"), Color(1.8, 1.5, 1.0), 18, 30, 1.2)
 	else:
 		position = spot
 		perch_t -= delta
@@ -957,8 +1108,14 @@ func _process_perch(delta: float) -> void:
 func _owl_leave() -> void:
 	if perch_state == 2 and is_instance_valid(perch_tower):
 		perch_tower.owl_leave()
-	perch_state = 3
 	perch_tower = null
+	if type_id == "bear":
+		# der Bär klettert wieder herunter und läuft auf dem Weg weiter
+		perch_state = 3 if dead else 4
+		swoop_t = 0.0
+		swoop_from = position
+		return
+	perch_state = 3
 	flying = true
 	if dead:
 		return
@@ -1215,7 +1372,7 @@ func snow_hit(factor: float, duration: float) -> void:
 
 ## Seifenblase: kleine Gegner schweben ein Stück zurück, grosse kleben kurz im Schaum.
 func trap_bubble(distance: float, duration: float) -> void:
-	if bubble_t > 0.0 or bubble_cd > 0.0 or perch_state == 1 or perch_state == 2:
+	if bubble_t > 0.0 or bubble_cd > 0.0 or perching():
 		return
 	if boss or radius > 16.0 or burrowed:
 		apply_slow(0.7, 1.0)
@@ -1239,7 +1396,7 @@ func warp(distance: float) -> void:
 
 func can_warp() -> bool:
 	return not dead and warp_pending == 0 and warp_cd <= 0.0 and warp_in_t <= 0.0 and warp_out_t <= 0.0 \
-		and perch_state != 1 and perch_state != 2
+		and not perching()
 
 
 ## Portale liegen am Boden unter den Füssen, für Fliegendes stehen sie in der Luft.
@@ -1298,7 +1455,7 @@ func catnip(duration: float) -> void:
 
 ## Schreckhafter Sprung nach hinten (z.B. Katzen vor Gurken).
 func knockback(distance: float) -> void:
-	if boss or flying or perch_state == 1 or perch_state == 2:
+	if boss or flying or perching():
 		return
 	knock_t = 0.35
 	knock_v = distance / knock_t
@@ -1307,7 +1464,7 @@ func knockback(distance: float) -> void:
 func _die() -> void:
 	dead = true
 	remove_from_group("enemies")
-	if perch_state == 1 or perch_state == 2:
+	if perching():
 		_owl_leave()
 	_unlink()
 	Game.add_treats(reward)
@@ -1323,7 +1480,14 @@ func _die() -> void:
 		"ptero": Sfx.play("ptero", -10.0, 1.3, 0.1, 0.3)
 		"bat": Sfx.play("bat", -12.0, 1.3, 0.1, 0.3)
 		"owl": Sfx.play("owl", -10.0, 1.3, 0.08, 0.5)
+		"bear": Sfx.play("bear", -8.0, 1.25, 0.08, 0.3)
+		"clownfish", "parrotfish", "angler": Sfx.play("splash", -10.0, 1.1, 0.1, 0.2)
 	_stop_loops()
+	if type_id == "whale":
+		# Timmy bläht sich auf und platzt (siehe EnemyMotion "inflate")
+		Fx.float_text(position + Vector2(0, -12), "+%d" % reward, Color(2.0, 1.6, 0.4), 22, 45, 0.9)
+		_vanish()
+		return
 	if type_id == "dragon_seg":
 		# ein Körperteil: kleiner Abgang (das grosse Feuerwerk gibt es für den Kopf)
 		Sfx.play("explosion", -8.0, 1.2, 0.05, 0.2)
@@ -1347,7 +1511,8 @@ func _die() -> void:
 			"master": L.t("MASTER_LEAVES"), "mistress": L.t("MISTRESS_LEAVES"), "neighbor": L.t("NEIGHBOR_LEAVES"),
 			"rasta": L.t("RASTA_LEAVES"), "witnesses": L.t("WITNESSES_LEAVES"), "kids": L.t("KIDS_LEAVES"),
 			"skier": L.t("SKIER_LEAVES"), "snowcat": L.t("SNOWCAT_LEAVES"), "trex": L.t("TREX_LEAVES"), "teacher": L.t("TEACHER_LEAVES"),
-			"ufo": L.t("UFO_LEAVES"), "alphorn": L.t("ALPHORN_LEAVES"), "dragon": L.t("DRAGON_LEAVES")}.get(type_id, "")
+			"ufo": L.t("UFO_LEAVES"), "alphorn": L.t("ALPHORN_LEAVES"), "dragon": L.t("DRAGON_LEAVES"),
+			"shark": L.t("SHARK_LEAVES"), "guitarist": L.t("GUITARIST_LEAVES"), "drummer": L.t("DRUMMER_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	_vanish()
@@ -1402,7 +1567,7 @@ func wind_amount() -> float:
 		"marmot":
 			if burrowed:
 				return 0.0
-		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon":
+		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer":
 			pass
 		_:
 			return 0.0
@@ -1430,6 +1595,9 @@ func _stop_loops() -> void:
 		"rasta": Sfx.reggae_stop()
 		"kids": Sfx.loop_stop("giggle")
 		"dragon", "dragon_seg": Sfx.loop_stop("dragon")
+		"angler": Sfx.loop_stop("angler")
+		"shark": Sfx.loop_stop("shark")
+		"drummer": Sfx.loop_stop("drums")
 		"cloud":
 			if rain_on:
 				rain_on = false
@@ -1524,7 +1692,7 @@ func _draw() -> void:
 	# Schatten: wird kleiner, je höher die Figur ist
 	var near := clampf(1.0 + hop / 120.0, 0.6, 1.1)
 	if not dead:
-		if perch_state == 1 or perch_state == 2:
+		if perching():
 			pass   # die Eule sitzt auf dem Turm, der hat schon einen Schatten
 		elif flying:
 			DrawUtil.disc(self, Vector2(0, 36), Vector2(radius * 0.8, radius * 0.25) * near, Color(0, 0, 0, 0.22))
@@ -1578,7 +1746,15 @@ func _draw() -> void:
 		"alphorn": _draw_alphorn()
 		"dragon": _draw_dragon_head()
 		"dragon_seg": _draw_dragon_seg()
-	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern:
+		"bear": _draw_bear()
+		"clownfish": _draw_clownfish()
+		"parrotfish": _draw_parrotfish()
+		"angler": _draw_angler()
+		"shark": _draw_shark()
+		"whale": _draw_whale()
+		"guitarist": _draw_guitarist()
+		"drummer": _draw_drummer()
+	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern or Game.facepaint or Game.diving:
 		_draw_helmets()
 	if snow_t > 0.0:
 		_draw_snow_face()
@@ -1607,9 +1783,9 @@ func _draw() -> void:
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		if Game.space or Game.xmas:
 			y -= 10.0
-		elif Game.swiss or Game.lantern:
-			y -= 16.0   # über dem Fähnchen bzw. der Laterne
-		y += EnemyMotion.lift(self) if (perch_state == 1 or perch_state == 2) else 0.0
+		elif Game.swiss or Game.lantern or Game.diving:
+			y -= 16.0   # über dem Fähnchen, der Laterne bzw. der Taucherhaube
+		y += EnemyMotion.lift(self) if (perching()) else 0.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
 		DrawUtil.box(self, Rect2(-w / 2.0 - 1, y - 1, w + 2, 7), Color(0, 0, 0, 0.6))
 		DrawUtil.box(self, Rect2(-w / 2.0, y, w * ratio, 5), Color(1.6, 0.3, 0.3).lerp(Color(0.4, 1.6, 0.5), ratio))
@@ -2661,6 +2837,241 @@ func _draw_dragon_head() -> void:
 	if roaring:
 		for i in 3:
 			DrawUtil.dot(self, h + Vector2(46 + i * 10.0, 4 + sin(anim_t * 30.0 + i) * 3.0), 3.0 - i * 0.6, _c(Color(2.6, 1.6, 0.4, 0.8)))
+	_body()
+
+
+# ---------------------------------------------------------------- Bär, Fische, Rockkonzert
+
+## Braunbär: trottet auf allen vieren; auf einem Turm sitzt er aufrecht und klammert sich fest.
+func _draw_bear() -> void:
+	var brown := Color(0.46, 0.3, 0.18)
+	var dark := Color(0.32, 0.2, 0.11)
+	var muzzle := Color(0.72, 0.56, 0.38)
+	var g := gait_t * 8.0
+	if perch_state == 2:
+		# sitzend, Tatzen oben am Turm
+		_e(Vector2(-9, 4), Vector2(7, 5), dark)
+		_e(Vector2(9, 4), Vector2(7, 5), dark)
+		_e(Vector2(0, -14), Vector2(15, 18), brown)
+		_e(Vector2(2, -10), Vector2(9, 12), muzzle.darkened(0.15))
+		var claw := sin(anim_t * 6.0) * 2.0
+		for side: float in [-1.0, 1.0]:
+			DrawUtil.line(self, Vector2(side * 10, -24), Vector2(side * 17, -38 + claw * side), _c(brown), 7.0)
+			_e(Vector2(side * 17, -39 + claw * side), Vector2(4.5, 4), dark)
+		_head(Vector2(22, -13), sin(anim_t * 2.0) * 0.1, Vector2(-22, -26))
+	else:
+		for i in 4:
+			var x: float = [-15.0, -7.0, 8.0, 16.0][i]
+			var paw := _leg(Vector2(x, 2), Vector2(x, 16), g + i * PI * 0.5, 5.0, dark, 7.0, 2.0 if i < 2 else -1.5)
+			_e(paw, Vector2(4, 2.5), dark)
+		_e(Vector2(-25, -4), Vector2(4, 4), dark)
+		_e(Vector2(0, -2), Vector2(24, 15), brown)
+		_e(Vector2(-4, -12), Vector2(12, 7), brown.lightened(0.05))
+		_head(Vector2(14, -8), sin(g - 1.0) * 0.06 - wind_amount() * 0.1)
+	_e(Vector2(22, -13), Vector2(12, 11), brown)
+	for x: float in [16.0, 27.0]:
+		_e(Vector2(x, -23), Vector2(4.5, 4.5), brown)
+		_e(Vector2(x, -23), Vector2(2.2, 2.2), muzzle)
+	_e(Vector2(31, -9), Vector2(6.5, 5), muzzle)
+	_e(Vector2(36, -11), Vector2(2.6, 2.0), BLACK)
+	_eye(Vector2(25, -15), 1.7)
+	if act_amount() > 0.0 or perch_state == 2:
+		_e(Vector2(32, -5), Vector2(3, 1.6 + absf(sin(anim_t * 8.0))), Color(0.4, 0.1, 0.1))   # brummt
+	_body()
+
+
+## Fischschwanz, der hin und her schlägt.
+func _fish_tail(root: Vector2, size: Vector2, col: Color, speed: float = 10.0) -> void:
+	_part(root, sin(anim_t * speed) * 0.35)
+	_poly([root, root + Vector2(-size.x, -size.y), root + Vector2(-size.x * 0.75, 0), root + Vector2(-size.x, size.y)], col)
+	_body()
+
+
+## Clownfisch: orange mit weissen, schwarz gesäumten Streifen.
+func _draw_clownfish() -> void:
+	var orange := Color(1.0, 0.45, 0.1)
+	var white := Color(1.05, 1.05, 1.05)
+	_fish_tail(Vector2(-11, 0), Vector2(12, 8), orange, 12.0)
+	_poly([Vector2(-6, -7), Vector2(2, -14), Vector2(6, -7)], orange)
+	_e(Vector2(0, 0), Vector2(14, 9), orange)
+	for x: float in [-6.0, 4.0]:
+		_e(Vector2(x, 0), Vector2(3.4, 8.6), BLACK)
+		_e(Vector2(x, 0), Vector2(2.3, 8.0), white)
+	_poly([Vector2(-2, 6), Vector2(4, 12 + sin(anim_t * 9.0) * 2.0), Vector2(6, 6)], orange.darkened(0.1))
+	_head(Vector2(6, 0), sin(anim_t * 3.0) * 0.05)
+	_eye(Vector2(9, -2), 1.8)
+	DrawUtil.line(self, Vector2(12, 2), Vector2(14, 2.5), _c(Color(0.4, 0.15, 0.05)), 1.0)
+	_body()
+
+
+## Papageienfisch: türkis mit bunten Schuppen und einem schnabelartigen Maul.
+func _draw_parrotfish() -> void:
+	var body := Color(0.2, 0.72, 0.72)
+	_fish_tail(Vector2(-14, 0), Vector2(13, 10), Color(0.95, 0.45, 0.7), 9.0)
+	_poly([Vector2(-10, -8), Vector2(0, -15), Vector2(8, -9)], Color(0.95, 0.45, 0.7))
+	_e(Vector2(0, 0), Vector2(16, 10), body)
+	for i in 5:
+		DrawUtil.arc(self, Vector2(-8.0 + i * 4.5, -1.0 + (i % 2) * 3.0), 3.0, 0.3, PI - 0.3, 4, _c(Color(1.2, 0.9, 0.3)), 1.2)
+	_e(Vector2(2, 5), Vector2(10, 3.5), Color(0.5, 0.9, 0.8))
+	_head(Vector2(10, -2), sin(anim_t * 2.5) * 0.06)
+	_e(Vector2(16, 1), Vector2(4, 3.5), Color(0.92, 0.9, 0.82))   # Schnabel
+	DrawUtil.line(self, Vector2(13, 1.5), Vector2(19, 1.5), _c(Color(0.5, 0.5, 0.45)), 0.9)
+	_eye(Vector2(10, -3), 1.8, Color(0.05, 0.05, 0.1))
+	_body()
+
+
+## Anglerfisch: dunkel, grosses Maul mit spitzen Zähnen und leuchtender Köder an der Angel.
+func _draw_angler() -> void:
+	var skin := Color(0.28, 0.24, 0.32)
+	_fish_tail(Vector2(-14, 2), Vector2(10, 9), skin.darkened(0.2), 7.0)
+	_e(Vector2(0, 0), Vector2(17, 14), skin)
+	_e(Vector2(4, 6), Vector2(12, 6), skin.lightened(0.15))
+	_head(Vector2(6, -2), sin(anim_t * 2.0) * 0.05)
+	var gape := 0.3 + sin(anim_t * 2.4) * 0.15 + act_amount() * 0.4
+	_poly([Vector2(6, 4), Vector2(20, 2 - gape * 4.0), Vector2(20, 6 + gape * 8.0), Vector2(6, 9)], Color(0.15, 0.04, 0.08))
+	for i in 4:
+		_poly([Vector2(9 + i * 3.0, 3), Vector2(10.5 + i * 3.0, 7), Vector2(12 + i * 3.0, 3)], Color(1.5, 1.5, 1.4))
+	_eye(Vector2(9, -5), 2.2, Color(1.4, 1.6, 0.6))
+	# Angel mit Leuchtköder; blinkt hell beim Hypnotisieren
+	var tip := Vector2(24, -24) + Vector2(sin(anim_t * 2.0) * 3.0, cos(anim_t * 2.6) * 2.0)
+	DrawUtil.stroke(self, PackedVector2Array([Vector2(4, -12), Vector2(10, -24), tip]), _c(skin.lightened(0.2)), 1.6)
+	var glow := 1.5 + act_amount() * 2.0 + absf(sin(anim_t * 3.0)) * 0.6
+	_e(tip, Vector2(6, 6), Color(0.6 * glow, 1.2 * glow, 0.8 * glow, 0.35))
+	_e(tip, Vector2(3, 3), Color(1.2 * glow, 1.6 * glow, 1.0 * glow))
+	_body()
+
+
+## Hai: grau mit weissem Bauch, Rückenflosse; beim Zuschnappen klappt das Maul auf.
+func _draw_shark() -> void:
+	var grey := Color(0.45, 0.52, 0.62)
+	var belly := Color(0.88, 0.9, 0.92)
+	var biting := sprint_t > 0.0
+	_fish_tail(Vector2(-40, 0), Vector2(22, 18), grey.darkened(0.1), 6.0 if not biting else 12.0)
+	_poly([Vector2(-6, -12), Vector2(4, -32), Vector2(14, -12)], grey.darkened(0.1))   # Rückenflosse
+	_e(Vector2(0, 0), Vector2(44, 15), grey)
+	_e(Vector2(4, 6), Vector2(34, 7), belly)
+	_poly([Vector2(0, 8), Vector2(-10, 24), Vector2(10, 10)], grey.darkened(0.15))   # Brustflosse
+	for i in 3:
+		DrawUtil.line(self, Vector2(16 + i * 4.0, -4), Vector2(14 + i * 4.0, 5), _c(grey.darkened(0.3)), 1.4)
+	_head(Vector2(28, 0), sin(anim_t * 1.5) * 0.04)
+	var jaw := 0.4 if biting else 0.08 + wind_amount() * 0.3
+	_part(Vector2(26, 6), jaw)
+	_poly([Vector2(26, 6), Vector2(46, 4), Vector2(42, 10), Vector2(26, 11)], belly.darkened(0.1))
+	for i in 4:
+		_poly([Vector2(30 + i * 4.0, 5), Vector2(31.5 + i * 4.0, 2), Vector2(33 + i * 4.0, 5)], Color(1.6, 1.6, 1.6))
+	_body()
+	for i in 4:
+		_poly([Vector2(30 + i * 4.0, 4), Vector2(31.5 + i * 4.0, 7.5), Vector2(33 + i * 4.0, 4)], Color(1.6, 1.6, 1.6))
+	_eye(Vector2(34, -4), 2.0)
+	_body()
+
+
+## Buckelwal Timmy: gross, blaugrau, mit Kehlfurchen, langen Flossen und freundlichem Lächeln.
+func _draw_whale() -> void:
+	var blue := Color(0.26, 0.32, 0.46)
+	var light := Color(0.72, 0.76, 0.84)
+	_part(Vector2(-50, -2), sin(anim_t * 1.4) * 0.25)
+	_poly([Vector2(-50, -4), Vector2(-78, -22), Vector2(-70, -2), Vector2(-78, 18)], blue.darkened(0.1))
+	_body()
+	_e(Vector2(0, 0), Vector2(56, 24), blue)
+	_e(Vector2(8, 10), Vector2(42, 11), light)
+	for i in 6:
+		DrawUtil.line(self, Vector2(-14 + i * 8.0, 6), Vector2(-10 + i * 8.0, 18), _c(light.darkened(0.2)), 1.2)
+	# lange Brustflosse rudert langsam
+	_part(Vector2(4, 12), sin(anim_t * 1.8) * 0.3)
+	_poly([Vector2(0, 10), Vector2(-26, 40), Vector2(-18, 44), Vector2(10, 14)], blue.lightened(0.1))
+	_body()
+	_head(Vector2(30, -2), sin(anim_t * 1.2) * 0.03)
+	for i in 4:
+		DrawUtil.dot(self, Vector2(30 + i * 6.0, -14 + absf(i - 1.5) * 1.5), 2.2, _c(blue.darkened(0.25)))   # Höcker
+	_eye(Vector2(36, -2), 2.2)
+	DrawUtil.arc(self, Vector2(44, 2), 6.0, 0.3, 1.6, 5, _c(Color(0.15, 0.15, 0.25)), 1.6)   # Lächeln
+	_body()
+	if act_amount() > 0.0:
+		# Fontäne aus dem Blasloch
+		for i in 5:
+			var u := float(i) / 4.0
+			DrawUtil.dot(self, Vector2(20 + sin(anim_t * 8.0 + i) * 3.0, -26 - u * 40.0 * act_amount()), 5.0 - u * 2.0, Color(1.3, 1.7, 2.3, 0.7))
+
+
+## Gitarristin: wilde Mähne, Lederjacke, rote E-Gitarre; beim Solo spielt sie wie entfesselt.
+func _draw_guitarist() -> void:
+	var stopped := pause_t > 0.0
+	var g := gait_t * 7.0
+	var walk := sin(g)
+	var solo := shout_anim > 0.0
+	var skin := Color(0.95, 0.78, 0.66)
+	var leather := Color(0.12, 0.12, 0.15)
+	var hair := Color(0.6, 0.2, 0.7)
+	for side: float in [-1.0, 1.0]:
+		var lift := 0.0 if stopped else maxf(0.0, sin(g * side)) * 4.0
+		var foot := Vector2(side * 6.0 + walk * side * 6.0, 14.0 - lift)
+		DrawUtil.line(self, Vector2(side * 5, -32), foot, _c(Color(0.15, 0.2, 0.4)), 7.0)
+		_e(foot + Vector2(3, 1), Vector2(6, 3), Color(0.1, 0.1, 0.1))
+	DrawUtil.stroke(self, PackedVector2Array([Vector2(-12, -66), Vector2(-20, -50), Vector2(-14, -36)]), _c(hair.darkened(0.1)), 9.0)   # Haare hinten
+	_poly([Vector2(-12, -32), Vector2(12, -32), Vector2(11, -64), Vector2(-11, -64)], leather)
+	DrawUtil.line(self, Vector2(-2, -62), Vector2(-2, -34), _c(Color(0.7, 0.7, 0.75)), 1.2)   # Reissverschluss
+	# Gitarre quer vor dem Bauch, Hals nach vorne oben
+	var tilt := -0.5 + (sin(anim_t * 12.0) * 0.12 if solo else walk * 0.04)
+	_part(Vector2(0, -42), tilt)
+	_e(Vector2(-4, -40), Vector2(11, 8), Color(0.85, 0.1, 0.12))
+	_e(Vector2(4, -42), Vector2(7, 6), Color(0.85, 0.1, 0.12))
+	DrawUtil.line(self, Vector2(6, -42), Vector2(40, -42), _c(Color(0.35, 0.22, 0.12)), 3.5)
+	_poly([Vector2(40, -45), Vector2(48, -47), Vector2(48, -38), Vector2(40, -39)], Color(0.1, 0.1, 0.12))
+	_e(Vector2(-3, -41), Vector2(3, 2), Color(0.1, 0.1, 0.12))
+	_body()
+	var strum := Vector2(-2 + (sin(anim_t * 30.0) * 3.0 if solo else 0.0), -42)
+	DrawUtil.line(self, Vector2(-8, -60), strum, _c(leather.lightened(0.1)), 6.0)
+	_e(strum, Vector2(3, 3), skin)
+	var fret := Vector2(30, -48).rotated(0.0)
+	DrawUtil.line(self, Vector2(8, -60), fret, _c(leather.lightened(0.1)), 6.0)
+	_e(fret, Vector2(3, 3), skin)
+	var h := Vector2(8, -74)
+	_head(h + Vector2(0, 10), (sin(anim_t * 14.0) * 0.18 if solo else sin(g) * 0.04))
+	for p: Vector2 in [Vector2(-10, -8), Vector2(-4, -14), Vector2(4, -14), Vector2(-12, 2), Vector2(10, -10)]:
+		_e(h + p, Vector2(9, 9), hair)
+	_e(h, Vector2(10, 11), skin)
+	_eye(h + Vector2(5, -2), 1.5)
+	if solo:
+		_e(h + Vector2(7, 5), Vector2(3, 3), Color(0.4, 0.05, 0.1))
+	else:
+		DrawUtil.line(self, h + Vector2(4, 5), h + Vector2(9, 5), _c(Color(0.7, 0.2, 0.3)), 1.6)
+	_body()
+
+
+## Drummer: lange Haare, ärmelloses Shirt, umgehängte Marschtrommel und zwei Sticks.
+func _draw_drummer() -> void:
+	var stopped := pause_t > 0.0
+	var g := gait_t * 6.0
+	var walk := sin(g)
+	var solo := shout_anim > 0.0
+	var skin := Color(0.92, 0.74, 0.6)
+	var shirt := Color(0.1, 0.1, 0.12)
+	for side: float in [-1.0, 1.0]:
+		var lift := 0.0 if stopped else maxf(0.0, sin(g * side)) * 4.0
+		var foot := Vector2(side * 6.0 + walk * side * 6.0, 14.0 - lift)
+		DrawUtil.line(self, Vector2(side * 6, -30), foot, _c(Color(0.3, 0.35, 0.5)), 8.0)
+		_e(foot + Vector2(3, 1), Vector2(6, 3), Color(0.1, 0.1, 0.1))
+	_poly([Vector2(-13, -30), Vector2(13, -30), Vector2(12, -64), Vector2(-12, -64)], shirt)
+	DrawUtil.line(self, Vector2(-10, -64), Vector2(10, -34), _c(Color(0.75, 0.75, 0.8)), 2.0)   # Gurt
+	# Trommel vor dem Bauch
+	_e(Vector2(10, -36), Vector2(13, 10), Color(0.85, 0.85, 0.9))
+	_e(Vector2(10, -42), Vector2(13, 5), Color(0.98, 0.98, 0.95))
+	for i in 4:
+		DrawUtil.line(self, Vector2(0 + i * 6.0, -40), Vector2(3 + i * 6.0, -28), _c(Color(1.3, 1.0, 0.3)), 1.2)
+	# Arme mit Sticks: beim Solo wirbeln sie
+	for k in 2:
+		var ph := anim_t * (26.0 if solo else 5.0) + k * PI
+		var hand := Vector2(4 + k * 10.0, -48 - absf(sin(ph)) * (10.0 if solo else 3.0))
+		DrawUtil.line(self, Vector2(-6 + k * 12.0, -60), hand, _c(skin), 5.0)
+		DrawUtil.line(self, hand, hand + Vector2.from_angle(-0.4 + sin(ph) * 0.6) * 16.0, _c(Color(0.9, 0.75, 0.5)), 2.2)
+	var h := Vector2(6, -74)
+	_head(h + Vector2(0, 10), (sin(anim_t * 16.0) * 0.22 if solo else sin(g) * 0.04) - wind_amount() * 0.15)
+	DrawUtil.stroke(self, PackedVector2Array([h + Vector2(-8, -8), h + Vector2(-14, 6), h + Vector2(-12, 18)]), _c(Color(0.12, 0.1, 0.1)), 8.0)
+	_e(h, Vector2(10, 11), skin)
+	_e(h + Vector2(-2, -8), Vector2(11, 5), Color(0.12, 0.1, 0.1))
+	_eye(h + Vector2(5, -2), 1.5)
+	_e(h + Vector2(7, 5), Vector2(2.5, 1.5 + (absf(sin(anim_t * 10.0)) * 1.5 if solo else 0.0)), Color(0.4, 0.1, 0.1))
 	_body()
 
 

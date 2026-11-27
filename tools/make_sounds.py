@@ -5,7 +5,8 @@ Aufruf (im Projektordner):  python tools/make_sounds.py [--only-space]
 1. Schneidet die Originale zu, normalisiert sie und speichert sie als OGG in assets/sounds/.
    Dauerschleifen (Rasenmäher, Reggae) bekommen eine Überblendung, damit die Naht nicht hörbar ist.
 2. Erzeugt für jeden Effekt eine "Weltraum"-Variante in assets/sounds/space/
-   (Flanger + Echo + Hall) - die werden auf der Mond-Karte abgespielt.
+   (Flanger + Echo + Hall) - die werden auf der Mond-Karte abgespielt -
+   und eine "Unterwasser"-Variante in assets/sounds/water/ (dumpf, blubbernd).
    Musik bleibt ohne Effekt.
 Benötigt ffmpeg im PATH und numpy.
 """
@@ -16,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "Sounds")
 DST = os.path.join(ROOT, "assets", "sounds")
 SPACE = os.path.join(DST, "space")
+WATER = os.path.join(DST, "water")
 SR = 44100
 
 # Name im Spiel: (Quelldatei, Start, Ende, Lautheit LUFS, Schleife?[, Filter vorab])
@@ -66,7 +68,17 @@ CLIPS = {
     "bat": ("Gegner - Fledermaus.mp3", 0.2, 1.6, -17, False),
     "owl_1": ("Gegner - Eule.mp3", 0.4, 1.6, -16, False),
     "owl_2": ("Gegner - Eule.mp3", 3.7, 5.2, -16, False),
-    "gong": ("Turm - Gong.mp3", 0.98, 5.5, -15, False),
+    "gong": ("Turm - Gong.mp3", 0.95, 5.6, -15, False, "afade=t=out:st=3.6:d=1.0"),
+    "bear": ("Gegner - Bär.mp3", 0.05, 1.1, -14, False),
+    "clownfish": ("Gegner - Clownfisch.mp3", 0.0, 1.15, -17, False),
+    "parrotfish": ("Gegner - Papageienfisch.mp3", 0.55, 1.75, -17, False),
+    "angler": ("Gegner - Anglerfisch.mp3", 5.0, 8.7, -24, True),
+    "splash": ("Gegner - Fische (Platschen).mp3", 0.3, 1.3, -16, False),
+    "whale": ("Boss - Buckelwal Timmy.wav", 0.2, 1.35, -12, False),
+    "shark": ("Boss - Hai.mp3", 0.0, 12.0, -18, True),
+    "drums": ("Boss - Drummer.mp3", 2.0, 18.0, -17, True),
+    "riff": ("Boss - Gitarristin (Riff).mp3", 1.1, 5.6, -13, False, "afade=t=out:st=3.8:d=0.7"),
+    "guitar_yeah": ("Boss - Gitarristin (Yeah).mp3", 0.0, 1.95, -12, False),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
     "alphorn_2": ("Boss - Alphornbläser.mp3", 17.4, 21.85, -13, False, "afade=t=out:st=3.5:d=0.95"),
@@ -88,10 +100,12 @@ MUSIC = {
     "music_dino": ("Musik - Urzeit.mp3", 1.418, 27.93),        # ab dem ersten Schlag, 14 Takte (~127 BPM)
     "music_alp": ("Musik - Alp.mp3", 0.0, 21.864),
     "music_china": ("Musik - China.mp3", 0.0, 26.044),
+    "music_rock": ("Musik - Rockkonzert.mp3", 0.0, 129.17),
+    "music_ocean": ("Musik - Unterwasser.mp3", 0.0, 120.0),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
-LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon"}
-NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china"}
+LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler"}
+NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean"}
 
 
 def run(args):
@@ -165,6 +179,24 @@ def make_space(names=None):
         print("space", name)
 
 
+def make_water(names=None):
+    """Unter Wasser: dumpf (Tiefpass), leicht schwankend und etwas hallend wie in einem Becken."""
+    os.makedirs(WATER, exist_ok=True)
+    for f in sorted(os.listdir(DST)):
+        if not f.endswith(".ogg"):
+            continue
+        name = f[:-4]
+        if name in NO_SPACE or (names and name not in names):
+            continue
+        src = os.path.join(DST, f)
+        out = os.path.join(WATER, f)
+        fx = "lowpass=f=900,lowpass=f=1400,vibrato=f=4:d=0.12,chorus=0.6:0.9:45|65:0.35|0.3:0.3|0.45:1.5|1.1"
+        if name not in LOOPS:
+            fx = "apad=pad_dur=0.4," + fx + ",aecho=0.8:0.6:70|140:0.3|0.15"
+        run(["-i", src, "-af", fx + ",volume=4dB,alimiter=limit=0.95", "-ac", "1", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "4", out])
+        print("water", name)
+
+
 if __name__ == "__main__":
     # Optional: Namen angeben, um nur diese Clips (und ihre Weltraum-Varianten) neu zu erzeugen
     names = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -174,3 +206,4 @@ if __name__ == "__main__":
     if "--only-space" not in sys.argv:
         make_clips()
     make_space(names)
+    make_water(names)

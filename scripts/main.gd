@@ -10,20 +10,20 @@ const WAVES := [
 	[["mouse", 10, 0.5], ["BOSS", 1, 1.0], ["duck", 3, 1.2], ["kitten", 8, 0.5]],
 	[["raccoon", 4, 1.4], ["snail", 3, 1.2], ["mouse", 12, 0.5], ["bat", 6, 0.4], ["marmot", 3, 1.6], ["terrier", 2, 2.0], ["cow", 1, 1.0]],
 	[["beaver", 3, 2.0], ["crow", 10, 0.6], ["cloud", 1, 1.0], ["cow", 1, 1.0], ["bees", 3, 1.5], ["kitten", 10, 0.4]],
-	[["mouse", 12, 0.5], ["BOSS", 1, 1.0], ["raccoon", 4, 1.2], ["owl", 2, 2.0], ["snail", 4, 1.0], ["marmot", 4, 1.2]],
+	[["mouse", 12, 0.5], ["BOSS", 1, 1.0], ["raccoon", 4, 1.2], ["owl", 2, 2.0], ["bear", 1, 2.0], ["snail", 4, 1.0], ["marmot", 4, 1.2]],
 	[["crow", 14, 0.5], ["chicken", 8, 0.5], ["marmot", 6, 1.0], ["raccoon", 6, 1.0], ["duck", 4, 1.0], ["cow", 2, 4.0], ["beaver", 4, 1.5], ["kitten", 12, 0.35]],
 	[["snail", 5, 0.8], ["mouse", 26, 0.28], ["bat", 10, 0.3], ["terrier", 5, 1.4], ["cow", 2, 4.0], ["bees", 5, 1.0], ["raccoon", 4, 1.0]],
-	[["terrier", 4, 1.2], ["BOSS", 1, 1.0], ["beaver", 5, 1.4], ["cloud", 1, 1.0], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
+	[["terrier", 4, 1.2], ["BOSS", 1, 1.0], ["beaver", 5, 1.4], ["bear", 2, 2.0], ["cloud", 1, 1.0], ["crow", 10, 0.6], ["marmot", 6, 1.0]],
 	[["kitten", 24, 0.25], ["duck", 6, 0.8], ["owl", 3, 1.6], ["raccoon", 10, 0.7], ["cow", 3, 3.5], ["marmot", 10, 0.6], ["bees", 6, 0.9], ["crow", 16, 0.35], ["terrier", 6, 1.0]],
 	[["kitten", 12, 0.4], ["terrier", 6, 1.0], ["BOSS", 1, 1.0], ["marmot", 8, 0.7], ["bees", 6, 0.9],
 		["crow", 18, 0.35], ["snail", 4, 0.8], ["raccoon", 8, 0.8], ["beaver", 4, 1.2]],
-	[["snail", 8, 0.6], ["mouse", 30, 0.22], ["bat", 14, 0.25], ["chicken", 12, 0.35], ["cloud", 2, 4.0], ["owl", 3, 1.5], ["cow", 3, 3.0], ["beaver", 6, 1.2], ["bees", 8, 0.7]],
+	[["snail", 8, 0.6], ["mouse", 30, 0.22], ["bat", 14, 0.25], ["chicken", 12, 0.35], ["cloud", 2, 4.0], ["owl", 3, 1.5], ["bear", 2, 1.8], ["cow", 3, 3.0], ["beaver", 6, 1.2], ["bees", 8, 0.7]],
 	[["crow", 20, 0.3], ["BOSS", 1, 1.0], ["kitten", 20, 0.3], ["terrier", 8, 0.9], ["cow", 3, 3.0]],
-	[["marmot", 14, 0.5], ["duck", 8, 0.6], ["raccoon", 12, 0.6], ["snail", 8, 0.6], ["beaver", 8, 1.0], ["cow", 4, 2.5], ["bees", 8, 0.7]],
+	[["marmot", 14, 0.5], ["duck", 8, 0.6], ["raccoon", 12, 0.6], ["bear", 3, 1.5], ["snail", 8, 0.6], ["beaver", 8, 1.0], ["cow", 4, 2.5], ["bees", 8, 0.7]],
 	[["mouse", 30, 0.2], ["BOSS", 1, 1.0], ["terrier", 10, 0.8], ["owl", 4, 1.2], ["crow", 20, 0.3], ["cow", 4, 2.5]],
 	[["kitten", 30, 0.2], ["cloud", 2, 4.0], ["bat", 18, 0.2], ["chicken", 14, 0.3], ["snail", 10, 0.5], ["raccoon", 14, 0.5], ["cow", 5, 2.0], ["marmot", 14, 0.5],
 		["bees", 10, 0.6], ["beaver", 8, 0.9]],
-	[["terrier", 10, 0.7], ["BOSS", 1, 1.0], ["crow", 24, 0.25], ["cow", 5, 2.0], ["BOSS", 1, 6.0],
+	[["terrier", 10, 0.7], ["BOSS", 1, 1.0], ["crow", 24, 0.25], ["bear", 3, 1.2], ["cow", 5, 2.0], ["BOSS", 1, 6.0],
 		["raccoon", 12, 0.5], ["owl", 4, 1.0], ["duck", 10, 0.5], ["cloud", 2, 3.0], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
 ]
 ## Kurzes Spiel: so viel vom Wert der übersprungenen Wellen gibt es als Bonus.
@@ -134,7 +134,7 @@ var endless_shown := -1
 ## Endlos-Phase: Gewichtung der normalen Gegner und die möglichen Endgegner
 const ENDLESS_MIX := {"mouse": 3.0, "kitten": 3.0, "crow": 2.0, "raccoon": 2.0, "marmot": 2.0,
 	"terrier": 1.5, "beaver": 1.5, "bees": 1.5, "snail": 1.5, "cow": 0.8,
-	"chicken": 2.0, "duck": 1.5, "cloud": 0.35, "bat": 2.0, "owl": 0.8}
+	"chicken": 2.0, "duck": 1.5, "cloud": 0.35, "bat": 2.0, "owl": 0.8, "bear": 0.8}
 var boss_bag: Array = []   ## gemischte Endgegner, damit sich keiner wiederholt, bevor alle dran waren
 var template := 0          ## Vorlage der aktuellen Welle
 
@@ -179,7 +179,10 @@ func _ready() -> void:
 	Game.scarf = map.get("scarf", false)
 	Game.swiss = map.get("swiss", false)
 	Game.lantern = map.get("lantern", false)
-	Sfx.set_space(Game.space)
+	Game.facepaint = map.get("facepaint", false)
+	Game.diving = map.get("diving", false)
+	Game.rock = map.get("rock", false)
+	Sfx.set_variant(Game.space, Game.diving)
 	Sfx.set_music(map.get("music", "lullaby"))
 
 	speedy = Speedy.new()
@@ -370,6 +373,28 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 14.0
 			p.scale_amount_min = 0.04
 			p.scale_amount_max = 0.1
+		"confetti":
+			# Konfetti und Bühnennebel-Funkeln
+			col = Color(2.2, 1.4, 2.2, 0.8)
+			p.amount = 45
+			p.lifetime = 9.0
+			p.direction = Vector2(0.2, 1)
+			p.initial_velocity_min = 10.0
+			p.initial_velocity_max = 24.0
+			p.scale_amount_min = 0.05
+			p.scale_amount_max = 0.11
+			p.hue_variation_min = -0.5
+			p.hue_variation_max = 0.5
+		"bubbles":
+			# Luftblasen steigen auf
+			col = Color(1.3, 1.7, 2.2, 0.6)
+			p.amount = 40
+			p.lifetime = 10.0
+			p.direction = Vector2(0.05, -1)
+			p.initial_velocity_min = 12.0
+			p.initial_velocity_max = 30.0
+			p.scale_amount_min = 0.05
+			p.scale_amount_max = 0.14
 		"petals":
 			# Kirschblüten rieseln herab
 			col = Color(2.2, 1.3, 1.6, 0.8)
@@ -663,8 +688,8 @@ func _spawn(type_id: String) -> void:
 	var c := curve
 	if type_id == "cloud":
 		c = _flight_curve(Vector2(randf_range(-40.0, 30.0), -120.0))  # bleibt über Speedy stehen
-	elif Enemy.TYPES[type_id]["flying"] and type_id != "ufo":
-		c = _flight_curve()   # das Ufo fliegt dem Weg entlang
+	elif Enemy.TYPES[type_id]["flying"] and not Enemy.PATH_FLYERS.has(type_id):
+		c = _flight_curve()   # Ufo, Hai und Wal ziehen dem Weg entlang
 	var hp := hp_mult
 	if Enemy.TYPES[type_id].get("boss", false):
 		# Spätere Endgegner werden auf Mittel und Schwer immer zäher
@@ -729,6 +754,18 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.4)
 		"dragon":
 			Fx.float_text(Vector2(640, 170), L.t("DRAGON_START"), Color(2.4, 1.5, 0.4), 24, 40, 2.2)
+			Game.shake(0.5)
+		"shark":
+			Fx.float_text(Vector2(640, 170), L.t("SHARK_START"), Color(1.4, 1.8, 2.4), 24, 40, 2.2)
+			Game.shake(0.4)
+		"whale":
+			Fx.float_text(Vector2(640, 170), L.t("WHALE_START"), Color(1.4, 1.9, 2.6), 26, 40, 2.2)
+			Game.shake(0.6)
+		"guitarist":
+			Fx.float_text(Vector2(640, 170), L.t("GUITARIST_START"), Color(2.4, 1.2, 2.0), 24, 40, 2.2)
+			Game.shake(0.4)
+		"drummer":
+			Fx.float_text(Vector2(640, 170), L.t("DRUMMER_START"), Color(2.4, 1.6, 0.6), 24, 40, 2.2)
 			Game.shake(0.5)
 
 

@@ -1,8 +1,8 @@
 extends SceneTree
-## Bilder der neuen Inhalte zum Anschauen (mit Fenster starten):
+## Bilder neuer Inhalte zum Anschauen (mit Fenster starten):
 ##   godot --path . --resolution 1600x900 -s tests/shots_new.gd -- <ausgabeordner>
-## Alp mit Alphornbläser und Kühen, China mit Festdrache, Eule auf einem Turm, Gong,
-## Turmauswahl mit allen Türmen und die Weltrangliste ohne Verbindung.
+## Je Szene: Karte, Welle, Gegner mit Wegstrecke (Endgegner werden direkt gesetzt),
+## Türme, auf die sich ein Bär bzw. eine Eule setzt, und Bildzeitpunkt.
 
 var out := "user://shots"
 var step := -1
@@ -11,7 +11,13 @@ var main
 var Game
 
 const SCENES := [
-	["alp", "alp", 4], ["china", "china", 6], ["loadout", "china", 0], ["board", "garden", 0],
+	{"name": "rock", "map": "rock", "wave": 6, "spawn": [["guitarist", 700.0], ["drummer", 1350.0], ["bat", 0.0], ["bat", 0.0]],
+		"perch": [["bear", 7]], "shot": 300},
+	{"name": "ocean", "map": "ocean", "wave": 6, "spawn": [["shark", 640.0], ["whale", 1250.0], ["crow", 0.0], ["duck", 0.0], ["owl", 0.0], ["crow", 0.0]],
+		"perch": [["bear", 5]], "shot": 320},
+	{"name": "whale_pop", "map": "ocean", "wave": 3, "spawn": [["whale", 900.0]], "perch": [], "shot": 150, "kill_at": 110},
+	{"name": "bear_sit", "map": "rock", "wave": 2, "spawn": [], "perch": [["bear", 7], ["owl", 3]], "shot": 110},
+	{"name": "loadout", "map": "rock", "wave": -1, "spawn": [], "perch": [], "shot": 40},
 ]
 
 
@@ -33,58 +39,50 @@ func _next() -> void:
 	var g = root.get_node("Game")
 	g.persist = false
 	g.campaign = false
-	g.show_setup = SCENES[step][0] == "board"
-	g.pending_map = SCENES[step][1]
+	g.show_setup = false
+	g.pending_map = SCENES[step]["map"]
 	change_scene_to_file("res://scenes/main.tscn")
 
 
 func _process(_d: float) -> bool:
 	frames += 1
-	var name: String = SCENES[step][0]
+	var sc: Dictionary = SCENES[step]
 	if frames == 4:
 		main = current_scene
 		Game = root.get_node("Game")
 		Game.persist = false
-		if name == "board":
-			main.hud.show_leaderboard()
+		Game.add_treats(9000)
+		Game.loadout = ["flak", "gong", "catnip", "yarn", "laser"]
+		var plan := {0: ["flak", 2], 2: ["gong", 1], 3: ["yarn", 1], 5: ["flak", 1], 6: ["laser", 1], 7: ["yarn", 2], 9: ["flak", 0]}
+		for i in plan:
+			main.selected_spot = i
+			main._on_build(plan[i][0])
+			for k in plan[i][1]:
+				main._on_upgrade()
+		main._deselect()
+		if sc["wave"] < 0:
+			main.hud.show_loadout()
 		else:
-			main._on_setup_play()
-			Game.add_treats(9000)
-			Game.loadout = ["gong", "catnip", "portal", "yarn", "laser"]
-			var plan := {0: ["gong", 2], 2: ["catnip", 2], 3: ["yarn", 1], 5: ["gong", 0], 6: ["portal", 1], 7: ["laser", 1], 9: ["yarn", 2]}
-			for i in plan:
-				main.selected_spot = i
-				main._on_build(plan[i][0])
-				for k in plan[i][1]:
-					main._on_upgrade()
-			main._deselect()
-			if name == "loadout":
-				main.hud.show_loadout()
-			else:
-				Game.wave = SCENES[step][2]
-				main._start_wave()
-	if frames == 30 and name == "alp":
-		main.hp_mult = 3.0
-		main._spawn("alphorn")
-		var boss = _last("alphorn")
-		boss.progress = 820.0
-		boss.ability_t = 3.6
-		_spawn_owl_on(6)
-		for i in 4:
-			main._spawn("bat")
-	if frames == 30 and name == "china":
-		main.hp_mult = 3.0
-		main._spawn("dragon")
-		var head = _last("dragon")
-		head.progress = 1180.0
-		head.ability_t = 4.2
-		_spawn_owl_on(3)
-	var shot_at := 280 if name in ["alp", "china"] else (200 if name == "board" else 40)
-	if frames == shot_at:
-		var img := root.get_texture().get_image()
-		img.save_png(out + "/" + name + ".png")
-		print("Bild ", name)
-	if frames == shot_at + 2:
+			Game.wave = sc["wave"]
+			main._start_wave()
+	if frames == 30:
+		main.hp_mult = 4.0
+		for s in sc["spawn"]:
+			main._spawn(s[0])
+			if s[1] > 0.0:
+				var e = _last(main.map.get("swap", {}).get(s[0], s[0]))
+				e.progress = s[1]
+				e.ability_t = 3.0 + randf()
+		for p in sc["perch"]:
+			_perch(p[0], p[1])
+	if sc.has("kill_at") and frames == sc["kill_at"]:
+		var w = _last("whale")
+		if w != null:
+			w.take_damage(999999.0)
+	if frames == sc["shot"]:
+		root.get_texture().get_image().save_png(out + "/" + sc["name"] + ".png")
+		print("Bild ", sc["name"])
+	if frames == sc["shot"] + 2:
 		_next()
 	return false
 
@@ -97,11 +95,12 @@ func _last(type_id: String):
 	return found
 
 
-func _spawn_owl_on(spot: int) -> void:
-	main._spawn("owl")
-	var owl = _last("owl")
+func _perch(type_id: String, spot: int) -> void:
+	main._spawn(type_id)
+	var e = _last(type_id)
 	var t = main.spots[spot]["tower"]
-	owl.perch_tower = t
-	owl.perch_state = 1
-	owl.swoop_from = t.global_position + Vector2(-120, -140)
-	owl.position = owl.swoop_from
+	e.progress = main.curve.get_closest_offset(t.global_position)
+	e.position = e._sample(e.progress)
+	e.perch_tower = t
+	e.perch_state = 1
+	e.swoop_from = e.position

@@ -5,7 +5,8 @@ hier steht der ursprüngliche Dateiname (Quelle/Urheber für die Lizenzprüfung)
 die daraus erzeugte Datei in `assets/sounds/`.
 
 Zuschneiden und Umwandeln: `python tools/make_sounds.py` (neuere Sounds) -
-die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
+die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`, die
+Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 
 | Datei | Ursprünglicher Name | Im Spiel |
 |---|---|---|
@@ -70,7 +71,19 @@ die Weltraum-Varianten für den Mond landen in `assets/sounds/space/`.
 | Gegner - Eule.mp3 | Owl.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | owl_1, owl_2 |
 | Boss - Alphornbläser.mp3 | Alphorn.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | alphorn_1, alphorn_2 |
 | Boss - Festdrache (Trommeln).mp3 | Dragon.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | dragon (Schleife) |
-| Turm - Gong.mp3 | Gong.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | gong |
+| Turm - Gong.mp3 | Gong.mp3 (neue Fassung, vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | gong |
+| Gegner - Bär.mp3 | Bear.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | bear |
+| Gegner - Clownfisch.mp3 | Clown Fish.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | clownfish |
+| Gegner - Papageienfisch.mp3 | Parrot Fish.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | parrotfish |
+| Gegner - Anglerfisch.mp3 | Angler Fish.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | angler (Schleife) |
+| Gegner - Fische (Platschen).mp3 | Fish Splash.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | splash |
+| Boss - Buckelwal Timmy.wav | Timmy.wav (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | whale |
+| Boss - Hai.mp3 | Shark.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | shark (Schleife) |
+| Boss - Drummer.mp3 | Drummer.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | drums (Schleife) |
+| Boss - Gitarristin (Riff).mp3 | Guitarist.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | riff |
+| Boss - Gitarristin (Yeah).mp3 | Yeah Guitarist.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | guitar_yeah |
+| Musik - Rockkonzert.mp3 | Rock Concert Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_rock |
+| Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
 | Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |
 | Gegner - Huhn (Gackern).mp3 | Chicken.mp3 | chicken |

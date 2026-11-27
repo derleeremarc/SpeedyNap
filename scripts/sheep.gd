@@ -84,6 +84,9 @@ func _draw() -> void:
 ## Zeichnet ein Schaf (auch fürs Icon im HUD verwendet).
 static func paint(ci: CanvasItem, o: Vector2, s: float, leg_phase: float, tucked: bool, ear: float = 0.0) -> void:
 	var black := Color(0.12, 0.12, 0.14)
+	# beim Rockkonzert ist das Schaf schwarz
+	var outline := Color(0.05, 0.05, 0.07) if Game.rock else Color(0.62, 0.62, 0.72)
+	var fleece := Color(0.2, 0.19, 0.23) if Game.rock else Color(0.97, 0.97, 1.0)
 	for i in 4:
 		var x: float = [-12.0, -5.0, 6.0, 13.0][i]
 		var swing := 0.0 if tucked else sin(leg_phase + i * PI * 0.5) * 4.0
@@ -91,10 +94,10 @@ static func paint(ci: CanvasItem, o: Vector2, s: float, leg_phase: float, tucked
 		ci.draw_line(o + Vector2(x, 6) * s, o + foot * s, black, 4.0 * s, true)
 	var wool := [Vector2(-14, -2), Vector2(-5, -9), Vector2(7, -8), Vector2(14, 0), Vector2(4, 5), Vector2(-8, 5), Vector2(0, -2)]
 	for w in wool:
-		ci.draw_circle(o + w * s, 11.5 * s, Color(0.62, 0.62, 0.72), true, -1.0, true)
+		ci.draw_circle(o + w * s, 11.5 * s, outline, true, -1.0, true)
 	for w in wool:
-		ci.draw_circle(o + w * s, 10.0 * s, Color(0.97, 0.97, 1.0), true, -1.0, true)
+		ci.draw_circle(o + w * s, 10.0 * s, fleece, true, -1.0, true)
 	ci.draw_colored_polygon(DrawUtil.ellipse(o + Vector2(21, -6) * s, Vector2(8, 6.5) * s, 0.3), black)
 	ci.draw_colored_polygon(DrawUtil.ellipse(o + Vector2(16, -12) * s, Vector2(5, 2.5) * s, -0.5 + ear), black)
-	ci.draw_circle(o + Vector2(18, -13) * s, 4.0 * s, Color(0.97, 0.97, 1.0), true, -1.0, true)
+	ci.draw_circle(o + Vector2(18, -13) * s, 4.0 * s, fleece, true, -1.0, true)
 	ci.draw_circle(o + Vector2(23, -8) * s, 1.6 * s, Color(1, 1, 1), true, -1.0, true)

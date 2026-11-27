@@ -132,10 +132,53 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		scarf(ci, c, r, swing)
 	elif Game.swiss:
 		swiss_flag(ci, c, r, swing)
+	elif Game.facepaint:
+		rock_paint(ci, c, r)
+	elif Game.diving:
+		diving_helmet(ci, c, r)
 	elif Game.lantern:
 		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
 		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
 		paper_lantern(ci, tip, clampf(r.x / 15.0, 0.5, 1.6), swing * 0.8)
+
+
+## Rockstar-Schminke: weiss gepudertes Gesicht, schwarzer Stern um das vordere Auge,
+## ein schwarzer Flügel über dem hinteren.
+static func rock_paint(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	disc(ci, c + Vector2(r.x * 0.15, r.y * 0.05), r * 0.78, Color(1.0, 1.0, 1.0, 0.55))
+	var eye := c + Vector2(r.x * 0.38, -r.y * 0.15)
+	var star := PackedVector2Array()
+	for i in 11:
+		var rad := r.x * (0.5 if i % 2 == 0 else 0.24)
+		star.append(eye + Vector2.from_angle(-PI / 2.0 + i * TAU / 10.0) * rad)
+	stroke(ci, star, Color(0.02, 0.02, 0.03, 0.95), maxf(1.2, r.x * 0.12))
+	var back := c + Vector2(-r.x * 0.12, -r.y * 0.22)
+	fill(ci, PackedVector2Array([back + Vector2(-r.x * 0.3, -r.y * 0.25), back + Vector2(r.x * 0.12, -r.y * 0.05),
+		back + Vector2(-r.x * 0.05, r.y * 0.18)]), Color(0.02, 0.02, 0.03, 0.85))
+	line(ci, c + Vector2(r.x * 0.55, r.y * 0.45), c + Vector2(r.x * 0.8, r.y * 0.4), Color(0.02, 0.02, 0.03, 0.8), maxf(1.0, r.x * 0.1))
+
+
+## Taucherhaube aus Messing mit rundem Sichtfenster, Schrauben und aufsteigenden Blasen.
+static func diving_helmet(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	var brass := Color(0.95, 0.65, 0.25)
+	var rr := r * 1.08
+	disc(ci, c, rr, Color(0.6, 0.9, 1.1, 0.14))
+	stroke(ci, closed(ellipse(c, rr, 0.0, 22)), brass, maxf(2.0, r.x * 0.2))
+	stroke(ci, closed(ellipse(c + Vector2(r.x * 0.12, 0), r * 0.68, 0.0, 18)), brass.darkened(0.15), maxf(1.2, r.x * 0.1))
+	for i in 6:
+		dot(ci, c + Vector2(r.x * 0.12, 0) + Vector2.from_angle(i * TAU / 6.0) * r * 0.68, maxf(1.0, r.x * 0.08), brass.lightened(0.3))
+	var shine := PackedVector2Array()
+	for i in 6:
+		var a := lerpf(-2.6, -1.8, i / 5.0)
+		shine.append(c + Vector2(cos(a) * rr.x * 0.75, sin(a) * rr.y * 0.75))
+	stroke(ci, shine, Color(1.8, 1.9, 2.2, 0.6), maxf(1.5, r.x * 0.12))
+	line(ci, c + Vector2(-rr.x * 0.7, rr.y * 0.92), c + Vector2(rr.x * 0.7, rr.y * 0.92), brass.darkened(0.2), maxf(3.0, r.y * 0.3))
+	# Blasen steigen aus dem Ventil oben
+	var t := Time.get_ticks_msec() / 1000.0 + float(ci.get_instance_id() % 7)
+	for i in 3:
+		var u := fposmod(t * 0.6 + i / 3.0, 1.0)
+		var p := c + Vector2(r.x * 0.3 + sin(u * 9.0 + i) * 3.0, -rr.y - 2.0 - u * r.y * 1.6)
+		ci.draw_arc(p, maxf(1.5, r.x * 0.12) * (0.6 + u * 0.6), 0.0, TAU, 8, Color(1.4, 1.8, 2.3, 0.7 * (1.0 - u)), 1.2, true)
 
 
 ## Schweizerfähnchen an einem Stäbchen hinter dem Kopf; es flattert nach hinten.

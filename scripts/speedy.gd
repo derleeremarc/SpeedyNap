@@ -253,6 +253,25 @@ func _draw_bed_back() -> void:
 			for c in [Vector2(-78, 16), Vector2(78, 16)]:
 				draw_line(c, c + Vector2(0, 18), Color(1.3, 0.95, 0.3), 3.0, true)
 				DrawUtil.dot(self, c + Vector2(0, 20), 4.0, Color(1.3, 0.95, 0.3))
+		"amp":
+			# Lautsprecherbox mit Gitterbespannung und Leuchtknöpfen
+			draw_rect(Rect2(-88, -22, 176, 60), Color(0.08, 0.08, 0.1))
+			draw_rect(Rect2(-82, -16, 164, 48), Color(0.18, 0.18, 0.22))
+			for k in 8:
+				draw_line(Vector2(-80, -12 + k * 6), Vector2(80, -12 + k * 6), Color(0.12, 0.12, 0.15), 2.0)
+			draw_rect(Rect2(-88, -30, 176, 10), Color(0.75, 0.6, 0.3))
+			for k in 5:
+				DrawUtil.dot(self, Vector2(-60 + k * 30, -25), 3.0, Color(0.2, 0.2, 0.22))
+			DrawUtil.dot(self, Vector2(70, -25), 3.0, Color(2.4, 0.4, 0.3))
+		"shell":
+			# grosse Muschel, darin eine Perle
+			_e(Vector2(0, 18), Vector2(92, 30), Color(0.75, 0.55, 0.6))
+			for k in 9:
+				var a := PI + (k + 0.5) * PI / 9.0
+				draw_line(Vector2(0, 30), Vector2(cos(a) * 88.0, 26.0 + sin(a) * 30.0), Color(0.62, 0.42, 0.48), 3.0, true)
+			_e(Vector2(0, 12), Vector2(80, 22), Color(0.95, 0.78, 0.82))
+			_e(Vector2(66, 22), Vector2(10, 10), Color(1.5, 1.5, 1.6))
+			_e(Vector2(63, 19), Vector2(3, 3), Color(2.2, 2.2, 2.3))
 		"pillow":
 			_e(Vector2(0, 14), Vector2(84, 30), Color(0.78, 0.78, 0.86))
 			_e(Vector2(0, 10), Vector2(80, 26), Color(0.95, 0.95, 0.99))

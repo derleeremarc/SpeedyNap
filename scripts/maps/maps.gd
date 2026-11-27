@@ -186,9 +186,47 @@ const MAPS := {
 		"lantern": true,
 		"bosses": {"hard": ["dragon"]},
 	},
+	# Rockkonzert: Bühne, Lautsprechertürme, Scheinwerfer. Alle sind wie Rockstars geschminkt.
+	"rock": {
+		"name": "MAP_ROCK",
+		"path": [Vector2(-220, 200), Vector2(300, 200), Vector2(300, 580), Vector2(620, 580),
+			Vector2(620, 180), Vector2(900, 180), Vector2(900, 470), Vector2(1095, 470)],
+		"spots": [Vector2(160, 100), Vector2(170, 320), Vector2(190, 470), Vector2(410, 300),
+			Vector2(420, 470), Vector2(510, 80), Vector2(500, 690), Vector2(730, 330),
+			Vector2(730, 480), Vector2(760, 70), Vector2(1010, 330), Vector2(1000, 580)],
+		"speedy": Vector2(1165, 455),
+		"bed": "amp",
+		"script": "res://scripts/maps/rock.gd",
+		"particles": "confetti",
+		"clear": Color(0.1, 0.08, 0.14),
+		"music": "rock",
+		"facepaint": true,
+		"rock": true,
+		"bosses": {"medium": ["guitarist"], "hard": ["drummer"]},
+	},
+	# Meeresgrund mit versunkenem Ozeandampfer. Fische statt Vögel, alle mit Taucherhaube,
+	# alles klingt wie unter Wasser.
+	"ocean": {
+		"name": "MAP_OCEAN",
+		"path": [Vector2(-220, 420), Vector2(240, 420), Vector2(240, 150), Vector2(560, 150),
+			Vector2(560, 600), Vector2(880, 600), Vector2(880, 300), Vector2(1095, 300)],
+		"spots": [Vector2(120, 310), Vector2(350, 260), Vector2(350, 440), Vector2(410, 50),
+			Vector2(460, 560), Vector2(670, 280), Vector2(670, 470), Vector2(720, 700),
+			Vector2(770, 190), Vector2(990, 410), Vector2(1000, 180), Vector2(990, 600)],
+		"speedy": Vector2(1165, 285),
+		"bed": "shell",
+		"script": "res://scripts/maps/ocean.gd",
+		"particles": "bubbles",
+		"clear": Color(0.05, 0.22, 0.32),
+		"music": "ocean",
+		"diving": true,
+		"bosses": {"medium": ["shark"], "hard": ["whale"]},
+		"swap": {"crow": "clownfish", "bat": "clownfish", "ptero": "clownfish", "duck": "parrotfish",
+			"bees": "parrotfish", "owl": "angler", "cloud": "angler"},
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean"]
 
 
 static func get_map(id: String) -> Dictionary:

@@ -33,7 +33,7 @@ const CAMPAIGN_SPEED := [1.0, 1.02, 1.06, 1.1]
 const SCORE_VERSION := 2
 const RECORD_SLOTS := 4   ## 12 Wellen, Endlos, 6 Wellen, 18 Wellen
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal", "gong"]
+const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal", "gong", "flak"]
 const MAX_TOWER_TYPES := 5
 const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "bricks"]
 
@@ -62,6 +62,9 @@ var xmas := false          ## Weihnachtsstube: Nikolausmützen für alle
 var scarf := false         ## Berg: Schals für alle
 var swiss := false         ## Alp: alle tragen ein Schweizerfähnchen
 var lantern := false       ## China: alle tragen eine rote Laterne
+var facepaint := false     ## Rockkonzert: alle sind wie Rockstars geschminkt
+var diving := false        ## Meeresgrund: alle tragen eine Taucherhaube, alles klingt nach Wasser
+var rock := false          ## Rockkonzert: das Schaf ist schwarz
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var campaign := false      ## Kampagne statt freiem Spiel
 var campaign_level := 0    ## gewähltes Level (0 = erstes)

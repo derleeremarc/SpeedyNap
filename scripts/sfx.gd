@@ -3,7 +3,8 @@ extends Node
 ## Spielt kurze Effekte über einen Pool von Playern, mit zufälliger Tonhöhe und
 ## Mindestabstand pro Sound, damit bei vielen Gegnern keine Geräuschlawine entsteht.
 ## Dazu Dauerschleifen (Schnurren, Staubsauger, Rasenmäher ...) und die Hintergrundmusik.
-## Auf dem Mond werden alle Effekte durch "Weltraum"-Varianten ersetzt (assets/sounds/space/).
+## Auf dem Mond werden alle Effekte durch "Weltraum"-Varianten ersetzt (assets/sounds/space/),
+## unter Wasser durch dumpfe "Unterwasser"-Varianten (assets/sounds/water/).
 
 const SOUNDS := {
 	"meow": ["meow_1", "meow_2", "meow_3"],
@@ -59,11 +60,18 @@ const SOUNDS := {
 	"owl": ["owl_1", "owl_2"],
 	"gong": ["gong"],
 	"alphorn": ["alphorn_1", "alphorn_2"],
+	"bear": ["bear"],
+	"clownfish": ["clownfish"],
+	"parrotfish": ["parrotfish"],
+	"splash": ["splash"],
+	"whale": ["whale"],
+	"riff": ["riff"],
+	"guitar_yeah": ["guitar_yeah"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
-const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0, "ufo": -10.0, "dragon": -9.0}
+const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0, "ufo": -10.0, "dragon": -9.0, "shark": -9.0, "drums": -8.0, "angler": -12.0}
 const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon", "xmas": "music_xmas", "mountain": "music_mountain", "dino": "music_dino",
-	"alp": "music_alp", "china": "music_china"}
+	"alp": "music_alp", "china": "music_china", "rock": "music_rock", "ocean": "music_ocean"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
 const MUSIC_DB := -17.0
@@ -91,6 +99,7 @@ var _dryer: AudioStreamPlayer
 var _dryer_ping := -10.0
 var _dryer_on := false
 var space := false
+var water := false
 var muted := false
 
 
@@ -139,8 +148,9 @@ func dryer_ping() -> void:
 # ---------------------------------------------------------------- Weltraum
 
 func _path(file: String) -> String:
-	if space and ResourceLoader.exists("res://assets/sounds/space/%s.ogg" % file):
-		return "res://assets/sounds/space/%s.ogg" % file
+	var dir := "space" if space else ("water" if water else "")
+	if dir != "" and ResourceLoader.exists("res://assets/sounds/%s/%s.ogg" % [dir, file]):
+		return "res://assets/sounds/%s/%s.ogg" % [dir, file]
 	return "res://assets/sounds/%s.ogg" % file
 
 
@@ -154,9 +164,15 @@ func _load_effects() -> void:
 
 ## Mond-Karte: alle Effekte und Dauerschleifen mit Weltraum-Hall.
 func set_space(on: bool) -> void:
-	if on == space:
+	set_variant(on, water)
+
+
+## Klangfarbe aller Effekte: Weltraum (Mond), Unterwasser (Meeresgrund) oder normal.
+func set_variant(space_on: bool, water_on: bool) -> void:
+	if space_on == space and water_on == water:
 		return
-	space = on
+	space = space_on
+	water = water_on and not space_on
 	_load_effects()
 	_set_loop_stream(_purr, "purr")
 	_set_loop_stream(_flame, "flame")

@@ -14,7 +14,7 @@ const GROUND := {"mouse": 9.0, "kitten": 9.0, "raccoon": 15.0, "marmot": 13.0, "
 	"chicken": 14.0, "duck": 12.0, "cow": 25.0, "snail": 11.0, "reindeer": 14.0, "robot": 20.0, "postman": 18.0,
 	"mistress": 22.0, "master": 22.0, "doppelganger": 22.0, "neighbor": 20.0, "rasta": 20.0, "kids": 18.0,
 	"witnesses": 20.0, "santa": 14.0, "krampus": 14.0, "skier": 14.0, "snowcat": 22.0, "trex": 20.0, "teacher": 16.0,
-	"alphorn": 16.0, "dragon": 16.0, "dragon_seg": 16.0}
+	"alphorn": 16.0, "dragon": 16.0, "dragon_seg": 16.0, "bear": 16.0, "guitarist": 16.0, "drummer": 16.0}
 
 ## Wie ein besiegter Gegner abgeht
 const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "marmot": "tumble", "beaver": "tumble",
@@ -28,8 +28,10 @@ const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "mar
 	"rasta": "flee", "kids": "flee", "witnesses": "flee",
 	"santa": "fly", "ufo": "fly",
 	"bat": "fall", "owl": "fall", "alphorn": "flee", "dragon": "flee", "dragon_seg": "flee",
+	"bear": "tumble", "clownfish": "puff", "parrotfish": "puff", "angler": "puff",
+	"shark": "flee", "whale": "inflate", "guitarist": "flee", "drummer": "flee",
 	"krampus": "sink"}
-const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0}
+const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0, "inflate": 1.5}
 
 
 ## Grundhaltung des ganzen Körpers als Transformation (lift = Höhe über dem Weg).
@@ -67,6 +69,18 @@ static func lift(e: Enemy) -> float:
 			return cos(e.gait_t * 10.0) * 3.0
 		"bat":
 			return cos(e.gait_t * 24.0) * 2.5
+		"bear":
+			if e.perch_state == 1:
+				return -22.0 * smoothstep(0.0, 1.0, clampf(e.swoop_t / 0.6, 0.0, 1.0))
+			if e.perch_state == 2:
+				return -22.0
+			if e.perch_state == 4:
+				return -22.0 * (1.0 - smoothstep(0.0, 1.0, clampf(e.swoop_t / 0.5, 0.0, 1.0)))
+			return -absf(sin(e.gait_t * 8.0)) * 2.0
+		"clownfish", "parrotfish", "angler":
+			return sin(e.anim_t * 2.5) * 4.0
+		"shark", "whale":
+			return -22.0 + sin(e.anim_t * 1.3) * 5.0
 		"kitten":
 			return -absf(sin(e.gait_t * 10.0)) * 7.0
 		"crow":
@@ -117,8 +131,12 @@ static func _squash(e: Enemy) -> Vector2:
 			if e.perch_state == 2:
 				return _stretch(sin(e.anim_t * 2.0) * 0.03)
 			return _stretch(cos(e.gait_t * 10.0) * 0.06)
-		"alphorn":
+		"alphorn", "guitarist", "drummer":
 			return _stretch(cos(e.gait_t * 12.0) * 0.02 + wind * 0.07 - _arc(act) * 0.05)
+		"bear":
+			return _stretch(cos(e.gait_t * 16.0) * 0.04 - wind * 0.1 + _arc(act) * 0.1)
+		"whale":
+			return _stretch(sin(e.anim_t * 1.4) * 0.03 - wind * 0.06 + _arc(act) * 0.08)
 		"ptero":
 			return _stretch(cos(e.gait_t * 11.0) * 0.06)
 		"ufo":
@@ -195,8 +213,12 @@ static func _lean(e: Enemy) -> float:
 			return 0.08
 		"crow":
 			return sin(e.gait_t * 14.0) * 0.07
-		"alphorn":
+		"alphorn", "guitarist", "drummer":
 			return sin(e.gait_t * 6.0) * 0.03 - wind * 0.12
+		"shark":
+			return sin(e.anim_t * 1.6) * 0.05 + (0.1 if e.sprint_t > 0.0 else 0.0)
+		"whale":
+			return sin(e.anim_t * 0.8) * 0.05
 		"ufo":
 			return sin(e.anim_t * 1.6) * 0.1 + wind * 0.12 - _arc(act) * 0.1
 		"trex":
@@ -346,6 +368,21 @@ static func _exit_step(k: float, e: Enemy, style: String, start: Vector2, dir: f
 			e.rotation = sin(k * 10.0) * 0.15
 			e.scale = Vector2.ONE * (1.0 - k * 0.5)
 			e.modulate.a = 1.0 - k * k
+		"inflate":
+			# bläht sich auf, zittert ... und platzt
+			if k < 0.75:
+				var u := k / 0.75
+				e.scale = Vector2.ONE * (1.0 + u * u * 0.9) * (1.0 + sin(u * 50.0) * 0.03 * u)
+			else:
+				if not e.has_meta("popped"):
+					e.set_meta("popped", true)
+					Sfx.play("explosion", 2.0, 0.8, 0.0, 0.0)
+					Fx.ring(e.position, Color(1.0, 1.6, 2.4), 260.0, 0.8, 8.0)
+					Fx.burst(e.position, Color(0.8, 1.4, 2.4), 70, 440.0, 0.9, 1.0)
+					Fx.burst(e.position, Color(2.2, 2.0, 1.4), 30, 300.0, 0.6, 0.8)
+					Fx.float_text(e.position + Vector2(0, -80), L.t("WHALE_POP"), Color(1.6, 2.0, 2.6), 30, 50, 2.2)
+					Game.shake(1.0)
+				e.modulate.a = 0.0
 		"sink":
 			# versinkt strampelnd in einer Rauchwolke
 			e.position = start + Vector2(sin(k * 30.0) * 4.0, 22.0 * k)
