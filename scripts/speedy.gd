@@ -275,6 +275,43 @@ func _draw_bed_back() -> void:
 				var c := Vector2(cos(a) * r.randf_range(0.0, 70.0), 8.0 + sin(a) * r.randf_range(0.0, 15.0))
 				DrawUtil.disc(self, c, Vector2(6, 3.5), Color(1.7, 1.3, 0.35))
 				draw_line(c + Vector2(-3, 0), c + Vector2(3, 0), Color(0.9, 0.6, 0.15), 1.0)
+		"barrel":
+			# liegendes Bierfass mit Eisenreifen und Zapfhahn
+			_e(Vector2(0, 30), Vector2(92, 14), Color(0, 0, 0, 0.25))
+			draw_rect(Rect2(-86, -14, 172, 46), Color(0.55, 0.34, 0.16))
+			_e(Vector2(-86, 9), Vector2(10, 23), Color(0.45, 0.27, 0.12))
+			_e(Vector2(86, 9), Vector2(10, 23), Color(0.62, 0.4, 0.2))
+			_e(Vector2(86, 9), Vector2(6, 17), Color(0.5, 0.31, 0.14))
+			for k in 6:
+				draw_line(Vector2(-80, -8 + k * 7), Vector2(80, -8 + k * 7), Color(0.47, 0.28, 0.12), 1.5)
+			for x: float in [-58.0, 58.0]:
+				draw_rect(Rect2(x - 4, -15, 8, 48), Color(0.3, 0.3, 0.33))
+			draw_rect(Rect2(90, 4, 10, 6), Color(1.3, 1.0, 0.35))
+			draw_rect(Rect2(96, 8, 4, 10), Color(1.3, 1.0, 0.35))
+		"chest":
+			# offene Schatzkiste voller Goldmünzen
+			_e(Vector2(0, 32), Vector2(92, 14), Color(0, 0, 0, 0.3))
+			draw_rect(Rect2(-84, -30, 168, 22), Color(0.42, 0.24, 0.1))   # Deckel hinten
+			draw_rect(Rect2(-84, -30, 168, 4), Color(1.3, 1.0, 0.35))
+			draw_rect(Rect2(-80, -8, 160, 40), Color(0.5, 0.3, 0.13))
+			_e(Vector2(0, -4), Vector2(78, 12), Color(1.4, 1.05, 0.3))
+			var r := RandomNumberGenerator.new()
+			r.seed = 17
+			for k in 22:
+				var c := Vector2(r.randf_range(-70, 70), r.randf_range(-12, 2))
+				DrawUtil.disc(self, c, Vector2(6, 3.5), Color(1.7, 1.3, 0.35))
+			DrawUtil.dot(self, Vector2(52, -8), 5.0, Color(1.8, 0.3, 0.35))
+			DrawUtil.dot(self, Vector2(-40, -10), 4.0, Color(0.4, 1.6, 0.7))
+		"throne":
+			# rotes Samtkissen mit Goldborte und einer kleinen Krone
+			_e(Vector2(0, 20), Vector2(88, 30), Color(0.4, 0.04, 0.1))
+			_e(Vector2(0, 13), Vector2(82, 25), Color(0.65, 0.08, 0.16))
+			for c in [Vector2(-80, 14), Vector2(80, 14), Vector2(-50, 36), Vector2(50, 36)]:
+				DrawUtil.dot(self, c, 4.5, Color(1.4, 1.05, 0.35))
+			var crown := Vector2(70, 26)
+			draw_colored_polygon(PackedVector2Array([crown + Vector2(-12, 0), crown + Vector2(12, 0), crown + Vector2(13, -12),
+				crown + Vector2(6, -6), crown + Vector2(0, -14), crown + Vector2(-6, -6), crown + Vector2(-13, -12)]), Color(1.5, 1.15, 0.35))
+			DrawUtil.dot(self, crown + Vector2(0, -4), 2.2, Color(1.8, 0.3, 0.35))
 		"shell":
 			# grosse Muschel, darin eine Perle
 			_e(Vector2(0, 18), Vector2(92, 30), Color(0.75, 0.55, 0.6))

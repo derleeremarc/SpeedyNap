@@ -242,9 +242,61 @@ const MAPS := {
 		"irish": true,
 		"bosses": {"medium": ["gnome"], "hard": ["horseman"]},
 	},
+	# Oktoberfest: Festwiese mit Bierzelt, Riesenrad und Lebkuchenherzen. Tirolerhüte für alle.
+	"oktoberfest": {
+		"name": "MAP_OKTOBERFEST",
+		"path": [Vector2(-220, 180), Vector2(280, 180), Vector2(280, 600), Vector2(620, 600),
+			Vector2(620, 330), Vector2(900, 330), Vector2(900, 560), Vector2(1095, 560)],
+		"spots": [Vector2(140, 80), Vector2(150, 300), Vector2(170, 470), Vector2(390, 320),
+			Vector2(400, 480), Vector2(450, 690), Vector2(470, 250), Vector2(760, 200),
+			Vector2(760, 460), Vector2(780, 690), Vector2(1020, 430), Vector2(1040, 200)],
+		"speedy": Vector2(1165, 545),
+		"bed": "barrel",
+		"script": "res://scripts/maps/oktoberfest.gd",
+		"particles": "lights",
+		"clear": Color(0.6, 0.58, 0.42),
+		"music": "oktoberfest",
+		"tyrolean": true,
+		"bosses": {"hard": ["waitress"]},
+	},
+	# Piratenschiff: Deck mit Masten, Kanonen, Fässern und Schatzkiste. Alle mit Dreispitz.
+	"ship": {
+		"name": "MAP_SHIP",
+		"path": [Vector2(-220, 440), Vector2(230, 440), Vector2(230, 140), Vector2(540, 140),
+			Vector2(540, 600), Vector2(860, 600), Vector2(860, 240), Vector2(1095, 240)],
+		"spots": [Vector2(110, 330), Vector2(120, 550), Vector2(340, 260), Vector2(340, 440),
+			Vector2(430, 40), Vector2(440, 700), Vector2(650, 300), Vector2(650, 470),
+			Vector2(720, 90), Vector2(750, 700), Vector2(970, 380), Vector2(980, 560)],
+		"speedy": Vector2(1165, 225),
+		"bed": "chest",
+		"script": "res://scripts/maps/ship.gd",
+		"particles": "spray",
+		"clear": Color(0.1, 0.25, 0.38),
+		"music": "pirates",
+		"pirate_hat": true,
+		"bosses": {"hard": ["pirate"]},
+	},
+	# Burghof im Mittelalter: Mauern mit Zinnen, Fahnen, Fackeln, Brunnen. Musketierhüte für alle.
+	"castle": {
+		"name": "MAP_CASTLE",
+		"path": [Vector2(-220, 560), Vector2(200, 560), Vector2(200, 200), Vector2(480, 200),
+			Vector2(480, 520), Vector2(760, 520), Vector2(760, 140), Vector2(1000, 140),
+			Vector2(1000, 460), Vector2(1095, 460)],
+		"spots": [Vector2(100, 450), Vector2(100, 660), Vector2(310, 320), Vector2(320, 470),
+			Vector2(330, 90), Vector2(600, 330), Vector2(620, 640), Vector2(640, 60),
+			Vector2(880, 300), Vector2(880, 640), Vector2(1100, 280), Vector2(1120, 620)],
+		"speedy": Vector2(1165, 445),
+		"bed": "throne",
+		"script": "res://scripts/maps/castle.gd",
+		"particles": "embers",
+		"clear": Color(0.42, 0.5, 0.32),
+		"music": "castle",
+		"musketeer": true,
+		"bosses": {"hard": ["knight"]},
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland", "oktoberfest", "ship", "castle"]
 
 
 static func get_map(id: String) -> Dictionary:

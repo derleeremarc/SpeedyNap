@@ -47,19 +47,25 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Bis 15 Level fünf je Reihe, danach sechs (damit die Bilder gross genug bleiben).
+static func columns() -> int:
+	return COLS if Campaign.count() <= 15 else 6
+
+
 ## Bild-Rechtecke aller Level (Reihe 1 von links, Reihe 2 von rechts, ...).
 func level_rects() -> Array:
 	var n := Campaign.count()
-	var rows := ceili(n / float(COLS))
-	var cell := Vector2(size.x / COLS, size.y / rows)
+	var cols := columns()
+	var rows := ceili(n / float(cols))
+	var cell := Vector2(size.x / cols, size.y / rows)
 	var tw := minf(cell.x - 40.0, (cell.y - 42.0) * 16.0 / 9.0)
 	var th := tw * 9.0 / 16.0
 	var out: Array = []
 	for i in n:
-		var row := i / COLS
-		var col := i % COLS
+		var row := i / cols
+		var col := i % cols
 		if row % 2 == 1:
-			col = COLS - 1 - col
+			col = cols - 1 - col
 		var c := Vector2((col + 0.5) * cell.x, (row + 0.5) * cell.y - 11.0)
 		out.append(Rect2(c - Vector2(tw, th) / 2.0, Vector2(tw, th)))
 	return out

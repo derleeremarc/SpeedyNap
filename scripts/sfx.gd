@@ -72,11 +72,17 @@ const SOUNDS := {
 	"gnome": ["gnome_1", "gnome_2"],
 	"neigh": ["neigh"],
 	"snort": ["snort"],
+	"krug": ["krug"],
+	"jo_freili": ["jo_freili_1", "jo_freili_2"],
+	"arrr": ["arrr"],
+	"sword": ["sword_1", "sword_2"],
+	"king": ["king"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
 const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0, "ufo": -10.0, "dragon": -9.0, "shark": -9.0, "drums": -8.0, "angler": -12.0, "gallop": -8.0}
 const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon", "xmas": "music_xmas", "mountain": "music_mountain", "dino": "music_dino",
-	"alp": "music_alp", "china": "music_china", "rock": "music_rock", "ocean": "music_ocean", "ireland": "music_ireland"}
+	"alp": "music_alp", "china": "music_china", "rock": "music_rock", "ocean": "music_ocean", "ireland": "music_ireland",
+	"oktoberfest": "music_oktoberfest", "pirates": "music_pirates", "castle": "music_castle"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
 const MUSIC_DB := -17.0

@@ -88,6 +88,15 @@ CLIPS = {
     "gallop": ("Boss - Kopfloser Reiter (Galopp).mp3", 0.0, 8.0, -17, True),
     "neigh": ("Boss - Kopfloser Reiter (Wiehern).mp3", 0.0, 1.55, -12, False),
     "snort": ("Boss - Kopfloser Reiter (Schnauben).mp3", 0.1, 1.2, -14, False),
+    # Oktoberfest: Masskrug klirrt; "Jo freili" (Windows-Stimme, auf Frauenstimme angehoben)
+    "krug": ("Boss - Kellnerin (Krug).mp3", 0.0, 1.28, -14, False),
+    "jo_freili_1": ("Boss - Kellnerin (Jo freili).wav", 0.0, 1.32, -12, False, "rubberband=pitch=1.42:tempo=0.9,highpass=f=140,equalizer=f=2600:t=q:w=1.2:g=3"),
+    "jo_freili_2": ("Boss - Kellnerin (Jo freili).wav", 2.32, 3.72, -12, False, "rubberband=pitch=1.42:tempo=0.9,highpass=f=140,equalizer=f=2600:t=q:w=1.2:g=3"),
+    # Piratenschiff und Burg
+    "arrr": ("Boss - Pirat (Arrr).mp3", 0.0, 1.52, -12, False),
+    "sword_1": ("Boss - Pirat (Säbel).mp3", 0.0, 1.1, -14, False),
+    "sword_2": ("Boss - Pirat (Säbel).mp3", 1.70, 2.07, -14, False),
+    "king": ("Boss - Ritter (King).mp3", 0.0, 5.28, -13, False),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
     "alphorn_2": ("Boss - Alphornbläser.mp3", 17.4, 21.85, -13, False, "afade=t=out:st=3.5:d=0.95"),
@@ -112,10 +121,16 @@ MUSIC = {
     "music_rock": ("Musik - Rockkonzert.mp3", 0.0, 129.17),
     "music_ocean": ("Musik - Unterwasser.mp3", 0.0, 120.0),
     "music_ireland": ("Musik - Irland.mp3", 0.0, 71.1),
+    # gekürzt bis zu einer leiseren Stelle, sanft ausgeblendet (läuft in Schleife)
+    "music_oktoberfest": ("Musik - Oktoberfest.mp3", 0.26, 80.0, -18, "afade=t=out:st=77.7:d=2"),
+    "music_pirates": ("Musik - Piratenschiff.mp3", 0.83, 76.0, -18, "afade=t=out:st=73.2:d=2"),
+    "music_castle": ("Musik - Burg.mp3", 1.06, 85.0, -18, "afade=t=out:st=81.9:d=2"),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
 LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler", "gallop"}
-NO_SPACE = {"lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean", "music_ireland"}
+NO_SPACE = {"music_oktoberfest", "music_pirates", "music_castle",
+            # nur auf den eigenen Karten zu hören, brauchen keine Mond-/Unterwasser-Variante
+            "krug", "jo_freili_1", "jo_freili_2", "arrr", "sword_1", "sword_2", "king", "lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean", "music_ireland"}
 
 
 def run(args):
@@ -162,11 +177,12 @@ def make_clips():
             x[-fade * 4:] *= np.linspace(1, 0, fade * 4)
         write_ogg(x, os.path.join(DST, name + ".ogg"))
         print("clip", name, round(len(x) / SR, 2), "s")
-    for name, (src, a, b, *lufs) in MUSIC.items():
+    for name, (src, a, b, *opt) in MUSIC.items():
         out = os.path.join(DST, name + ".ogg")
-        level = lufs[0] if lufs else -18
+        level = opt[0] if opt else -18
+        extra = "," + opt[1] if len(opt) > 1 else ""
         run(["-ss", str(a), "-to", str(b), "-i", os.path.join(SRC, src),
-             "-af", f"loudnorm=I={level}:TP=-1.5:LRA=11,afade=t=in:d=0.05", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "3", out])
+             "-af", f"loudnorm=I={level}:TP=-1.5:LRA=11,afade=t=in:d=0.05{extra}", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "3", out])
         print("music", name)
 
 

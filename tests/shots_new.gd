@@ -11,6 +11,12 @@ var main
 var Game
 
 const SCENES := [
+	{"name": "oktoberfest", "map": "oktoberfest", "wave": 6, "spawn": [["waitress", 760.0]], "perch": [], "shot": 150},
+	{"name": "oktoberfest_throw", "map": "oktoberfest", "wave": 6, "spawn": [["waitress", 760.0]], "perch": [], "shot": 228},
+	{"name": "ship", "map": "ship", "wave": 6, "spawn": [["pirate", 760.0]], "perch": [], "shot": 150},
+	{"name": "ship_slash", "map": "ship", "wave": 6, "spawn": [["pirate", 760.0]], "perch": [], "shot": 262},
+	{"name": "castle", "map": "castle", "wave": 6, "spawn": [["knight", 900.0]], "perch": [], "shot": 150},
+	{"name": "castle_charge", "map": "castle", "wave": 6, "spawn": [["knight", 900.0]], "perch": [], "shot": 262},
 	{"name": "rock", "map": "rock", "wave": 6, "spawn": [["guitarist", 700.0], ["drummer", 1350.0]], "perch": [], "shot": 200},
 	{"name": "ocean", "map": "ocean", "wave": 6, "spawn": [["shark", 640.0], ["whale", 1250.0], ["crow", 0.0], ["duck", 0.0], ["owl", 0.0]],
 		"perch": [], "shot": 260},

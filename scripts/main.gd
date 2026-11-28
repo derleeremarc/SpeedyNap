@@ -183,6 +183,9 @@ func _ready() -> void:
 	Game.diving = map.get("diving", false)
 	Game.rock = map.get("rock", false)
 	Game.irish = map.get("irish", false)
+	Game.tyrolean = map.get("tyrolean", false)
+	Game.pirate_hat = map.get("pirate_hat", false)
+	Game.musketeer = map.get("musketeer", false)
 	Sfx.set_variant(Game.space, Game.diving)
 	Sfx.set_music(map.get("music", "lullaby"))
 
@@ -408,6 +411,26 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 30.0
 			p.scale_amount_min = 0.05
 			p.scale_amount_max = 0.14
+		"spray":
+			# Gischt weht übers Deck
+			col = Color(1.6, 1.9, 2.2, 0.5)
+			p.amount = 40
+			p.lifetime = 6.0
+			p.direction = Vector2(1, 0.15)
+			p.initial_velocity_min = 25.0
+			p.initial_velocity_max = 55.0
+			p.scale_amount_min = 0.03
+			p.scale_amount_max = 0.08
+		"lights":
+			# goldene Lichtpunkte der Festbeleuchtung
+			col = Color(2.4, 1.9, 0.9, 0.7)
+			p.amount = 35
+			p.lifetime = 8.0
+			p.direction = Vector2(0.2, -1)
+			p.initial_velocity_min = 3.0
+			p.initial_velocity_max = 10.0
+			p.scale_amount_min = 0.04
+			p.scale_amount_max = 0.1
 		"petals":
 			# Kirschblüten rieseln herab
 			col = Color(2.2, 1.3, 1.6, 0.8)
@@ -818,6 +841,15 @@ func _spawn(type_id: String) -> void:
 			Game.shake(0.3)
 		"horseman":
 			Fx.float_text(Vector2(640, 170), L.t("HORSEMAN_START"), Color(2.4, 1.2, 0.4), 26, 40, 2.2)
+			Game.shake(0.6)
+		"waitress":
+			Fx.float_text(Vector2(640, 170), L.t("WAITRESS_START"), Color(2.4, 2.0, 0.8), 24, 40, 2.2)
+			Game.shake(0.3)
+		"pirate":
+			Fx.float_text(Vector2(640, 170), L.t("PIRATE_START"), Color(2.2, 2.2, 2.2), 24, 40, 2.2)
+			Game.shake(0.5)
+		"knight":
+			Fx.float_text(Vector2(640, 170), L.t("KNIGHT_START"), Color(1.6, 1.8, 2.6), 26, 40, 2.2)
 			Game.shake(0.6)
 
 

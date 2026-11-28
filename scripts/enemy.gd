@@ -62,6 +62,10 @@ const TYPES := {
 	"angler": {"name": "E_ANGLER", "hp": 95.0, "speed": 54.0, "reward": 9, "disturb": 7.0, "flying": true, "radius": 17.0},
 	"shark": {"name": "E_SHARK", "hp": 1600.0, "speed": 34.0, "reward": 200, "disturb": 90.0, "flying": true, "radius": 36.0, "boss": true},
 	"whale": {"name": "E_WHALE", "hp": 3100.0, "speed": 17.0, "reward": 250, "disturb": 100.0, "flying": true, "radius": 46.0, "boss": true},
+	# Oktoberfest, Piratenschiff, Burg
+	"waitress": {"name": "E_WAITRESS", "hp": 2300.0, "speed": 26.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 28.0, "boss": true},
+	"pirate": {"name": "E_PIRATE", "hp": 2400.0, "speed": 27.0, "reward": 200, "disturb": 95.0, "flying": false, "radius": 28.0, "boss": true},
+	"knight": {"name": "E_KNIGHT", "hp": 2500.0, "speed": 28.0, "reward": 220, "disturb": 100.0, "flying": false, "radius": 38.0, "boss": true},
 	# Rockkonzert
 	"guitarist": {"name": "E_GUITARIST", "hp": 1500.0, "speed": 36.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 28.0, "boss": true},
 	"drummer": {"name": "E_DRUMMER", "hp": 2400.0, "speed": 24.0, "reward": 200, "disturb": 95.0, "flying": false, "radius": 30.0, "boss": true},
@@ -79,9 +83,11 @@ const OWL_PERCH := 5.0
 ## Zeichen-Massstab und Höhe des Lebensbalkens für grosse Figuren
 const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35, "santa": 1.35, "krampus": 1.4,
 	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35, "ufo": 1.55, "alphorn": 1.35, "dragon": 1.3, "dragon_seg": 1.3,
-	"shark": 1.35, "whale": 1.5, "guitarist": 1.35, "drummer": 1.35, "gnome": 1.35, "horseman": 1.3}
+	"shark": 1.35, "whale": 1.5, "guitarist": 1.35, "drummer": 1.35, "gnome": 1.35, "horseman": 1.3,
+	"waitress": 1.35, "pirate": 1.35, "knight": 1.3}
 const BAR_TOP := {"ufo": 108.0, "skier": 104.0, "snowcat": 112.0, "trex": 150.0, "teacher": 124.0, "master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0,
-	"alphorn": 132.0, "dragon": 126.0, "dragon_seg": 104.0, "shark": 84.0, "whale": 112.0, "guitarist": 128.0, "drummer": 128.0, "gnome": 96.0, "horseman": 140.0}
+	"alphorn": 132.0, "dragon": 126.0, "dragon_seg": 104.0, "shark": 84.0, "whale": 112.0, "guitarist": 128.0, "drummer": 128.0, "gnome": 96.0, "horseman": 140.0,
+	"waitress": 126.0, "pirate": 136.0, "knight": 150.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -119,12 +125,14 @@ const HEADS := {
 	"panda": [[Vector2(22, -13), Vector2(13, 12)]],
 	"guitarist": [[Vector2(8, -74), Vector2(14, 14)]],
 	"drummer": [[Vector2(6, -74), Vector2(14, 14)]],
+	"waitress": [[Vector2(6, -76), Vector2(13, 13)]],
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0,
 	"skier": -30.0, "snowcat": -20.0, "trex": -40.0, "teacher": -45.0, "ufo": -6.0,
-	"alphorn": -45.0, "dragon": -46.0, "dragon_seg": -44.0, "shark": -4.0, "whale": -4.0, "guitarist": -45.0, "drummer": -42.0, "bear": -6.0, "panda": -6.0, "gnome": -26.0, "horseman": -40.0}
+	"alphorn": -45.0, "dragon": -46.0, "dragon_seg": -44.0, "shark": -4.0, "whale": -4.0, "guitarist": -45.0, "drummer": -42.0, "bear": -6.0, "panda": -6.0, "gnome": -26.0, "horseman": -40.0,
+	"waitress": -45.0, "pirate": -45.0, "knight": -40.0}
 
 ## Biber-Schwanzschlag: Dauer, Moment des Treffers, Beginn des Rücksprungs
 const SLAP_TIME := 1.1
@@ -235,6 +243,8 @@ var lead: Enemy        ## Festdrache: der Teil davor (dem folgt dieser)
 var follower: Enemy    ## Festdrache: der Teil dahinter
 var vanish_t := 0.0    ## Gnom: gerade verschwunden (unangreifbar), taucht weiter vorne wieder auf
 var trample: Array = []   ## kopfloser Reiter: diese Türme hat er im aktuellen Galopp schon umgerannt
+var shield_t := 0.0    ## Ritter: Schild oben, Treffer machen kaum etwas
+var knight_turn := 0   ## Ritter: abwechselnd Lanzenangriff und Schild
 
 
 func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 1.0) -> void:
@@ -342,6 +352,16 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			ability_t = 4.0
 			Sfx.loop_start("gallop")
 			Sfx.play("neigh", -2.0, 1.0, 0.0, 0.0)
+		"waitress":
+			ability_t = 3.5
+			Sfx.play("jo_freili", 0.0, 1.0, 0.03, 0.0)
+		"pirate":
+			ability_t = 4.0
+			Sfx.play("arrr", -1.0, 1.0, 0.0, 0.0)
+		"knight":
+			ability_t = 4.0
+			Sfx.loop_start("gallop")
+			Sfx.play("king", -2.0, 1.0, 0.0, 0.0)
 		"clownfish": Sfx.play("clownfish", -10.0, 1.0, 0.12, 0.6)
 		"parrotfish": Sfx.play("parrotfish", -10.0, 1.0, 0.12, 0.6)
 		"angler":
@@ -818,6 +838,82 @@ func _ability_new(delta: float) -> void:
 				if _speedy_near(600.0):
 					Game.disturb(2.5)
 					Game.speedy.flinch()
+		"waitress":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(6.5, 8.0)
+				pause_t = 0.9
+				shout_anim = 1.2
+				# Masskrüge auf die nächsten Türme: wer getroffen wird, ist kurz ausser Gefecht
+				var targets: Array = []
+				for t in get_tree().get_nodes_in_group("towers"):
+					var d: float = t.global_position.distance_to(global_position)
+					if d < 330.0:
+						targets.append([d, t])
+				targets.sort_custom(func(a, b): return a[0] < b[0])
+				for i in mini(3, targets.size()):
+					var mug := BeerMug.new()
+					mug.from = position + Vector2(facing * 22.0, -80.0)
+					mug.target = targets[i][1]
+					mug.flight = 0.65 + i * 0.14
+					get_parent().add_child(mug)
+				Sfx.play("jo_freili", 0.0, 1.0, 0.03, 2.5)
+				Fx.float_text(position + Vector2(0, -150), L.arr("WAITRESS_LINES").pick_random(), Color(2.4, 2.0, 0.8), 22, 35, 1.4)
+				if _speedy_near(450.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
+		"pirate":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.0, 8.5)
+				pause_t = 1.2
+				shout_anim = 1.2
+				Sfx.play("sword", -2.0, 1.0, 0.05, 0.5)
+				if randf() < 0.5:
+					Sfx.play("arrr", -2.0, 1.0, 0.04, 2.0)
+				Fx.float_text(position + Vector2(0, -160), L.arr("PIRATE_LINES").pick_random(), Color(2.2, 2.2, 2.2), 24, 35, 1.4)
+				Fx.ring(position + Vector2(facing * 20.0, -40.0), Color(2.2, 2.1, 1.8, 0.8), 150.0, 0.45, 5.0)
+				Game.shake(0.3)
+				if _speedy_near(550.0):
+					Game.disturb(2.5)
+					Game.speedy.flinch()
+				# Säbelhieb: Türme in der Nähe werden geentert und umgeworfen
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 150.0:
+						t.knock_out(2.0, signf(t.global_position.x - global_position.x))
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("BOARDED"), Color(2.2, 2.1, 1.8), 16, 30, 1.2)
+		"knight":
+			shield_t = maxf(0.0, shield_t - delta)
+			if sprint_t > 0.0:
+				# Lanzenangriff: Türme direkt am Weg werden umgeritten
+				for t in get_tree().get_nodes_in_group("towers"):
+					if not trample.has(t) and t.global_position.distance_to(global_position) < 100.0:
+						trample.append(t)
+						t.knock_out(1.6, signf(t.global_position.x - global_position.x))
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("JOUSTED"), Color(1.6, 1.8, 2.6), 16, 30, 1.0)
+			elif randf() < delta * 0.12:
+				Sfx.play("snort", -6.0, 1.0, 0.06, 2.0)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(6.5, 8.0)
+				knight_turn += 1
+				if knight_turn % 2 == 1:
+					sprint_t = 1.6
+					trample.clear()
+					Sfx.play("neigh", 0.0, 1.0, 0.05, 1.0)
+					Fx.float_text(position + Vector2(0, -170), L.arr("KNIGHT_LINES").pick_random(), Color(1.6, 1.8, 2.6), 24, 35, 1.4)
+					Game.shake(0.3)
+					if _speedy_near(600.0):
+						Game.disturb(2.5)
+						Game.speedy.flinch()
+				else:
+					# Schild hoch: eine Weile prallt fast alles ab
+					shield_t = 3.0
+					Sfx.play("sword", -4.0, 0.8, 0.05, 0.5)
+					Fx.float_text(position + Vector2(0, -170), L.t("SHIELD_UP"), Color(1.6, 1.8, 2.6), 22, 35, 1.4)
+					Fx.ring(position + Vector2(0, -40), Color(1.4, 1.6, 2.6, 0.8), 90.0, 0.5, 4.0)
 		"angler":
 			ability_t -= delta
 			if ability_t <= 0.0:
@@ -1332,6 +1428,8 @@ func hit_by_brick(amount: float) -> void:
 func take_damage(amount: float, do_flash: bool = true) -> void:
 	if dead:
 		return
+	if type_id == "knight" and shield_t > 0.0:
+		amount *= 0.3
 	if type_id == "snail":
 		if shell_t > 0.0:
 			amount *= 0.15
@@ -1587,7 +1685,8 @@ func _die() -> void:
 			"skier": L.t("SKIER_LEAVES"), "snowcat": L.t("SNOWCAT_LEAVES"), "trex": L.t("TREX_LEAVES"), "teacher": L.t("TEACHER_LEAVES"),
 			"ufo": L.t("UFO_LEAVES"), "alphorn": L.t("ALPHORN_LEAVES"), "dragon": L.t("DRAGON_LEAVES"),
 			"shark": L.t("SHARK_LEAVES"), "guitarist": L.t("GUITARIST_LEAVES"), "drummer": L.t("DRUMMER_LEAVES"),
-			"gnome": L.t("GNOME_LEAVES"), "horseman": L.t("HORSEMAN_LEAVES")}.get(type_id, "")
+			"gnome": L.t("GNOME_LEAVES"), "horseman": L.t("HORSEMAN_LEAVES"),
+			"waitress": L.t("WAITRESS_LEAVES"), "pirate": L.t("PIRATE_LEAVES"), "knight": L.t("KNIGHT_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	_vanish()
@@ -1643,7 +1742,7 @@ func wind_amount() -> float:
 		"marmot":
 			if burrowed:
 				return 0.0
-		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman":
+		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman", "waitress", "pirate", "knight":
 			pass
 		_:
 			return 0.0
@@ -1674,7 +1773,7 @@ func _stop_loops() -> void:
 		"angler": Sfx.loop_stop("angler")
 		"shark": Sfx.loop_stop("shark")
 		"drummer": Sfx.loop_stop("drums")
-		"horseman": Sfx.loop_stop("gallop")
+		"horseman", "knight": Sfx.loop_stop("gallop")
 		"cloud":
 			if rain_on:
 				rain_on = false
@@ -1827,6 +1926,9 @@ func _draw() -> void:
 		"panda": _draw_bear(true)
 		"gnome": _draw_gnome()
 		"horseman": _draw_horseman()
+		"waitress": _draw_waitress()
+		"pirate": _draw_pirate()
+		"knight": _draw_knight()
 		"clownfish": _draw_clownfish()
 		"parrotfish": _draw_parrotfish()
 		"angler": _draw_angler()
@@ -1834,7 +1936,8 @@ func _draw() -> void:
 		"whale": _draw_whale()
 		"guitarist": _draw_guitarist()
 		"drummer": _draw_drummer()
-	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern or Game.facepaint or Game.diving or Game.irish:
+	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern or Game.facepaint or Game.diving or Game.irish \
+			or Game.tyrolean or Game.pirate_hat or Game.musketeer:
 		_draw_helmets()
 	if snow_t > 0.0:
 		_draw_snow_face()
@@ -1863,7 +1966,7 @@ func _draw() -> void:
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		if Game.space or Game.xmas:
 			y -= 10.0
-		elif Game.swiss or Game.lantern or Game.diving or Game.irish:
+		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer:
 			y -= 16.0   # über dem Fähnchen, der Laterne bzw. der Taucherhaube
 		y += EnemyMotion.lift(self) if (perching()) else 0.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
@@ -3046,6 +3149,209 @@ func _draw_horseman() -> void:
 	_poly([hand + Vector2(2, -8), hand + Vector2(5, -8), hand + Vector2(3.5, -11)], Color(2.4 * glow * 0.5, 1.6 * glow * 0.5, 0.3))
 	DrawUtil.line(self, hand + Vector2(-4, -4), hand + Vector2(5, -4), _c(Color(2.4 * glow * 0.5, 1.6 * glow * 0.5, 0.3)), 1.6)
 	DrawUtil.line(self, hand + Vector2(0, -13), hand + Vector2(1, -16), _c(Color(0.2, 0.4, 0.1)), 2.0)
+	_body()
+
+
+## Masskrug: Glas mit Bier, Schaumkrone und Henkel.
+func _mug(p: Vector2, s: float = 1.0) -> void:
+	_poly([p + Vector2(-5, -6) * s, p + Vector2(5, -6) * s, p + Vector2(5, 7) * s, p + Vector2(-5, 7) * s], Color(1.0, 0.72, 0.22))
+	DrawUtil.arc(self, p + Vector2(5.5, 0.5) * s, 3.6 * s, -PI / 2.0, PI / 2.0, 6, _c(Color(0.9, 0.92, 0.95)), 1.8 * s)
+	_e(p + Vector2(0, -7) * s, Vector2(6.5, 3.2) * s, Color(1.05, 1.05, 1.0))
+
+
+## Festzelt-Kellnerin im Dirndl mit blonden Zöpfen: trägt Masskrüge und wirft sie
+## mit Schwung auf die Türme.
+func _draw_waitress() -> void:
+	var stopped := pause_t > 0.0
+	var g := gait_t * 7.0
+	var walk := sin(g)
+	var skin := Color(0.97, 0.8, 0.68)
+	var green := Color(0.13, 0.36, 0.24)
+	var blouse := Color(0.98, 0.97, 0.95)
+	var hair := Color(1.2, 0.95, 0.45)
+	for side: float in [-1.0, 1.0]:
+		var lift := 0.0 if stopped else maxf(0.0, sin(g * side)) * 4.0
+		var foot := Vector2(side * 6.0 + walk * side * 5.0, 14.0 - lift)
+		DrawUtil.line(self, Vector2(side * 5, -18), foot, _c(skin), 5.0)
+		_e(foot + Vector2(3, 1), Vector2(6, 3), Color(0.15, 0.1, 0.06))
+	# Rock mit Schürze
+	_poly([Vector2(-17, -2), Vector2(17, -2), Vector2(11, -40), Vector2(-11, -40)], Color(0.55, 0.12, 0.18))
+	_poly([Vector2(-5, -4), Vector2(15, -4), Vector2(10, -38), Vector2(-1, -38)], Color(0.4, 0.6, 0.9))
+	# Mieder mit Schnürung über der weissen Bluse
+	_poly([Vector2(-11, -38), Vector2(11, -38), Vector2(10, -62), Vector2(-10, -62)], blouse)
+	_poly([Vector2(-11, -38), Vector2(11, -38), Vector2(9, -55), Vector2(-9, -55)], green)
+	DrawUtil.line(self, Vector2(-11, -39), Vector2(11, -39), _c(Color(0.4, 0.6, 0.9)), 3.0)
+	for k in 3:
+		DrawUtil.line(self, Vector2(-3, -52 + k * 5), Vector2(3, -49 + k * 5), _c(Color(1.4, 1.2, 0.5)), 1.0)
+		DrawUtil.line(self, Vector2(3, -52 + k * 5), Vector2(-3, -49 + k * 5), _c(Color(1.4, 1.2, 0.5)), 1.0)
+	_e(Vector2(-9, -59), Vector2(5, 4), blouse)
+	_e(Vector2(9, -59), Vector2(5, 4), blouse)
+	# hinterer Arm trägt zwei Krüge
+	var back_hand := Vector2(-16, -44 + walk * 1.5)
+	DrawUtil.line(self, Vector2(-9, -58), back_hand, _c(skin), 4.5)
+	_mug(back_hand + Vector2(-9, -3))
+	_mug(back_hand + Vector2(-1, -4))
+	# Wurfarm: holt aus und schleudert
+	var wind := wind_amount()
+	var act := act_amount()
+	var ang := lerpf(0.9, -2.4, wind) if act <= 0.0 else lerpf(0.9, -0.5, act)
+	var shoulder := Vector2(9, -58)
+	var hand := shoulder + Vector2.from_angle(ang) * 18.0
+	DrawUtil.line(self, shoulder, hand, _c(skin), 4.5)
+	if act <= 0.3:
+		_mug(hand + Vector2(1, -3))
+	# Kopf mit blonden Zöpfen
+	var h := Vector2(6, -76)
+	_head(h + Vector2(0, 10), sin(g) * 0.04 + (0.12 if shout_anim > 0.0 else 0.0))
+	for k in 2:
+		var o := Vector2(-k * 4.0, k * 2.0)
+		DrawUtil.stroke(self, PackedVector2Array([h + Vector2(-7, 2) + o, h + Vector2(-12, 12) + o, h + Vector2(-10, 24) + o]), _c(hair.darkened(0.08 * k)), 5.0)
+		_e(h + Vector2(-10, 25) + o, Vector2(2.5, 2.5), Color(0.85, 0.15, 0.2))
+	_e(h + Vector2(-2, -3), Vector2(12, 10), hair)
+	_e(h, Vector2(10, 11), skin)
+	_e(h + Vector2(-2, -8), Vector2(9, 4.5), hair)
+	_eye(h + Vector2(5, -2), 1.5)
+	_e(h + Vector2(8, 3), Vector2(2.4, 1.8), Color(1.2, 0.55, 0.5))
+	if shout_anim > 0.0:
+		_e(h + Vector2(7, 6), Vector2(2.5, 2.5), Color(0.4, 0.05, 0.1))
+	else:
+		DrawUtil.line(self, h + Vector2(4, 6), h + Vector2(9, 5), _c(Color(0.7, 0.2, 0.3)), 1.6)
+	_body()
+
+
+## Piratenkapitän: roter Rock, Holzbein, Augenklappe, schwarzer Bart, grosser Dreispitz,
+## Säbel in der Hand und ein Papagei auf der Schulter.
+func _draw_pirate() -> void:
+	var stopped := pause_t > 0.0
+	var g := gait_t * 6.5
+	var walk := sin(g)
+	var skin := Color(0.88, 0.68, 0.52)
+	var coat := Color(0.62, 0.1, 0.12)
+	var gold := Color(1.4, 1.05, 0.35)
+	for side: float in [-1.0, 1.0]:
+		var lift := 0.0 if stopped else maxf(0.0, sin(g * side)) * 4.0
+		var foot := Vector2(side * 6.0 + walk * side * 6.0, 14.0 - lift)
+		var knee := Vector2(side * 5.0 + walk * side * 3.0, -10.0)
+		DrawUtil.line(self, Vector2(side * 5, -30), knee, _c(Color(0.85, 0.8, 0.65)), 7.0)
+		if side < 0.0:
+			DrawUtil.line(self, knee, foot, _c(Color(0.55, 0.36, 0.18)), 4.0)   # Holzbein
+			_e(foot, Vector2(2.5, 1.5), Color(0.4, 0.25, 0.12))
+		else:
+			DrawUtil.line(self, knee, foot, _c(Color(0.1, 0.08, 0.08)), 7.0)   # Stiefel
+			_e(foot + Vector2(3, 1), Vector2(6, 3), Color(0.1, 0.08, 0.08))
+	# Rock mit Schössen, goldenen Knöpfen und Gürtel
+	_poly([Vector2(-13, -20), Vector2(-4, -26), Vector2(-16, -6)], coat.darkened(0.15))
+	_poly([Vector2(-13, -26), Vector2(13, -26), Vector2(12, -64), Vector2(-12, -64)], coat)
+	_poly([Vector2(2, -26), Vector2(10, -26), Vector2(9, -62), Vector2(4, -62)], Color(0.95, 0.92, 0.85))   # Hemd
+	for k in 3:
+		_e(Vector2(1, -58 + k * 9), Vector2(1.6, 1.6), gold)
+	DrawUtil.line(self, Vector2(-13, -36), Vector2(13, -36), _c(Color(0.1, 0.08, 0.08)), 4.0)
+	_e(Vector2(5, -36), Vector2(3, 2.5), gold)
+	# hinterer Arm
+	DrawUtil.line(self, Vector2(-9, -58), Vector2(-14, -38 + walk * 2.0), _c(coat.darkened(0.1)), 5.0)
+	# Säbelarm: holt aus und haut zu
+	var wind := wind_amount()
+	var act := act_amount()
+	var ang := lerpf(0.6, -2.3, wind) if act <= 0.0 else lerpf(0.6, 1.4, act * act)
+	var shoulder := Vector2(9, -58)
+	var hand := shoulder + Vector2.from_angle(ang) * 18.0
+	DrawUtil.line(self, shoulder, hand, _c(coat.darkened(0.1)), 5.0)
+	var dir := Vector2.from_angle(ang - 1.3)
+	var n := dir.orthogonal()
+	DrawUtil.stroke(self, PackedVector2Array([hand, hand + dir * 14.0 + n * 1.5, hand + dir * 28.0 + n * 5.0]), _c(Color(1.3, 1.35, 1.45)), 3.0)
+	DrawUtil.line(self, hand - n * 4.0, hand + n * 4.0, _c(gold), 2.5)
+	_e(hand, Vector2(3, 3), skin)
+	# Kopf mit Bart und Augenklappe
+	var h := Vector2(8, -76)
+	_head(h + Vector2(0, 10), sin(g) * 0.04 + (0.15 if shout_anim > 0.0 else 0.0))
+	_e(h, Vector2(10, 11), skin)
+	_poly([h + Vector2(-8, 1), h + Vector2(10, 1), h + Vector2(7, 13), h + Vector2(0, 16), h + Vector2(-6, 12)], Color(0.1, 0.08, 0.08))
+	if shout_anim > 0.0:
+		_e(h + Vector2(7, 7), Vector2(3, 2.5), Color(0.4, 0.05, 0.1))
+	DrawUtil.line(self, h + Vector2(-9, -7), h + Vector2(10, 0), _c(Color(0.05, 0.05, 0.05)), 1.4)
+	_e(h + Vector2(5, -2), Vector2(3.2, 3), Color(0.05, 0.05, 0.05))
+	_e(h + Vector2(10, 1), Vector2(2.2, 2), Color(0.95, 0.6, 0.5))   # Nase
+	DrawUtil.tricorn(self, h + Vector2(0, -1), Vector2(15, 14), sin(g - 1.0) * 0.2)
+	_body()
+	# Papagei auf der Schulter
+	var pp := Vector2(-9, -66 + sin(anim_t * 5.0) * 1.0)
+	DrawUtil.line(self, pp + Vector2(-2, 2), pp + Vector2(-5, 16), _c(Color(0.2, 0.4, 0.95)), 3.0)
+	_e(pp + Vector2(0, -5), Vector2(5, 7), Color(0.95, 0.15, 0.1))
+	_e(pp + Vector2(-2, -4), Vector2(3, 5), Color(0.15, 0.7, 0.25))
+	_e(pp + Vector2(2, -13), Vector2(4, 4), Color(0.95, 0.15, 0.1))
+	_poly([pp + Vector2(5, -14), pp + Vector2(9, -12), pp + Vector2(5, -10)], Color(1.4, 1.1, 0.3))
+	_eye(pp + Vector2(3, -14), 0.9)
+
+
+## Ritter in Rüstung auf einem Schimmel mit Schabracke: eingelegte Lanze, Helm mit
+## Federbusch und ein Schild mit Pfotenwappen, der aufleuchtet, wenn er ihn hochhält.
+func _draw_knight() -> void:
+	var gallop := sprint_t > 0.0
+	var g := gait_t * (14.0 if gallop else 9.0)
+	var horse := Color(0.9, 0.88, 0.84)
+	var cloth := Color(0.18, 0.3, 0.75)
+	var gold := Color(1.4, 1.05, 0.35)
+	var steel := Color(0.75, 0.78, 0.86)
+	var bob := absf(sin(g)) * 3.0
+	for i in 4:
+		var x: float = [-26.0, -18.0, 16.0, 24.0][i]
+		var ph: float = g + [0.0, PI, PI * 0.5, PI * 1.5][i]
+		var knee := Vector2(x + sin(ph) * 6.0, 2 - maxf(0.0, cos(ph)) * 4.0)
+		var hoof := Vector2(x + sin(ph) * 12.0, 16 - maxf(0.0, cos(ph)) * 8.0)
+		DrawUtil.stroke(self, PackedVector2Array([Vector2(x, -10 - bob), knee, hoof]), _c(horse if i % 2 == 0 else horse.darkened(0.1)), 5.0)
+		_e(hoof, Vector2(3.5, 2.2), Color(0.3, 0.26, 0.22))
+	var tail := PackedVector2Array()
+	for k in 6:
+		tail.append(Vector2(-32 - k * 5.0, -18 - bob + k * 3.0 + sin(anim_t * 8.0 - k) * k * 1.2))
+	DrawUtil.stroke(self, tail, _c(Color(0.75, 0.72, 0.68)), 5.0)
+	_e(Vector2(0, -16 - bob), Vector2(34, 13), horse)
+	# Schabracke mit goldenen Zacken
+	_poly([Vector2(-34, -26 - bob), Vector2(28, -26 - bob), Vector2(30, -6 - bob), Vector2(-36, -6 - bob)], cloth)
+	for k in 8:
+		_poly([Vector2(-34 + k * 8, -6 - bob), Vector2(-30 + k * 8, 0 - bob), Vector2(-26 + k * 8, -6 - bob)], gold)
+	# Hals und Kopf mit Rossstirn aus Stahl
+	_poly([Vector2(20, -24 - bob), Vector2(34, -48 - bob), Vector2(42, -42 - bob), Vector2(30, -14 - bob)], horse)
+	_e(Vector2(44, -44 - bob), Vector2(11, 6), horse, 0.5)
+	_e(Vector2(46, -47 - bob), Vector2(7, 3.5), steel, 0.5)
+	for k in 5:
+		DrawUtil.line(self, Vector2(22 + k * 3.0, -26 - k * 4.0 - bob), Vector2(16 + k * 3.0 + sin(anim_t * 9.0 + k) * 3.0, -22 - k * 4.0 - bob), _c(Color(0.75, 0.72, 0.68)), 3.0)
+	_e(Vector2(42, -46 - bob), Vector2(1.6, 1.4), BLACK)
+	# Ritter
+	var rider := Vector2(-2, -34 - bob)
+	DrawUtil.line(self, rider + Vector2(-2, 0), rider + Vector2(6, 16), _c(steel.darkened(0.1)), 5.0)
+	_poly([rider + Vector2(-8, -26), rider + Vector2(8, -26), rider + Vector2(9, 2), rider + Vector2(-8, 2)], steel)
+	_poly([rider + Vector2(-6, -22), rider + Vector2(7, -22), rider + Vector2(8, 2), rider + Vector2(-6, 2)], cloth)
+	_e(rider + Vector2(1, -11), Vector2(3, 2.6), gold)
+	var h := rider + Vector2(1, -34)
+	_head(h + Vector2(0, 8), sin(g) * 0.04)
+	for k in 5:
+		_e(h + Vector2(-3 - k * 3.5, -10 - sin(k * 0.7) * 4.0 + sin(anim_t * 8.0 + k) * 1.0), Vector2(4.5, 3), Color(0.9, 0.15, 0.15))
+	_e(h, Vector2(9, 10), steel)
+	_poly([h + Vector2(-9, -2), h + Vector2(9, -4), h + Vector2(9, 4), h + Vector2(-9, 6)], steel.darkened(0.12))
+	DrawUtil.line(self, h + Vector2(2, -2), h + Vector2(9, -2), _c(Color(0.08, 0.08, 0.1)), 2.0)
+	_body()
+	# Lanze: schräg gehalten, beim Angriff waagrecht eingelegt
+	var lance_a := -0.05 if gallop else -0.5
+	var grip := rider + Vector2(6, -14)
+	var dir := Vector2.from_angle(lance_a)
+	var n := dir.orthogonal()
+	var tip := grip + dir * 72.0
+	DrawUtil.line(self, grip - dir * 18.0, tip, _c(Color(0.8, 0.6, 0.35)), 4.0)
+	for k in 4:
+		DrawUtil.line(self, grip.lerp(tip, 0.2 + k * 0.18), grip.lerp(tip, 0.28 + k * 0.18), _c(cloth), 4.0)
+	_poly([grip + dir * 10.0 + n * 7.0, grip + dir * 10.0 - n * 7.0, grip - dir * 2.0], steel)
+	# Schild: am Arm; hochgehoben gross und leuchtend
+	var up := shield_t > 0.0
+	var sp := rider + (Vector2(16, -18) if up else Vector2(-7, -12))
+	var ss := 1.4 if up else 1.0
+	if up:
+		_e(sp, Vector2(20, 22) * ss, Color(1.5, 1.7, 2.6, 0.22 + 0.08 * sin(anim_t * 10.0)))
+	var shield := [sp + Vector2(-9, -11) * ss, sp + Vector2(9, -11) * ss, sp + Vector2(9, 2) * ss, sp + Vector2(0, 13) * ss, sp + Vector2(-9, 2) * ss]
+	_poly(shield, cloth.darkened(0.15))
+	DrawUtil.stroke(self, PackedVector2Array(shield + [shield[0]]), _c(gold), 1.6)
+	_e(sp + Vector2(0, 2) * ss, Vector2(3.2, 2.8) * ss, gold)
+	for p: Vector2 in [Vector2(-3.5, -3), Vector2(0, -4.6), Vector2(3.5, -3)]:
+		_e(sp + p * ss, Vector2(1.4, 1.4) * ss, gold)
 	_body()
 
 

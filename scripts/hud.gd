@@ -436,7 +436,7 @@ func _close_button(height: float) -> Button:
 
 
 ## Eine Karte: Turmbild + Titel + Zeile darunter (+ optional Beschreibung).
-func _card(type_id: String, level: int, title: String, line: String, desc: String, width: float) -> Button:
+func _card(type_id: String, level: int, title: String, line: String, desc: String, width: float, title_size: int = 16, pv_height: float = 74.0) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(width, 204 if desc != "" else 150)
 	var box := VBoxContainer.new()
@@ -451,14 +451,14 @@ func _card(type_id: String, level: int, title: String, line: String, desc: Strin
 	var pv := TowerPreview.new()
 	pv.type_id = type_id
 	pv.level = level
-	pv.custom_minimum_size = Vector2(width - 12, 74)
+	pv.custom_minimum_size = Vector2(width - 12, pv_height)
 	box.add_child(pv)
-	var tl := _label(title, 16, Color(1.0, 0.92, 0.65))
+	var tl := _label(title, title_size, Color(1.0, 0.92, 0.65))
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.custom_minimum_size = Vector2(width - 12, 0)
 	box.add_child(tl)
-	var ll := _label(line, 15, Color(1.0, 0.85, 0.4))
+	var ll := _label(line, mini(15, title_size), Color(1.0, 0.85, 0.4))
 	ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(ll)
 	if desc != "":
@@ -1082,19 +1082,76 @@ func show_loadout(start: bool = false) -> void:
 		var wl := _label(what, 18, Color(0.85, 0.83, 1.0))
 		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(wl)
-	var title := _label(L.t("LOADOUT_TITLE") % max_n, 30, Color(1.0, 0.86, 0.45))
+	var title := _label(L.t("LOADOUT_TITLE") % max_n, 26, Color(1.0, 0.86, 0.45))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var hint := _label(L.t("LOADOUT_HINT"), 15, Color(0.8, 0.8, 0.95))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
+	# links die Türme als kleine Kärtchen (ohne Text), rechts die Beschreibung des
+	# zuletzt angetippten Turms in gut lesbarer Grösse
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(row)
 	var grid := GridContainer.new()
-	# bis 12 Türme in zwei Reihen zu 6, mehr in zwei Reihen zu 7 (passt auch aufs iPad)
-	grid.columns = 7 if towers.size() > 12 else (6 if towers.size() > 8 else 4)
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(grid)
+	grid.columns = 6 if towers.size() > 15 else (5 if towers.size() > 8 else 4)
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(grid)
+	var info_panel := PanelContainer.new()
+	info_panel.custom_minimum_size = Vector2(330, 0)
+	row.add_child(info_panel)
+	var info_box := VBoxContainer.new()
+	info_box.add_theme_constant_override("separation", 6)
+	info_panel.add_child(info_box)
+	var info_pv_holder := Control.new()
+	info_pv_holder.custom_minimum_size = Vector2(310, 120)
+	info_pv_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_box.add_child(info_pv_holder)
+	var info_name := _label("", 26, Color(1.0, 0.92, 0.65))
+	info_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_name.custom_minimum_size = Vector2(310, 0)
+	info_box.add_child(info_name)
+	var info_cost := _label("", 20, Color(1.0, 0.85, 0.4))
+	info_cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_box.add_child(info_cost)
+	var info_desc := _label("", 19, Color(0.9, 0.9, 1.0))
+	info_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_desc.custom_minimum_size = Vector2(310, 0)
+	info_box.add_child(info_desc)
+	var info_state := _label("", 16, Color(0.7, 1.0, 0.7))
+	info_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_state.custom_minimum_size = Vector2(310, 0)
+	info_box.add_child(info_state)
+	var shown := [""]
+	var show_info := func(id: String, full: bool):
+		var info: Dictionary = Tower.TYPES[id]
+		if shown[0] != id:
+			shown[0] = id
+			for ch in info_pv_holder.get_children():
+				ch.queue_free()
+			var pv := TowerPreview.new()
+			pv.type_id = id
+			pv.scale_factor = 1.7
+			pv.set_anchors_preset(Control.PRESET_FULL_RECT)
+			info_pv_holder.add_child(pv)
+		info_name.text = L.t(info["name"])
+		info_cost.text = L.t("COST") % int(info["levels"][0]["cost"])
+		info_desc.text = L.t(info["desc"])
+		if full:
+			info_state.text = L.t("LOADOUT_FULL")
+			info_state.add_theme_color_override("font_color", Color(1.0, 0.7, 0.5))
+		elif picked.has(id):
+			info_state.text = L.t("LOADOUT_PICKED")
+			info_state.add_theme_color_override("font_color", Color(0.7, 1.0, 0.7))
+		else:
+			info_state.text = L.t("LOADOUT_TAP")
+			info_state.add_theme_color_override("font_color", Color(0.8, 0.8, 0.95))
 	var count := _label("", 18, Color(1.0, 0.85, 0.4))
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(count)
@@ -1125,19 +1182,25 @@ func show_loadout(start: bool = false) -> void:
 		done.disabled = picked.size() != max_n
 	for id in towers:
 		var info: Dictionary = Tower.TYPES[id]
-		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), L.t(info["desc"]), 158 if towers.size() > 12 else (178 if towers.size() > 8 else 200))
+		var card := _card(id, 0, L.t(info["name"]), L.t("COST") % int(info["levels"][0]["cost"]), "", 150, 14, 56.0)
+		card.custom_minimum_size.y = 138
 		card.pressed.connect(func():
 			if picked.has(id):
 				picked.erase(id)
 			elif picked.size() < max_n:
 				picked.append(id)
 			else:
+				# schon alle gewählt: trotzdem zeigen, was der Turm kann
+				Sfx.play("swap", -10.0, 0.7, 0.03, 0.0)
+				show_info.call(id, true)
 				return
 			Sfx.play("swap", -4.0, 1.0 if picked.has(id) else 0.85, 0.03, 0.0)
+			show_info.call(id, false)
 			refresh.call())
 		cards[id] = card
 		grid.add_child(card)
 	refresh.call()
+	show_info.call(picked[picked.size() - 1] if not picked.is_empty() else towers[0], false)
 
 
 ## Im Startmenü ist von der Spielleiste nichts zu sehen.

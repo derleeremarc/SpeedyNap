@@ -90,6 +90,13 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Boss - Kopfloser Reiter (Wiehern).mp3 | Horse Neigh.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | neigh |
 | Boss - Kopfloser Reiter (Schnauben).mp3 | Horse Snort.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | snort |
 | Musik - Irland.mp3 | Irish Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ireland |
+| Musik - Oktoberfest.mp3 | Oktoberfest Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_oktoberfest (gekürzt auf 80 s) |
+| Boss - Kellnerin (Krug).mp3 | Krug.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | krug |
+| Musik - Piratenschiff.mp3 | Pirates Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_pirates (gekürzt auf 75 s) |
+| Boss - Pirat (Arrr).mp3 | Pirate Arrr.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | arrr |
+| Boss - Pirat (Säbel).mp3 | Pirate Sword.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | sword_1, sword_2 |
+| Musik - Burg.mp3 | Medieval Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_castle (gekürzt auf 84 s) |
+| Boss - Ritter (King).mp3 | King.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | king |
 | Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
 | Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |
@@ -106,6 +113,8 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Boss - Zeugen (Heiligenschein-Musik).mp3 | Holy.mp3 | holy |
 | Boss - Nichte und Neffe (Kichern).mp3 | Kids Giggling.mp3 | giggle |
 | Boss - Nichte und Neffe (Schreien).mp3 | Kids Scream.mp3 | kids_scream |
+
+Selbst erzeugt: `Boss - Kellnerin (Jo freili).wav` (Windows-Sprachausgabe "Karsten", in tools/make_sounds.py auf eine Frauenstimme angehoben) -> jo_freili_1, jo_freili_2.
 
 Selbst erzeugt (ohne Original hier): `marmot_1..3` (synthetischer Murmeltierpfiff, `tools/make_marmot.py`).
 

@@ -138,6 +138,12 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		diving_helmet(ci, c, r)
 	elif Game.irish:
 		irish_hat(ci, c, r, swing)
+	elif Game.tyrolean:
+		tyrolean_hat(ci, c, r, swing)
+	elif Game.pirate_hat:
+		tricorn(ci, c, r, swing)
+	elif Game.musketeer:
+		musketeer_hat(ci, c, r, swing)
 	elif Game.lantern:
 		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
 		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
@@ -187,6 +193,63 @@ static func irish_hat(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0
 	var leaf := base + Vector2(-r.x * 0.38, -r.y * 0.55) + tilt * 0.5
 	for k in 3:
 		dot(ci, leaf + Vector2.from_angle(-PI / 2.0 + k * TAU / 3.0) * r.x * 0.1, maxf(1.5, r.x * 0.1), Color(0.35, 1.1, 0.35))
+
+
+## Oktoberfest: grüner Filzhut mit rot-weisser Kordel, hinten ein Gamsbart, der mitwippt.
+static func tyrolean_hat(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var felt := Color(0.24, 0.4, 0.22)
+	var base := c + Vector2(-r.x * 0.05, -r.y * 0.58)
+	# Gamsbart hinter dem Hut
+	var root := base + Vector2(-r.x * 0.45, -r.y * 0.25)
+	for k in 9:
+		var a := -PI / 2.0 - 0.75 + k * 0.17 + swing * 0.7
+		var tip := root + Vector2.from_angle(a) * r.y * (0.85 + 0.18 * sin(k * 1.9))
+		line(ci, root, tip, Color(0.3, 0.24, 0.18).lerp(Color(0.92, 0.88, 0.78), k / 8.0), maxf(1.0, r.x * 0.08))
+	disc(ci, base, Vector2(r.x * 1.0, r.y * 0.22), felt.darkened(0.25))   # Krempe
+	fill(ci, PackedVector2Array([base + Vector2(-r.x * 0.58, 0), base + Vector2(r.x * 0.58, 0),
+		base + Vector2(r.x * 0.42, -r.y * 0.72), base + Vector2(0.0, -r.y * 0.62), base + Vector2(-r.x * 0.42, -r.y * 0.76)]), felt)
+	disc(ci, base + Vector2(0, -r.y * 0.68), Vector2(r.x * 0.44, r.y * 0.1), felt.lightened(0.1))
+	line(ci, base + Vector2(-r.x * 0.57, -r.y * 0.16), base + Vector2(r.x * 0.57, -r.y * 0.16), Color(0.8, 0.14, 0.12), maxf(1.5, r.y * 0.15))
+	for k in 4:
+		dot(ci, base + Vector2(-r.x * 0.45 + k * r.x * 0.3, -r.y * 0.16), maxf(0.7, r.y * 0.05), Color(1.0, 1.0, 1.0))
+	# kleine Feder vorne
+	var f0 := base + Vector2(r.x * 0.38, -r.y * 0.2)
+	line(ci, f0, f0 + Vector2(r.x * 0.35 + swing * r.x * 0.2, -r.y * 0.6), Color(0.95, 0.93, 0.88), maxf(1.2, r.x * 0.09))
+
+
+## Piratenschiff: schwarzer Dreispitz mit goldenem Rand und kleinem Totenkopf.
+static func tricorn(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var black := Color(0.08, 0.07, 0.09)
+	var gold := Color(1.4, 1.05, 0.35)
+	var tilt := swing * 0.15
+	disc(ci, c + Vector2(0, -r.y * 0.85), Vector2(r.x * 0.6, r.y * 0.42), black.lightened(0.06), tilt)   # Kopfteil
+	var pts := PackedVector2Array()
+	for p: Vector2 in [Vector2(-1.15, -0.98), Vector2(-0.6, -0.52), Vector2(0.0, -0.4), Vector2(0.6, -0.52),
+			Vector2(1.15, -0.98), Vector2(0.55, -0.76), Vector2(0.0, -0.7), Vector2(-0.55, -0.76)]:
+		pts.append(c + Vector2(p.x * r.x, p.y * r.y).rotated(tilt))
+	fill(ci, pts, black)
+	stroke(ci, PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[4]]), gold, maxf(1.0, r.y * 0.08))
+	var skull := c + Vector2(0, -r.y * 0.62).rotated(tilt)
+	dot(ci, skull, maxf(1.5, r.x * 0.15), Color(1.0, 1.0, 0.98))
+	dot(ci, skull + Vector2(-r.x * 0.05, -r.y * 0.01), maxf(0.5, r.x * 0.04), black)
+	dot(ci, skull + Vector2(r.x * 0.05, -r.y * 0.01), maxf(0.5, r.x * 0.04), black)
+
+
+const MUSKETEER_COLORS := [Color(0.55, 0.1, 0.14), Color(0.16, 0.22, 0.5), Color(0.2, 0.2, 0.22), Color(0.4, 0.22, 0.12)]
+
+## Burg: breitkrempiger Musketierhut mit grossem, wippendem Federbusch.
+static func musketeer_hat(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var col: Color = MUSKETEER_COLORS[ci.get_instance_id() % MUSKETEER_COLORS.size()]
+	var base := c + Vector2(0, -r.y * 0.55)
+	disc(ci, base + Vector2(0, -r.y * 0.3), Vector2(r.x * 0.62, r.y * 0.45), col)   # Kopfteil
+	disc(ci, base, Vector2(r.x * 1.35, r.y * 0.26), col.darkened(0.2), -0.12)       # Krempe
+	line(ci, base + Vector2(-r.x * 0.6, -r.y * 0.12), base + Vector2(r.x * 0.6, -r.y * 0.2), Color(1.4, 1.05, 0.35), maxf(1.5, r.y * 0.12))
+	# Federbusch: von vorne oben im Bogen nach hinten
+	var plume := Color(1.05, 1.02, 0.95) if col.v < 0.3 else Color(1.0, 0.95, 0.85)
+	for k in 8:
+		var u := k / 7.0
+		var p := base + Vector2(r.x * (0.35 - u * 1.5) + swing * r.x * 0.5 * u, -r.y * (0.75 + sin(u * PI) * 0.45) + u * u * r.y * 0.5)
+		disc(ci, p, Vector2(r.x * (0.32 - u * 0.12), r.y * 0.17), plume.darkened(u * 0.15), -0.4 + u * 0.9)
 
 
 ## Taucherhaube aus Messing mit rundem Sichtfenster, Schrauben und aufsteigenden Blasen.
