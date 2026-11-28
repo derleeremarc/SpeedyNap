@@ -99,6 +99,8 @@ CLIPS = {
     "king": ("Boss - Ritter (King).mp3", 0.0, 5.28, -13, False),
     # Murmelschleuder: kurzes Anrollen; Ufo-Traktorstrahl: so lang wie der Strahl
     "marble": ("Turm - Murmelschleuder.mp3", 0.45, 1.25, -17, False, "afade=t=out:st=0.5:d=0.3"),
+    "marble_hit_1": ("Turm - Murmelschleuder (Treffer).mp3", 0.625, 0.93, -16, False),
+    "marble_hit_2": ("Turm - Murmelschleuder (Treffer).mp3", 0.955, 1.11, -16, False),
     "tractor": ("Boss - Ufo (Traktorstrahl).mp3", 0.05, 2.95, -17, False, "afade=t=out:st=2.4:d=0.5"),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),

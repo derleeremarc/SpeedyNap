@@ -78,6 +78,7 @@ const SOUNDS := {
 	"sword": ["sword_1", "sword_2"],
 	"king": ["king"],
 	"marble": ["marble"],
+	"marble_hit": ["marble_hit_1", "marble_hit_2"],
 	"tractor": ["tractor"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.

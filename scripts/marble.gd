@@ -1,7 +1,7 @@
 class_name Marble
 extends Node2D
 ## Glasmurmel der Murmelschleuder: rollt dem Weg entlang rückwärts (den Gegnern entgegen),
-## bis sie einen Bodengegner trifft. Ab Stufe 2 rollt sie durch mehrere hindurch.
+## bis sie einen Bodengegner trifft (immer nur einen).
 
 const COLORS := [Color(0.3, 0.6, 1.0), Color(1.0, 0.35, 0.35), Color(0.35, 0.9, 0.45), Color(1.0, 0.8, 0.25), Color(0.75, 0.45, 1.0)]
 
@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 		if crossed or e.global_position.distance_to(position) < e.radius + 8.0:
 			_hit.append(e)
 			e.take_damage(damage)
-			Sfx.play("bonk", -16.0, 1.9, 0.15, 0.06)
+			Sfx.play("marble_hit", -8.0, 1.0, 0.12, 0.05)
 			Fx.burst(position, color * 1.6, 6, 110.0, 0.25, 0.3)
 			pierce -= 1
 			if pierce <= 0:

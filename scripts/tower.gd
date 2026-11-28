@@ -92,8 +92,8 @@ const TYPES := {
 		"air": false, "ground": true,
 		"levels": [
 			{"title": "T_MARBLES", "cost": 70, "range": 0.0, "cooldown": 1.4, "damage": 22.0, "pierce": 1, "speed": 240.0},
-			{"title": "T_MARBLES_2", "cost": 90, "range": 0.0, "cooldown": 1.1, "damage": 30.0, "pierce": 2, "speed": 260.0},
-			{"title": "T_MARBLES_3", "cost": 190, "range": 0.0, "cooldown": 0.8, "damage": 38.0, "pierce": 3, "speed": 290.0},
+			{"title": "T_MARBLES_2", "cost": 90, "range": 0.0, "cooldown": 1.15, "damage": 28.0, "pierce": 1, "speed": 260.0},
+			{"title": "T_MARBLES_3", "cost": 190, "range": 0.0, "cooldown": 0.9, "damage": 34.0, "pierce": 1, "speed": 290.0},
 		],
 	},
 	"sprinkler": {
