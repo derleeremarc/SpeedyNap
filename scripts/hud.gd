@@ -77,6 +77,7 @@ class TowerPreview extends Control:
 		_tower.anim_t = 0.4
 		_tower.scale = Vector2.ONE * scale_factor
 		_tower.process_mode = Node.PROCESS_MODE_DISABLED
+		_tower.show_pips = false
 		add_child(_tower)
 		resized.connect(_place)
 		_place()

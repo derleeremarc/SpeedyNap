@@ -36,7 +36,7 @@ const CAMPAIGN_SPEED := [1.0, 1.02, 1.06, 1.1]
 const SCORE_VERSION := 2
 const RECORD_SLOTS := 4   ## 12 Wellen, Endlos, 6 Wellen, 18 Wellen
 ## Alle Türme; pro Spiel dürfen nur MAX_TOWER_TYPES davon mitgenommen werden.
-const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal", "gong", "flak"]
+const ALL_TOWERS := ["yarn", "snowball", "sprinkler", "cucumber", "chili", "laser", "waffle", "bricks", "dryer", "catnip", "bubbles", "portal", "gong", "flak", "marbles"]
 const MAX_TOWER_TYPES := 5
 const DEFAULT_LOADOUT := ["yarn", "sprinkler", "cucumber", "laser", "bricks"]
 

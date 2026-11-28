@@ -1110,6 +1110,7 @@ func _ability_new(delta: float) -> void:
 					beam_target = target
 					beam_t = 2.8
 					target.abduct(3.0)
+					Sfx.play("tractor", -6.0, 1.0, 0.03, 1.0)
 					Fx.float_text(target.global_position + Vector2(0, -70), L.t("ABDUCTED"), Color(0.8, 2.4, 0.9), 18, 30, 1.6)
 				# und setzt zwei Mäuse im Raumanzug ab
 				for i in 2:

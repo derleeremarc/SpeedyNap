@@ -85,6 +85,17 @@ const TYPES := {
 			{"title": "T_GONG_3", "cost": 230, "range": 195.0, "cooldown": 1.6, "damage": 40.0, "slow": 0.4, "slow_time": 2.2},
 		],
 	},
+	# Murmelschleuder: Murmeln rollen dem Weg entlang den Gegnern entgegen (keine Reichweite)
+	"marbles": {
+		"name": "T_MARBLES",
+		"desc": "T_MARBLES_DESC",
+		"air": false, "ground": true,
+		"levels": [
+			{"title": "T_MARBLES", "cost": 70, "range": 0.0, "cooldown": 1.4, "damage": 22.0, "pierce": 1, "speed": 240.0},
+			{"title": "T_MARBLES_2", "cost": 90, "range": 0.0, "cooldown": 1.1, "damage": 30.0, "pierce": 2, "speed": 260.0},
+			{"title": "T_MARBLES_3", "cost": 190, "range": 0.0, "cooldown": 0.8, "damage": 38.0, "pierce": 3, "speed": 290.0},
+		],
+	},
 	"sprinkler": {
 		"name": "T_SPRINKLER",
 		"desc": "T_SPRINKLER_DESC",
@@ -193,6 +204,7 @@ var abduct_t := 0.0    ## vom Ufo hochgehoben
 var abduct_len := 0.0
 var home := Vector2.ZERO   ## da steht der Turm eigentlich (während er schwebt)
 var owl_t := 0.0       ## eine Eule sitzt darauf: so lange ist er blockiert
+var show_pips := true  ## Punkte für die Stufe (im Menü-Bild nicht nötig)
 
 
 func setup(id: String) -> void:
@@ -383,6 +395,7 @@ func _process(delta: float) -> void:
 		"laser": _process_laser(delta, s)
 		"waffle": _process_waffle(delta, s)
 		"bricks": _process_bricks(delta, s)
+		"marbles": _process_marbles(delta, s)
 	queue_redraw()
 
 
@@ -816,6 +829,39 @@ func _launch(tgt: Enemy, dmg: float, idx: int) -> void:
 	get_parent().add_child(p)
 
 
+## Murmelschleuder: schiesst, sobald Bodengegner unterwegs sind, die noch nicht vorbei sind.
+## Die Murmel startet am nächsten Punkt des Wegs und rollt ihn zurück.
+func _process_marbles(delta: float, s: Dictionary) -> void:
+	cooldown -= delta
+	recoil = maxf(0.0, recoil - delta * 3.0)
+	var c: Curve2D = Game.path_curve
+	if c == null:
+		return
+	var start := c.get_closest_offset(position)
+	var back := c.sample_baked(maxf(0.0, start - 60.0))
+	aim = lerp_angle(aim, (back - position).angle(), minf(1.0, delta * 8.0))
+	if cooldown > 0.0:
+		return
+	var coming := false
+	for n in Game.enemies():
+		var e := n as Enemy
+		if e != null and e.curve == c and e.progress < start + 20.0 and e.is_targetable(false, true):
+			coming = true
+			break
+	if not coming:
+		return
+	cooldown = s["cooldown"]
+	recoil = 1.0
+	Sfx.play("marble", -9.0, 1.0, 0.1, 0.25)
+	var m := Marble.new()
+	m.curve = c
+	m.offset = start
+	m.speed = s["speed"]
+	m.damage = s["damage"]
+	m.pierce = int(s["pierce"])
+	get_parent().add_child(m)
+
+
 func _process_laser(delta: float, s: Dictionary) -> void:
 	beam.beams.clear()
 	spark_t -= delta
@@ -871,7 +917,8 @@ func _draw() -> void:
 		"laser": _draw_laser()
 		"waffle": _draw_waffle()
 		"bricks": _draw_bricks()
-	for i in level + 1:
+		"marbles": _draw_marbles()
+	for i in (level + 1 if show_pips else 0):
 		var x := (i - level * 0.5) * 11.0
 		DrawUtil.dot(self, Vector2(x, 28), 3.5, Color(2.2, 1.8, 0.5))
 	if boost_t > 0.0 and stunned_t <= 0.0:
@@ -928,6 +975,34 @@ func _draw_yarn() -> void:
 		DrawUtil.line(self, base, tip, Color(0.4, 0.26, 0.14), 6.0)
 		DrawUtil.dot(self, tip, 7, Color(0.32, 0.2, 0.1))
 		DrawUtil.dot(self, base, 5, Color(0.32, 0.32, 0.36))
+
+
+## Murmelschleuder: Kistchen voller Murmeln, darauf eine Astgabel-Schleuder, die zum Weg zielt.
+func _draw_marbles() -> void:
+	DrawUtil.disc(self, Vector2(0, 6), Vector2(23, 13), Color(0.45, 0.3, 0.16), 0.0)
+	DrawUtil.disc(self, Vector2(0, 4), Vector2(20, 10), Color(0.3, 0.2, 0.1), 0.0)
+	for k in 5:
+		DrawUtil.dot(self, Vector2(-12 + k * 6, 4 + (k % 2) * 3), 3.4, Marble.COLORS[k])
+		DrawUtil.dot(self, Vector2(-13 + k * 6, 3 + (k % 2) * 3), 1.0, Color(1.6, 1.6, 1.7))
+	var right := cos(aim) >= 0.0
+	draw_set_transform(Vector2(0, -10), aim, Vector2(1, 1 if right else -1))
+	var wood: Color = [Color(0.55, 0.36, 0.18), Color(0.5, 0.32, 0.16), Color(1.3, 1.0, 0.35)][level]
+	var band: Color = [Color(0.85, 0.2, 0.2), Color(0.25, 0.5, 0.95), Color(0.3, 0.85, 0.4)][level]
+	var size := 1.35 + level * 0.15
+	var tip_a := Vector2(16, -9) * size
+	var tip_b := Vector2(16, 9) * size
+	DrawUtil.line(self, Vector2(-12, 0), Vector2(4, 0), wood, 6.0)
+	DrawUtil.line(self, Vector2(4, 0), tip_a, wood, 4.0)
+	DrawUtil.line(self, Vector2(4, 0), tip_b, wood, 4.0)
+	# Gummiband: vor dem Schuss gespannt, danach schnellt es nach vorne
+	var pouch := Vector2(lerpf(0.0, 22.0 * size, recoil), 0)
+	DrawUtil.line(self, tip_a, pouch, band, 2.0)
+	DrawUtil.line(self, tip_b, pouch, band, 2.0)
+	DrawUtil.dot(self, pouch, 4.0, Color(0.35, 0.22, 0.12))
+	if recoil < 0.3:
+		DrawUtil.dot(self, pouch, 4.6, Marble.COLORS[level])
+		DrawUtil.dot(self, pouch + Vector2(-1.5, -1.5), 1.3, Color(1.6, 1.6, 1.7))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Schneeballwerfer: Schneemauer mit Vorrat an Schneebällen und einer Wurfschaufel.

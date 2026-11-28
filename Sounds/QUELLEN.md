@@ -97,6 +97,8 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Boss - Pirat (Säbel).mp3 | Pirate Sword.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | sword_1, sword_2 |
 | Musik - Burg.mp3 | Medieval Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_castle (gekürzt auf 84 s) |
 | Boss - Ritter (King).mp3 | King.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | king |
+| Turm - Murmelschleuder.mp3 | Marble.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | marble |
+| Boss - Ufo (Traktorstrahl).mp3 | Tractor Beam.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | tractor |
 | Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
 | Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |

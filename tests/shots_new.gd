@@ -11,6 +11,8 @@ var main
 var Game
 
 const SCENES := [
+	{"name": "marbles", "map": "garden", "wave": 6, "spawn": [], "perch": [], "shot": 200, "build": {3: "marbles", 6: "marbles", 8: "marbles"}},
+	{"name": "ufo_beam", "map": "moon", "wave": 6, "spawn": [["ufo", 700.0]], "perch": [], "shot": 262},
 	{"name": "oktoberfest", "map": "oktoberfest", "wave": 6, "spawn": [["waitress", 760.0]], "perch": [], "shot": 150},
 	{"name": "oktoberfest_throw", "map": "oktoberfest", "wave": 6, "spawn": [["waitress", 760.0]], "perch": [], "shot": 228},
 	{"name": "ship", "map": "ship", "wave": 6, "spawn": [["pirate", 760.0]], "perch": [], "shot": 150},
@@ -60,6 +62,11 @@ func _process(_d: float) -> bool:
 		Game.add_treats(9000)
 		Game.loadout = ["flak", "gong", "catnip", "yarn", "laser"]
 		var plan := {0: ["flak", 2], 2: ["gong", 1], 3: ["yarn", 1], 5: ["flak", 1], 6: ["laser", 1], 7: ["yarn", 2], 9: ["flak", 0]}
+		if sc.has("build"):
+			plan = {}
+			for k in sc["build"]:
+				plan[k] = [sc["build"][k], k % 3]
+			Game.loadout = ["marbles", "yarn", "laser", "gong", "flak"]
 		if sc.has("only"):
 			plan = {sc["only"]: ["catnip", 0]}
 			Game.loadout = ["catnip", "yarn", "laser", "gong", "flak"]

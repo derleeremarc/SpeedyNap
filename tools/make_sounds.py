@@ -97,6 +97,9 @@ CLIPS = {
     "sword_1": ("Boss - Pirat (Säbel).mp3", 0.0, 1.1, -14, False),
     "sword_2": ("Boss - Pirat (Säbel).mp3", 1.70, 2.07, -14, False),
     "king": ("Boss - Ritter (King).mp3", 0.0, 5.28, -13, False),
+    # Murmelschleuder: kurzes Anrollen; Ufo-Traktorstrahl: so lang wie der Strahl
+    "marble": ("Turm - Murmelschleuder.mp3", 0.45, 1.25, -17, False, "afade=t=out:st=0.5:d=0.3"),
+    "tractor": ("Boss - Ufo (Traktorstrahl).mp3", 0.05, 2.95, -17, False, "afade=t=out:st=2.4:d=0.5"),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
     "alphorn_2": ("Boss - Alphornbläser.mp3", 17.4, 21.85, -13, False, "afade=t=out:st=3.5:d=0.95"),

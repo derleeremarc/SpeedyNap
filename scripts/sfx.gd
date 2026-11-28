@@ -77,6 +77,8 @@ const SOUNDS := {
 	"arrr": ["arrr"],
 	"sword": ["sword_1", "sword_2"],
 	"king": ["king"],
+	"marble": ["marble"],
+	"tractor": ["tractor"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
 const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0, "ufo": -10.0, "dragon": -9.0, "shark": -9.0, "drums": -8.0, "angler": -12.0, "gallop": -8.0}

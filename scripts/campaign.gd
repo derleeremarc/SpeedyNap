@@ -34,7 +34,7 @@ const LEVELS := [
 	{"map": "alp", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
 		"bosses": {5: ["neighbor"], 9: ["master"], 12: ["alphorn"]}, "enemies": [], "reward": ["flak"]},
 	{"map": "china", "waves": 13, "cap": 12, "hp": 1.25, "speed": 1.06,
-		"bosses": {4: ["kids"], 8: ["witnesses"], 13: ["dragon"]}, "enemies": [], "reward": []},
+		"bosses": {4: ["kids"], 8: ["witnesses"], 13: ["dragon"]}, "enemies": [], "reward": ["marbles"]},
 	{"map": "rock", "waves": 13, "cap": 12, "hp": 1.28, "speed": 1.07,
 		"bosses": {5: ["guitarist"], 9: ["kids"], 13: ["drummer"]}, "enemies": [], "reward": []},
 	{"map": "ocean", "waves": 14, "cap": 13, "hp": 1.32, "speed": 1.08,
