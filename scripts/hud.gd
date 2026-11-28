@@ -1192,10 +1192,13 @@ func show_loadout(start: bool = false) -> void:
 				picked.append(id)
 			else:
 				# schon alle gewählt: trotzdem zeigen, was der Turm kann
-				Sfx.play("swap", -10.0, 0.7, 0.03, 0.0)
+				Sfx.play("tower_select", -4.0, 1.0, 0.03, 0.0)
 				show_info.call(id, true)
 				return
-			Sfx.play("swap", -4.0, 1.0 if picked.has(id) else 0.85, 0.03, 0.0)
+			if picked.has(id):
+				Sfx.play("swap", -4.0, 1.0, 0.03, 0.0)
+			else:
+				Sfx.play("tower_off", -4.0, 1.0, 0.03, 0.0)
 			show_info.call(id, false)
 			refresh.call())
 		cards[id] = card

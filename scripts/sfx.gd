@@ -78,6 +78,8 @@ const SOUNDS := {
 	"sword": ["sword_1", "sword_2"],
 	"king": ["king"],
 	"marble": ["marble"],
+	"tower_off": ["tower_off"],
+	"tower_select": ["tower_select"],
 	"marble_hit": ["marble_hit_1", "marble_hit_2"],
 	"tractor": ["tractor"],
 }

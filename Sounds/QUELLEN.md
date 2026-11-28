@@ -99,6 +99,8 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Boss - Ritter (King).mp3 | King.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | king |
 | Turm - Murmelschleuder.mp3 | Marble.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | marble |
 | Turm - Murmelschleuder (Treffer).mp3 | Marble Hit.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | marble_hit_1, marble_hit_2 |
+| Turm - Abwählen.mp3 | Tower off.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | tower_off |
+| Turm - Info (kein Platz frei).mp3 | Tower select.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | tower_select |
 | Boss - Ufo (Traktorstrahl).mp3 | Tractor Beam.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | tractor |
 | Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |

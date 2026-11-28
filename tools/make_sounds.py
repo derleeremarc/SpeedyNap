@@ -101,6 +101,9 @@ CLIPS = {
     "marble": ("Turm - Murmelschleuder.mp3", 0.45, 1.25, -17, False, "afade=t=out:st=0.5:d=0.3"),
     "marble_hit_1": ("Turm - Murmelschleuder (Treffer).mp3", 0.625, 0.93, -16, False),
     "marble_hit_2": ("Turm - Murmelschleuder (Treffer).mp3", 0.955, 1.11, -16, False),
+    # Turmwahl: abwählen bzw. nur anschauen (alle Plätze belegt)
+    "tower_off": ("Turm - Abwählen.mp3", 0.0, 0.32, -17, False),
+    "tower_select": ("Turm - Info (kein Platz frei).mp3", 0.05, 0.21, -17, False),
     "tractor": ("Boss - Ufo (Traktorstrahl).mp3", 0.05, 2.95, -17, False, "afade=t=out:st=2.4:d=0.5"),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
@@ -133,7 +136,8 @@ MUSIC = {
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
 LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler", "gallop"}
-NO_SPACE = {"music_oktoberfest", "music_pirates", "music_castle",
+NO_SPACE = {"tower_off", "tower_select",   # nur im Menü
+            "music_oktoberfest", "music_pirates", "music_castle",
             # nur auf den eigenen Karten zu hören, brauchen keine Mond-/Unterwasser-Variante
             "krug", "jo_freili_1", "jo_freili_2", "arrr", "sword_1", "sword_2", "king", "lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean", "music_ireland"}
 
