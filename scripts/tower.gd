@@ -38,10 +38,11 @@ const TYPES := {
 		"desc": "T_CATNIP_DESC",
 		"air": false, "ground": false,
 		"levels": [
-			{"title": "T_CATNIP", "cost": 90, "range": 210.0, "boost": 1.2, "daze": 1.5, "daze_cd": 6.0},
-			{"title": "T_CATNIP_2", "cost": 110, "range": 260.0, "boost": 1.3, "daze": 2.0, "daze_cd": 5.0},
-			# Stufe 3 duftet über die ganze Karte: alle Türme arbeiten schneller
-			{"title": "T_CATNIP_3", "cost": 220, "range": 300.0, "boost": 1.45, "daze": 2.5, "daze_cd": 4.0, "global": true},
+			# der Duft wirkt auf alle Türme der Karte, je grösser die Plantage, desto stärker;
+			# die Reichweite gilt nur fürs Verzücken der Katzen
+			{"title": "T_CATNIP", "cost": 90, "range": 210.0, "boost": 1.12, "daze": 1.5, "daze_cd": 6.0},
+			{"title": "T_CATNIP_2", "cost": 110, "range": 260.0, "boost": 1.24, "daze": 2.0, "daze_cd": 5.0},
+			{"title": "T_CATNIP_3", "cost": 220, "range": 300.0, "boost": 1.38, "daze": 2.5, "daze_cd": 4.0},
 		],
 	},
 	"bubbles": {
@@ -59,9 +60,11 @@ const TYPES := {
 		"desc": "T_PORTAL_DESC",
 		"air": true, "ground": true,
 		"levels": [
-			{"title": "T_PORTAL", "cost": 120, "range": 190.0, "cooldown": 3.6, "damage": 10.0, "warp": 230.0, "shots": 1},
-			{"title": "T_PORTAL_2", "cost": 140, "range": 210.0, "cooldown": 3.0, "damage": 16.0, "warp": 310.0, "shots": 1},
-			{"title": "T_PORTAL_3", "cost": 280, "range": 235.0, "cooldown": 2.4, "damage": 25.0, "warp": 400.0, "shots": 2},
+			# Portalfalle: bleibt "open" Sekunden offen oder bis "cap" Gegner drin sind,
+			# dann kommen alle "warp" Pixel weiter hinten heraus; "cooldown" zählt ab dem Schliessen
+			{"title": "T_PORTAL", "cost": 120, "range": 190.0, "cooldown": 4.5, "damage": 10.0, "warp": 230.0, "open": 3.0, "cap": 4},
+			{"title": "T_PORTAL_2", "cost": 140, "range": 210.0, "cooldown": 4.0, "damage": 16.0, "warp": 310.0, "open": 4.0, "cap": 7},
+			{"title": "T_PORTAL_3", "cost": 280, "range": 235.0, "cooldown": 3.5, "damage": 25.0, "warp": 400.0, "open": 5.0, "cap": 12},
 		],
 	},
 	# Popcorn-Flak: platzende Popcorn-Salven in der Luft, gegen Bodengegner kaum wirksam
@@ -205,6 +208,9 @@ var abduct_len := 0.0
 var home := Vector2.ZERO   ## da steht der Turm eigentlich (während er schwebt)
 var owl_t := 0.0       ## eine Eule sitzt darauf: so lange ist er blockiert
 var show_pips := true  ## Punkte für die Stufe (im Menü-Bild nicht nötig)
+var trap: PortalTrap   ## Portal-Kanone: das gerade offene Portal
+var _trap_spot := -1.0 ## Portal-Kanone: Stelle auf dem Weg (für diese Reichweite)
+var _trap_range := -1.0
 
 
 func setup(id: String) -> void:
@@ -650,9 +656,8 @@ func _process_dryer(delta: float, s: Dictionary) -> void:
 func _process_catnip(delta: float, s: Dictionary) -> void:
 	pulse = maxf(0.0, pulse - delta * 1.5)
 	var r: float = s["range"]
-	var everywhere: bool = s.get("global", false)
 	for t in get_tree().get_nodes_in_group("towers"):
-		if t == self or t.type_id == "catnip" or (not everywhere and t.global_position.distance_to(global_position) > r):
+		if t == self or t.type_id == "catnip":
 			continue
 		t.boost = maxf(t.boost if t.boost_t > 0.0 else 1.0, float(s["boost"]))
 		t.boost_t = 0.3
@@ -762,33 +767,64 @@ func _process_bubbles(delta: float, s: Dictionary) -> void:
 
 ## Portal-Kanone: lädt lange und schiesst dann ein Portal auf den vordersten Gegner.
 ## Der fällt hinein und kommt weiter hinten auf dem Weg wieder heraus.
+## Portal-Kanone: legt ein Portal auf den Weg, möglichst weit vorne in der Reichweite.
+## Solange es offen ist, wird kein neues geschossen; nachgeladen wird ab dem Schliessen.
 func _process_portal(delta: float, s: Dictionary) -> void:
-	cooldown -= delta
 	recoil = maxf(0.0, recoil - delta * 2.5)
-	var targets: Array = _find_targets(99).filter(func(e): return e.can_warp())
-	if targets.is_empty():
+	var c: Curve2D = Game.path_curve
+	if c == null:
 		return
-	var first: Enemy = targets[0]
-	aim = lerp_angle(aim, (first.global_position - global_position).angle(), minf(1.0, delta * 6.0))
+	if trap != null and is_instance_valid(trap):
+		aim = lerp_angle(aim, (c.sample_baked(trap.at) - position).angle(), minf(1.0, delta * 6.0))
+		return
+	trap = null
+	cooldown -= delta
+	var spot := _portal_spot(float(s["range"]))
+	if spot < 0.0:
+		return
+	aim = lerp_angle(aim, (c.sample_baked(spot) - position).angle(), minf(1.0, delta * 6.0))
 	if cooldown > 0.0:
 		return
-	cooldown = s["cooldown"]
+	# nur, wenn Bodengegner in der Reichweite noch vor dem Portal sind
+	var coming := false
+	for e in _find_targets(99):
+		if not e.flying and e.curve == c and e.progress < spot - 10.0:
+			coming = true
+			break
+	if not coming:
+		return
 	recoil = 1.0
 	Sfx.play("portal", -6.0, 1.0, 0.06, 0.3)
-	for i in mini(int(s["shots"]), targets.size()):
-		var tgt: Enemy = targets[i]
-		var p := Projectile.new()
-		p.target = tgt
-		p.target_pos = tgt.global_position
-		p.damage = s["damage"]
-		p.portal = true
-		tgt.warp_pending += 1
-		p.back = s["warp"]
-		p.speed = 640.0
-		p.color = Color(2.6, 1.2, 0.3) if i == 0 else Color(0.5, 1.4, 2.8)
-		p.position = position + Vector2(0, -18) + Vector2.from_angle(aim) * 30.0
-		p.z_index = 10
-		get_parent().add_child(p)
+	trap = PortalTrap.new()
+	trap.curve = c
+	trap.at = spot
+	trap.life = s["open"]
+	trap.cap = int(s["cap"])
+	trap.back = s["warp"]
+	trap.damage = s["damage"]
+	trap.closed.connect(_on_trap_closed)
+	get_parent().add_child(trap)
+	Fx.burst(c.sample_baked(spot), Color(2.6, 1.2, 0.3), 12, 140.0, 0.3, 0.4)
+
+
+func _on_trap_closed() -> void:
+	cooldown = float(stats()["cooldown"])
+
+
+## Die Stelle des Wegs in Reichweite, die am weitesten vorne liegt (-1: keine).
+func _portal_spot(r: float) -> float:
+	if r == _trap_range:
+		return _trap_spot
+	_trap_range = r
+	_trap_spot = -1.0
+	var c: Curve2D = Game.path_curve
+	var length := c.get_baked_length()
+	var d := 0.0
+	while d < length:
+		if c.sample_baked(d).distance_to(position) <= r * 0.85:
+			_trap_spot = d
+		d += 8.0
+	return _trap_spot
 
 
 func _process_yarn(delta: float, s: Dictionary) -> void:

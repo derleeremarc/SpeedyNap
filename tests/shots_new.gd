@@ -11,6 +11,7 @@ var main
 var Game
 
 const SCENES := [
+	{"name": "portal", "map": "garden", "wave": 6, "spawn": [], "perch": [], "shot": 330, "build": {1: "portal", 3: "portal", 6: "marbles"}},
 	{"name": "marbles", "map": "garden", "wave": 6, "spawn": [], "perch": [], "shot": 200, "build": {3: "marbles", 6: "marbles", 8: "marbles"}},
 	{"name": "ufo_beam", "map": "moon", "wave": 6, "spawn": [["ufo", 700.0]], "perch": [], "shot": 262},
 	{"name": "oktoberfest", "map": "oktoberfest", "wave": 6, "spawn": [["waitress", 760.0]], "perch": [], "shot": 150},
@@ -66,7 +67,7 @@ func _process(_d: float) -> bool:
 			plan = {}
 			for k in sc["build"]:
 				plan[k] = [sc["build"][k], k % 3]
-			Game.loadout = ["marbles", "yarn", "laser", "gong", "flak"]
+			Game.loadout = ["marbles", "yarn", "laser", "portal", "flak"]
 		if sc.has("only"):
 			plan = {sc["only"]: ["catnip", 0]}
 			Game.loadout = ["catnip", "yarn", "laser", "gong", "flak"]

@@ -28,24 +28,26 @@ const LEVELS := [
 		"bosses": {4: ["skier"], 7: ["rasta"], 10: ["snowcat"]}, "enemies": [], "reward": ["dryer"]},
 	{"map": "dino", "waves": 11, "cap": 11, "hp": 1.12, "speed": 1.04,
 		"bosses": {6: ["neighbor"], 11: ["trex"]}, "enemies": [], "reward": ["portal"]},
-	{"map": "moon", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
+	{"map": "moon", "waves": 12, "cap": 11, "hp": 1.11, "speed": 1.05,
 		"bosses": {4: ["mistress"], 8: ["doppelganger"], 12: ["ufo"]}, "enemies": [], "reward": ["gong"]},
-	# Neue Level kommen hinten dazu (so bleibt der gespeicherte Fortschritt gültig)
-	{"map": "alp", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
+	# Neue Level kommen hinten dazu (so bleibt der gespeicherte Fortschritt gültig).
+	# Ab hier steigt der "Druck" nur noch sanft (tools/difficulty_table.gd), damit Extrem
+	# sehr schwer, aber nicht unmöglich bleibt; "hp" ist deshalb nicht mehr stetig steigend.
+	{"map": "alp", "waves": 12, "cap": 11, "hp": 1.0, "speed": 1.05,
 		"bosses": {5: ["neighbor"], 9: ["master"], 12: ["alphorn"]}, "enemies": [], "reward": ["flak"]},
-	{"map": "china", "waves": 13, "cap": 12, "hp": 1.25, "speed": 1.06,
+	{"map": "china", "waves": 13, "cap": 12, "hp": 1.12, "speed": 1.06,
 		"bosses": {4: ["kids"], 8: ["witnesses"], 13: ["dragon"]}, "enemies": [], "reward": ["marbles"]},
-	{"map": "rock", "waves": 13, "cap": 12, "hp": 1.28, "speed": 1.07,
+	{"map": "rock", "waves": 13, "cap": 12, "hp": 1.11, "speed": 1.07,
 		"bosses": {5: ["guitarist"], 9: ["kids"], 13: ["drummer"]}, "enemies": [], "reward": []},
-	{"map": "ocean", "waves": 14, "cap": 13, "hp": 1.32, "speed": 1.08,
+	{"map": "ocean", "waves": 14, "cap": 13, "hp": 1.12, "speed": 1.08,
 		"bosses": {5: ["shark"], 9: ["doppelganger"], 14: ["whale"]}, "enemies": [], "reward": []},
-	{"map": "ireland", "waves": 14, "cap": 13, "hp": 1.35, "speed": 1.09,
+	{"map": "ireland", "waves": 14, "cap": 13, "hp": 1.2, "speed": 1.09,
 		"bosses": {5: ["gnome"], 10: ["rasta"], 14: ["horseman"]}, "enemies": [], "reward": []},
-	{"map": "oktoberfest", "waves": 14, "cap": 13, "hp": 1.38, "speed": 1.1,
+	{"map": "oktoberfest", "waves": 14, "cap": 13, "hp": 1.17, "speed": 1.1,
 		"bosses": {5: ["kids"], 10: ["neighbor"], 14: ["waitress"]}, "enemies": [], "reward": []},
-	{"map": "ship", "waves": 15, "cap": 14, "hp": 1.42, "speed": 1.1,
+	{"map": "ship", "waves": 15, "cap": 14, "hp": 1.31, "speed": 1.1,
 		"bosses": {5: ["rasta"], 10: ["doppelganger"], 15: ["pirate"]}, "enemies": [], "reward": []},
-	{"map": "castle", "waves": 15, "cap": 14, "hp": 1.46, "speed": 1.11,
+	{"map": "castle", "waves": 15, "cap": 14, "hp": 1.05, "speed": 1.11,
 		"bosses": {5: ["master"], 10: ["witnesses"], 15: ["knight"]}, "enemies": [], "reward": []},
 ]
 
@@ -140,7 +142,9 @@ static func _replacement(type_id: String, allowed: Array) -> String:
 ## Bosse mitten im Level (nicht in der letzten Welle) sind nochmals etwas schwächer.
 static func boss_scale(i: int, type_id: String, wave: int) -> float:
 	var target := 850.0 + 170.0 * i
-	var mid := 0.8 if wave < int(level(i)["waves"]) else 1.0
+	# Zwischenbosse: je früher im Level, desto schwächer (man hat noch wenig gebaut)
+	var n := int(level(i)["waves"])
+	var mid := 0.15 + 0.85 * pow(float(wave) / n, 1.3) if wave < n else 1.0
 	# der Festdrache besteht aus fünf Teilen: zählt wird das Leben aller zusammen
 	var hp: float = Enemy.TYPES[type_id].get("total_hp", Enemy.TYPES[type_id]["hp"])
 	return minf(1.0, target / hp) * mid

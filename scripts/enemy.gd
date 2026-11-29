@@ -244,6 +244,7 @@ var follower: Enemy    ## Festdrache: der Teil dahinter
 var vanish_t := 0.0    ## Gnom: gerade verschwunden (unangreifbar), taucht weiter vorne wieder auf
 var trample: Array = []   ## kopfloser Reiter: diese Türme hat er im aktuellen Galopp schon umgerannt
 var shield_t := 0.0    ## Ritter: Schild oben, Treffer machen kaum etwas
+var trap: Node2D       ## Portalfalle: steckt darin fest (unsichtbar), bis sie sich schliesst
 var knight_turn := 0   ## Ritter: abwechselnd Lanzenangriff und Schild
 
 
@@ -438,7 +439,7 @@ func remaining() -> float:
 
 
 func is_targetable(air: bool, ground: bool) -> bool:
-	if dead or disguised or burrowed or vanish_t > 0.0:
+	if dead or disguised or burrowed or vanish_t > 0.0 or trap != null:
 		return false
 	if perch_state == 2:
 		return air or ground   # die Eule sitzt auf dem Turm: alle können sie treffen
@@ -486,6 +487,11 @@ func _process(delta: float) -> void:
 	warp_cd = maxf(0.0, warp_cd - delta)
 	if warp_in_t > 0.0 or warp_out_t > 0.0:
 		_process_warp(delta)
+	if trap != null:
+		if not is_instance_valid(trap):
+			trap_release(0.0, 0.0)
+		elif warp_in_t <= 0.0:
+			return   # wartet im Portal
 	if blow_push > 0.0:
 		progress = maxf(0.0, progress - blow_push * delta)
 		blow_push = 0.0
@@ -1566,6 +1572,30 @@ func warp(distance: float) -> void:
 	PortalFx.spawn(get_parent(), _portal_spot(), position, true, radius)
 
 
+## Portalfalle: hineinfallen und darin warten.
+func trap_capture(t: Node2D) -> void:
+	trap = t
+	warp_dist = 0.0
+	warp_in_t = WARP_TIME
+	PortalFx.spawn(get_parent(), _portal_spot(), position, true, radius)
+
+
+## Portalfalle schliesst sich: ein Stück weiter hinten wieder herauskommen.
+func trap_release(distance: float, dmg: float) -> void:
+	trap = null
+	visible = true
+	warp_in_t = 0.0
+	var k := clampf(20.0 / radius, 0.6, 1.0) * (0.75 if boss else 1.0)
+	progress = maxf(0.0, progress - distance * k)
+	position = _sample(progress)
+	warp_out_t = WARP_TIME
+	warp_cd = 1.5
+	PortalFx.spawn(get_parent(), _portal_spot(), position, false, radius)
+	Fx.burst(position, Color(0.6, 1.4, 2.6), 10, 120.0, 0.35, 0.4)
+	if dmg > 0.0:
+		take_damage(dmg)
+
+
 func can_warp() -> bool:
 	return not dead and warp_pending == 0 and warp_cd <= 0.0 and warp_in_t <= 0.0 and warp_out_t <= 0.0 \
 		and not perching()
@@ -1582,6 +1612,9 @@ func _process_warp(delta: float) -> void:
 		var k := clampf(warp_in_t / WARP_TIME, 0.0, 1.0)
 		scale = Vector2(lerpf(0.35, 1.0, k), k)
 		if warp_in_t <= 0.0:
+			if trap != null:
+				visible = false   # wartet im Portal
+				return
 			progress = maxf(0.0, progress - warp_dist)
 			position = _sample(progress)
 			if hovering:

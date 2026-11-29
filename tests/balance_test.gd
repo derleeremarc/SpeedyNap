@@ -54,8 +54,8 @@ func _process(_d: float) -> bool:
 		Game.difficulty = diff
 		Game.endless = false
 		Game.wave_count = waves
-		if OS.get_environment("SN_LOADOUT") != "" and not Game.campaign:
-			Game.loadout = Array(OS.get_environment("SN_LOADOUT").split(","))
+		if OS.get_environment("SN_LOADOUT") != "":
+			Game.loadout = Array(OS.get_environment("SN_LOADOUT").split(",")).filter(func(t): return Game.available_towers().has(t))
 		main._on_setup_play()
 		if OS.get_environment("SN_BOSSES") != "":
 			main.boss_bag = Array(OS.get_environment("SN_BOSSES").split(","))
