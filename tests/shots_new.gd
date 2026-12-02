@@ -11,6 +11,9 @@ var main
 var Game
 
 const SCENES := [
+	{"name": "dream", "map": "dream", "wave": 6, "spawn": [["sandman", 1000.0], ["pig", 0.0], ["pig", 0.0], ["crow", 0.0]], "perch": [], "shot": 150},
+	{"name": "dream_sand", "map": "dream", "wave": 6, "spawn": [["sandman", 1000.0]], "perch": [], "shot": 236},
+	{"name": "dream_sleep", "map": "dream", "wave": 6, "spawn": [["sandman", 1000.0]], "perch": [], "shot": 300},
 	{"name": "portal", "map": "garden", "wave": 6, "spawn": [], "perch": [], "shot": 330, "build": {1: "portal", 3: "portal", 6: "marbles"}},
 	{"name": "marbles", "map": "garden", "wave": 6, "spawn": [], "perch": [], "shot": 200, "build": {3: "marbles", 6: "marbles", 8: "marbles"}},
 	{"name": "ufo_beam", "map": "moon", "wave": 6, "spawn": [["ufo", 700.0]], "perch": [], "shot": 262},
@@ -42,6 +45,9 @@ func _initialize() -> void:
 func _next() -> void:
 	step += 1
 	frames = 0
+	# SN_ONLY=dream: nur Szenen, deren Name so beginnt
+	while step < SCENES.size() and not String(SCENES[step]["name"]).begins_with(OS.get_environment("SN_ONLY")):
+		step += 1
 	if step >= SCENES.size():
 		quit()
 		return

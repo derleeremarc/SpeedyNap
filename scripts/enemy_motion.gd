@@ -15,7 +15,7 @@ const GROUND := {"mouse": 9.0, "kitten": 9.0, "raccoon": 15.0, "marmot": 13.0, "
 	"mistress": 22.0, "master": 22.0, "doppelganger": 22.0, "neighbor": 20.0, "rasta": 20.0, "kids": 18.0,
 	"witnesses": 20.0, "santa": 14.0, "krampus": 14.0, "skier": 14.0, "snowcat": 22.0, "trex": 20.0, "teacher": 16.0,
 	"alphorn": 16.0, "dragon": 16.0, "dragon_seg": 16.0, "bear": 16.0, "guitarist": 16.0, "drummer": 16.0, "panda": 16.0, "gnome": 15.0, "horseman": 18.0,
-	"waitress": 16.0, "pirate": 16.0, "knight": 18.0}
+	"waitress": 16.0, "pirate": 16.0, "knight": 18.0, "sandman": 16.0}
 
 ## Wie ein besiegter Gegner abgeht
 const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "marmot": "tumble", "beaver": "tumble",
@@ -31,7 +31,7 @@ const EXITS := {"mouse": "tumble", "kitten": "tumble", "raccoon": "tumble", "mar
 	"bat": "fall", "owl": "fall", "alphorn": "flee", "dragon": "flee", "dragon_seg": "flee",
 	"bear": "tumble", "panda": "tumble", "gnome": "puff", "horseman": "flee", "clownfish": "belly_up", "parrotfish": "belly_up", "angler": "belly_up",
 	"shark": "flee", "whale": "inflate", "guitarist": "flee", "drummer": "flee",
-	"krampus": "sink", "waitress": "flee", "pirate": "flee", "knight": "flee"}
+	"krampus": "sink", "waitress": "flee", "pirate": "flee", "knight": "flee", "sandman": "puff", "pig": "fall"}
 const EXIT_TIME := {"tumble": 0.55, "fall": 0.7, "puff": 0.5, "topple": 0.9, "break": 0.9, "flee": 1.4, "fly": 1.5, "sink": 1.0, "inflate": 1.5, "belly_up": 1.8}
 
 
@@ -96,7 +96,9 @@ static func lift(e: Enemy) -> float:
 		"kitten":
 			return -absf(sin(e.gait_t * 10.0)) * 7.0
 		"crow":
-			return cos(e.gait_t * 14.0) * 3.5   # beim Abschlag steigt der Körper
+			return cos(e.gait_t * 14.0) * 3.5
+		"pig":
+			return cos(e.gait_t * 12.0) * 3.0   # beim Abschlag steigt der Körper
 		"duck":
 			return cos(e.gait_t * 16.0) * 3.0 if e.flying else 0.0
 		"bees":
@@ -143,7 +145,7 @@ static func _squash(e: Enemy) -> Vector2:
 			if e.perch_state == 2:
 				return _stretch(sin(e.anim_t * 2.0) * 0.03)
 			return _stretch(cos(e.gait_t * 10.0) * 0.06)
-		"alphorn", "guitarist", "drummer", "waitress", "pirate":
+		"alphorn", "guitarist", "drummer", "waitress", "pirate", "sandman":
 			return _stretch(cos(e.gait_t * 12.0) * 0.02 + wind * 0.07 - _arc(act) * 0.05)
 		"bear", "panda":
 			return _stretch(cos(e.gait_t * 16.0) * 0.04 - wind * 0.1 + _arc(act) * 0.1)
@@ -227,7 +229,7 @@ static func _lean(e: Enemy) -> float:
 			return 0.08
 		"crow":
 			return sin(e.gait_t * 14.0) * 0.07
-		"alphorn", "guitarist", "drummer", "waitress", "pirate":
+		"alphorn", "guitarist", "drummer", "waitress", "pirate", "sandman":
 			return sin(e.gait_t * 6.0) * 0.03 - wind * 0.12
 		"shark":
 			return sin(e.anim_t * 1.6) * 0.05 + (0.1 if e.sprint_t > 0.0 else 0.0)

@@ -102,6 +102,9 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Turm - Abwählen.mp3 | Tower off.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | tower_off |
 | Turm - Info (kein Platz frei).mp3 | Tower select.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | tower_select |
 | Boss - Ufo (Traktorstrahl).mp3 | Tractor Beam.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | tractor |
+| Musik - Traumland.mp3 | Dream Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_dream (gekürzt auf knapp 2 Minuten) |
+| Gegner - Fliegendes Schwein.mp3 | Flying Pig.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | pig |
+| Boss - Sandmann.mp3 | Sandmann.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | sandman |
 | Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
 | Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |
@@ -120,6 +123,8 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Boss - Nichte und Neffe (Schreien).mp3 | Kids Scream.mp3 | kids_scream |
 
 Selbst erzeugt: `Boss - Kellnerin (Jo freili).wav` (Windows-Sprachausgabe "Karsten", in tools/make_sounds.py auf eine Frauenstimme angehoben) -> jo_freili_1, jo_freili_2.
+
+Traum-Varianten aller Effekte (`assets/sounds/dream/`) werden in tools/make_sounds.py aus den Effekten oben erzeugt.
 
 Selbst erzeugt (ohne Original hier): `marmot_1..3` (synthetischer Murmeltierpfiff, `tools/make_marmot.py`).
 

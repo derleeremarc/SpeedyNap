@@ -144,6 +144,8 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		tricorn(ci, c, r, swing)
 	elif Game.musketeer:
 		musketeer_hat(ci, c, r, swing)
+	elif Game.dream:
+		nightcap(ci, c, r, swing)
 	elif Game.lantern:
 		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
 		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
@@ -233,6 +235,27 @@ static func tricorn(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) 
 	dot(ci, skull, maxf(1.5, r.x * 0.15), Color(1.0, 1.0, 0.98))
 	dot(ci, skull + Vector2(-r.x * 0.05, -r.y * 0.01), maxf(0.5, r.x * 0.04), black)
 	dot(ci, skull + Vector2(r.x * 0.05, -r.y * 0.01), maxf(0.5, r.x * 0.04), black)
+
+
+const NIGHTCAP_COLORS := [Color(0.4, 0.55, 1.0), Color(1.0, 0.55, 0.75), Color(0.5, 0.85, 0.6), Color(0.75, 0.55, 1.0), Color(1.0, 0.8, 0.4)]
+
+## Traumland: lange Zipfel-Schlafmütze mit Bommel, der Zipfel hängt nach hinten und schwingt.
+static func nightcap(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0, col: Color = Color(0, 0, 0, 0)) -> void:
+	if col.a <= 0.0:
+		col = NIGHTCAP_COLORS[ci.get_instance_id() % NIGHTCAP_COLORS.size()]
+	var peak := c + Vector2(-r.x * 0.2, -r.y * 1.35)
+	var tip := c + Vector2(-r.x * (1.2 + swing * 0.5), -r.y * (0.6 - swing * 0.4))
+	fill(ci, PackedVector2Array([c + Vector2(-r.x * 0.9, -r.y * 0.42), c + Vector2(r.x * 0.85, -r.y * 0.55), peak]), col)
+	# der Zipfel kippt über die Spitze nach hinten und hängt herab
+	var bend := peak + Vector2(-r.x * 0.45, -r.y * 0.05)
+	var pts := PackedVector2Array()
+	for i in 7:
+		var u := i / 6.0
+		pts.append(peak.lerp(bend, u).lerp(bend.lerp(tip, u), u))
+	stroke(ci, pts, col, maxf(2.0, r.x * 0.38))
+	stroke(ci, PackedVector2Array([c + Vector2(r.x * 0.5, -r.y * 0.5), peak + Vector2(r.x * 0.05, r.y * 0.1)]), col.lightened(0.3), maxf(1.0, r.x * 0.1))
+	disc(ci, c + Vector2(0, -r.y * 0.5), Vector2(r.x * 0.95, r.y * 0.2), Color(0.98, 0.97, 1.0), -0.06)
+	dot(ci, tip, maxf(2.0, r.x * 0.24), Color(0.98, 0.97, 1.0))
 
 
 const MUSKETEER_COLORS := [Color(0.55, 0.1, 0.14), Color(0.16, 0.22, 0.5), Color(0.2, 0.2, 0.22), Color(0.4, 0.22, 0.12)]

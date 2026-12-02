@@ -321,6 +321,14 @@ func _draw_bed_back() -> void:
 			_e(Vector2(0, 12), Vector2(80, 22), Color(0.95, 0.78, 0.82))
 			_e(Vector2(66, 22), Vector2(10, 10), Color(1.5, 1.5, 1.6))
 			_e(Vector2(63, 19), Vector2(3, 3), Color(2.2, 2.2, 2.3))
+		"cloud":
+			# Wolke als Bett: Wölkchen rundherum, in der Mitte weich und hell
+			for k in 9:
+				var a := PI + (k + 0.5) * PI / 9.0
+				draw_circle(Vector2(cos(a) * 74.0, 16.0 + sin(a) * 26.0), 20.0, Color(0.78, 0.74, 0.95), true, -1.0, true)
+			_e(Vector2(0, 16), Vector2(86, 28), Color(0.86, 0.84, 0.98))
+			_e(Vector2(0, 11), Vector2(76, 22), Color(0.98, 0.97, 1.0))
+			_e(Vector2(-22, 5), Vector2(34, 8), Color(1.1, 1.1, 1.15))
 		"pillow":
 			_e(Vector2(0, 14), Vector2(84, 30), Color(0.78, 0.78, 0.86))
 			_e(Vector2(0, 10), Vector2(80, 26), Color(0.95, 0.95, 0.99))
@@ -349,6 +357,12 @@ func _draw_bed_front() -> void:
 				var a := lerpf(0.25, PI - 0.25, k / 13.0)
 				var c := Vector2(cos(a) * 84.0, 14.0 + sin(a) * 28.0)
 				draw_line(c + Vector2(-14, r.randf_range(-3, 3)), c + Vector2(14, r.randf_range(-3, 3)), Color(0.4, 0.27, 0.13), 4.0, true)
+		"cloud":
+			for k in 7:
+				var a := lerpf(0.3, PI - 0.3, k / 6.0)
+				var c := Vector2(cos(a) * 78.0, 18.0 + sin(a) * 24.0)
+				draw_circle(c + Vector2(0, 3), 15.0, Color(0.78, 0.74, 0.95), true, -1.0, true)
+				draw_circle(c, 14.0, Color(0.98, 0.97, 1.0), true, -1.0, true)
 		"basket":
 			var rim := PackedVector2Array()
 			for i in 17:

@@ -66,6 +66,9 @@ const TYPES := {
 	"waitress": {"name": "E_WAITRESS", "hp": 2300.0, "speed": 26.0, "reward": 200, "disturb": 90.0, "flying": false, "radius": 28.0, "boss": true},
 	"pirate": {"name": "E_PIRATE", "hp": 2400.0, "speed": 27.0, "reward": 200, "disturb": 95.0, "flying": false, "radius": 28.0, "boss": true},
 	"knight": {"name": "E_KNIGHT", "hp": 2500.0, "speed": 28.0, "reward": 220, "disturb": 100.0, "flying": false, "radius": 38.0, "boss": true},
+	# Traumland: fliegende Schweine statt Vögel; der Sandmann streut Schlafsand auf die Türme
+	"pig": {"name": "E_PIG", "hp": 32.0, "speed": 60.0, "reward": 5, "disturb": 5.0, "flying": true, "radius": 17.0},
+	"sandman": {"name": "E_SANDMAN", "hp": 2400.0, "speed": 26.0, "reward": 220, "disturb": 95.0, "flying": false, "radius": 28.0, "boss": true},
 	# Rockkonzert
 	"guitarist": {"name": "E_GUITARIST", "hp": 1500.0, "speed": 36.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 28.0, "boss": true},
 	"drummer": {"name": "E_DRUMMER", "hp": 2400.0, "speed": 24.0, "reward": 200, "disturb": 95.0, "flying": false, "radius": 30.0, "boss": true},
@@ -84,10 +87,10 @@ const OWL_PERCH := 5.0
 const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35, "santa": 1.35, "krampus": 1.4,
 	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35, "ufo": 1.55, "alphorn": 1.35, "dragon": 1.3, "dragon_seg": 1.3,
 	"shark": 1.35, "whale": 1.5, "guitarist": 1.35, "drummer": 1.35, "gnome": 1.35, "horseman": 1.3,
-	"waitress": 1.35, "pirate": 1.35, "knight": 1.3}
+	"waitress": 1.35, "pirate": 1.35, "knight": 1.3, "sandman": 1.35}
 const BAR_TOP := {"ufo": 108.0, "skier": 104.0, "snowcat": 112.0, "trex": 150.0, "teacher": 124.0, "master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0,
 	"alphorn": 132.0, "dragon": 126.0, "dragon_seg": 104.0, "shark": 84.0, "whale": 112.0, "guitarist": 128.0, "drummer": 128.0, "gnome": 96.0, "horseman": 140.0,
-	"waitress": 126.0, "pirate": 136.0, "knight": 150.0}
+	"waitress": 126.0, "pirate": 136.0, "knight": 150.0, "sandman": 140.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -126,13 +129,14 @@ const HEADS := {
 	"guitarist": [[Vector2(8, -74), Vector2(14, 14)]],
 	"drummer": [[Vector2(6, -74), Vector2(14, 14)]],
 	"waitress": [[Vector2(6, -76), Vector2(13, 13)]],
+	"pig": [[Vector2(14, -5), Vector2(10, 9)]],
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0,
 	"skier": -30.0, "snowcat": -20.0, "trex": -40.0, "teacher": -45.0, "ufo": -6.0,
 	"alphorn": -45.0, "dragon": -46.0, "dragon_seg": -44.0, "shark": -4.0, "whale": -4.0, "guitarist": -45.0, "drummer": -42.0, "bear": -6.0, "panda": -6.0, "gnome": -26.0, "horseman": -40.0,
-	"waitress": -45.0, "pirate": -45.0, "knight": -40.0}
+	"waitress": -45.0, "pirate": -45.0, "knight": -40.0, "sandman": -45.0}
 
 ## Biber-Schwanzschlag: Dauer, Moment des Treffers, Beginn des Rücksprungs
 const SLAP_TIME := 1.1
@@ -363,6 +367,10 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			ability_t = 4.0
 			Sfx.loop_start("gallop")
 			Sfx.play("king", -2.0, 1.0, 0.0, 0.0)
+		"sandman":
+			ability_t = 3.5
+			Sfx.play("sandman", -3.0, 1.0, 0.0, 0.0)
+		"pig": Sfx.play("pig", -9.0, 1.0, 0.12, 0.8)
 		"clownfish": Sfx.play("clownfish", -10.0, 1.0, 0.12, 0.6)
 		"parrotfish": Sfx.play("parrotfish", -10.0, 1.0, 0.12, 0.6)
 		"angler":
@@ -890,6 +898,28 @@ func _ability_new(delta: float) -> void:
 					if t.global_position.distance_to(global_position) < 150.0:
 						t.knock_out(2.0, signf(t.global_position.x - global_position.x))
 						Fx.float_text(t.global_position + Vector2(0, -50), L.t("BOARDED"), Color(2.2, 2.1, 1.8), 16, 30, 1.2)
+		"sandman":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.0, 8.5)
+				pause_t = 1.0
+				shout_anim = 1.0
+				Sfx.play("sandman", -3.0, 1.0, 0.03, 1.0)
+				Fx.float_text(position + Vector2(0, -150), L.arr("SANDMAN_LINES").pick_random(), Color(1.6, 1.6, 2.4), 22, 35, 1.4)
+				Fx.burst(position + Vector2(facing * 24.0, -60.0), Color(2.2, 1.8, 0.8), 24, 150.0, 0.35, 0.8)
+				# Schlafsand: die nächsten Türme schlafen kurz ein
+				var targets: Array = []
+				for t in get_tree().get_nodes_in_group("towers"):
+					var d: float = t.global_position.distance_to(global_position)
+					if d < 300.0:
+						targets.append([d, t])
+				targets.sort_custom(func(a, b): return a[0] < b[0])
+				for i in mini(4, targets.size()):
+					var tw = targets[i][1]
+					tw.stun(2.5)
+					Fx.burst(tw.global_position + Vector2(0, -30), Color(2.2, 1.8, 0.8), 14, 70.0, 0.3, 0.9, 40.0)
+					Fx.float_text(tw.global_position + Vector2(0, -55), L.t("ASLEEP"), Color(1.6, 1.6, 2.4), 18, 30, 1.8)
 		"knight":
 			shield_t = maxf(0.0, shield_t - delta)
 			if sprint_t > 0.0:
@@ -1688,6 +1718,7 @@ func _die() -> void:
 		"bear": Sfx.play("bear", -8.0, 1.25, 0.08, 0.3)
 		"panda": Sfx.play("panda", -8.0, 1.25, 0.08, 0.3)
 		"clownfish", "parrotfish", "angler": Sfx.play("splash", -10.0, 1.1, 0.1, 0.2)
+		"pig": Sfx.play("pig", -6.0, 1.3, 0.1, 0.2)
 	_stop_loops()
 	if type_id == "whale":
 		# Timmy bläht sich auf und platzt (siehe EnemyMotion "inflate")
@@ -1720,7 +1751,8 @@ func _die() -> void:
 			"ufo": L.t("UFO_LEAVES"), "alphorn": L.t("ALPHORN_LEAVES"), "dragon": L.t("DRAGON_LEAVES"),
 			"shark": L.t("SHARK_LEAVES"), "guitarist": L.t("GUITARIST_LEAVES"), "drummer": L.t("DRUMMER_LEAVES"),
 			"gnome": L.t("GNOME_LEAVES"), "horseman": L.t("HORSEMAN_LEAVES"),
-			"waitress": L.t("WAITRESS_LEAVES"), "pirate": L.t("PIRATE_LEAVES"), "knight": L.t("KNIGHT_LEAVES")}.get(type_id, "")
+			"waitress": L.t("WAITRESS_LEAVES"), "pirate": L.t("PIRATE_LEAVES"), "knight": L.t("KNIGHT_LEAVES"),
+			"sandman": L.t("SANDMAN_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	_vanish()
@@ -1776,7 +1808,7 @@ func wind_amount() -> float:
 		"marmot":
 			if burrowed:
 				return 0.0
-		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman", "waitress", "pirate", "knight":
+		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman", "waitress", "pirate", "knight", "sandman":
 			pass
 		_:
 			return 0.0
@@ -1963,6 +1995,8 @@ func _draw() -> void:
 		"waitress": _draw_waitress()
 		"pirate": _draw_pirate()
 		"knight": _draw_knight()
+		"sandman": _draw_sandman()
+		"pig": _draw_pig()
 		"clownfish": _draw_clownfish()
 		"parrotfish": _draw_parrotfish()
 		"angler": _draw_angler()
@@ -1971,7 +2005,7 @@ func _draw() -> void:
 		"guitarist": _draw_guitarist()
 		"drummer": _draw_drummer()
 	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern or Game.facepaint or Game.diving or Game.irish \
-			or Game.tyrolean or Game.pirate_hat or Game.musketeer:
+			or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream:
 		_draw_helmets()
 	if snow_t > 0.0:
 		_draw_snow_face()
@@ -2000,7 +2034,7 @@ func _draw() -> void:
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		if Game.space or Game.xmas:
 			y -= 10.0
-		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer:
+		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream:
 			y -= 16.0   # über dem Fähnchen, der Laterne bzw. der Taucherhaube
 		y += EnemyMotion.lift(self) if (perching()) else 0.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
@@ -3251,6 +3285,85 @@ func _draw_waitress() -> void:
 	else:
 		DrawUtil.line(self, h + Vector2(4, 6), h + Vector2(9, 5), _c(Color(0.7, 0.2, 0.3)), 1.6)
 	_body()
+
+
+## Sandmann: alter Mann mit langem weissem Bart, blauem Sternenmantel, Pantoffeln und
+## Schlafmütze. Auf dem Rücken ein Sack voll Schlafsand, mit der anderen Hand streut er.
+func _draw_sandman() -> void:
+	var stopped := pause_t > 0.0
+	var g := gait_t * 6.0
+	var walk := sin(g)
+	var skin := Color(0.95, 0.78, 0.66)
+	var robe := Color(0.22, 0.25, 0.62)
+	var gold := Color(1.6, 1.3, 0.5)
+	var beard := Color(0.97, 0.97, 1.0)
+	for side: float in [-1.0, 1.0]:
+		var lift := 0.0 if stopped else maxf(0.0, sin(g * side)) * 3.0
+		_e(Vector2(side * 6.0 + walk * side * 5.0 + 3.0, 14.0 - lift), Vector2(7, 3.5), Color(0.6, 0.25, 0.35))   # Pantoffeln
+	# Sack auf dem Rücken, oben rieselt Sand heraus
+	_e(Vector2(-16, -50), Vector2(14, 19), Color(0.62, 0.47, 0.3))
+	_e(Vector2(-13, -67), Vector2(6, 4), Color(0.5, 0.36, 0.2))
+	for k in 3:
+		var f := fmod(anim_t * 1.5 + k / 3.0, 1.0)
+		_e(Vector2(-18 - f * 4.0, -66 + f * 40.0), Vector2(1.3, 1.3), gold)
+	# Mantel mit Sternen
+	_poly([Vector2(-18, 13), Vector2(18, 13), Vector2(11, -62), Vector2(-11, -62)], robe)
+	_poly([Vector2(-18, 13), Vector2(18, 13), Vector2(17, 8), Vector2(-17, 8)], robe.lightened(0.25))
+	for p: Vector2 in [Vector2(-8, -8), Vector2(6, -26), Vector2(-4, -44), Vector2(9, 2)]:
+		_poly([p + Vector2(0, -4), p + Vector2(1.2, -1.2), p + Vector2(4, 0), p + Vector2(1.2, 1.2),
+			p + Vector2(0, 4), p + Vector2(-1.2, 1.2), p + Vector2(-4, 0), p + Vector2(-1.2, -1.2)], gold)
+	# hinterer Arm hält den Sack
+	DrawUtil.line(self, Vector2(-8, -58), Vector2(-14, -66), _c(robe.darkened(0.15)), 5.0)
+	# Streuarm: holt aus und wirft eine Handvoll Sand
+	var wind := wind_amount()
+	var act := act_amount()
+	var ang := lerpf(1.0, -2.2, wind) if act <= 0.0 else lerpf(1.0, -0.4, act)
+	var shoulder := Vector2(8, -56)
+	var hand := shoulder + Vector2.from_angle(ang) * 18.0
+	DrawUtil.line(self, shoulder, hand, _c(robe.darkened(0.1)), 5.0)
+	_e(hand, Vector2(3.5, 3.5), skin)
+	if act > 0.0:
+		for k in 7:
+			var o := Vector2(6.0 + k * 6.0, -k * 2.5 + sin(k * 2.3) * 4.0) * (1.0 - act * 0.5)
+			_e(hand + o, Vector2(1.4, 1.4), Color(gold.r, gold.g, gold.b, act))
+	# Kopf mit langem Bart, schläfrigen Augen und Schlafmütze
+	var h := Vector2(6, -74)
+	_head(h + Vector2(0, 10), sin(g) * 0.04 + (0.1 if shout_anim > 0.0 else 0.0))
+	_e(h, Vector2(10, 11), skin)
+	_poly([h + Vector2(-8, 2), h + Vector2(11, 2), h + Vector2(7, 22), h + Vector2(1, 32), h + Vector2(-5, 20)], beard)
+	_e(h + Vector2(5, 3), Vector2(6, 2.6), beard)
+	DrawUtil.arc(self, h + Vector2(4, -3), 2.6, 0.2, 2.9, 6, _c(Color(0.2, 0.15, 0.2)), 1.4)
+	_e(h + Vector2(11, -1), Vector2(2.4, 2.2), Color(1.0, 0.6, 0.55))
+	DrawUtil.nightcap(self, h + Vector2(0, -1), Vector2(14, 13), sin(g - 1.0) * 0.25, Color(0.3, 0.36, 0.9))
+	_body()
+
+
+## Fliegendes Schwein: rosa, mit kleinen weissen Flügeln, Ringelschwanz und baumelnden Beinchen.
+func _draw_pig() -> void:
+	var pink := Color(1.0, 0.68, 0.76)
+	var dark := pink.darkened(0.28)
+	var wing := Color(0.97, 0.97, 1.0)
+	var w := gait_t * 12.0
+	var flap := sin(w)
+	_poly([Vector2(-4, -8), Vector2(6, -8), Vector2(-1, -10 - 15.0 * flap)], wing.darkened(0.18))   # hinterer Flügel
+	for x: float in [-9.0, -3.0, 5.0, 10.0]:
+		DrawUtil.line(self, Vector2(x, 7), Vector2(x - 1.5 + sin(anim_t * 6.0 + x) * 1.5, 15), _c(dark), 3.0)
+	var tail := PackedVector2Array()
+	for i in 9:
+		tail.append(Vector2(-17.0 - i * 0.8, -2.0) + Vector2.from_angle(i * 0.9 + anim_t * 3.0) * 2.6)
+	DrawUtil.stroke(self, tail, _c(dark), 1.6)
+	_e(Vector2.ZERO, Vector2(18.5, 12.5), RIM)
+	_e(Vector2.ZERO, Vector2(17, 11), pink)
+	_e(Vector2(-2, 5), Vector2(11, 4), pink.lightened(0.15))
+	_head(Vector2(10, -2), sin(anim_t * 3.0) * 0.08)
+	_e(Vector2(14, -4), Vector2(9.5, 9), pink)
+	_poly([Vector2(9, -11), Vector2(12, -18), Vector2(16, -11)], dark)
+	_e(Vector2(23, -2), Vector2(3.5, 4.2), dark)
+	_e(Vector2(23.5, -3.5), Vector2(0.9, 1.1), Color(0.35, 0.15, 0.2))
+	_e(Vector2(23.5, -0.5), Vector2(0.9, 1.1), Color(0.35, 0.15, 0.2))
+	_eye(Vector2(16, -7), 1.4)
+	_body()
+	_poly([Vector2(-6, -6), Vector2(8, -6), Vector2(1, -8 - 20.0 * flap), Vector2(-9, -8 - 14.0 * sin(w - 0.8))], wing)
 
 
 ## Piratenkapitän: roter Rock, Holzbein, Augenklappe, schwarzer Bart, grosser Dreispitz,

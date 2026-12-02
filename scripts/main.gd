@@ -59,6 +59,25 @@ void fragment() {
 """
 
 
+const DREAM_SHADER := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	float t = TIME;
+	vec2 off = vec2(sin(uv.y * 11.0 + t * 1.1), cos(uv.x * 9.0 + t * 0.8)) * 0.0038;
+	off += vec2(sin((uv.x + uv.y) * 23.0 + t * 1.7), cos((uv.x - uv.y) * 19.0 - t * 1.3)) * 0.0016;
+	vec3 c;
+	c.r = texture(screen_tex, uv + off * 1.4).r;
+	c.g = texture(screen_tex, uv + off).g;
+	c.b = texture(screen_tex, uv + off * 0.6).b;
+	float w = 0.5 + 0.5 * sin(t * 0.35 + uv.x * 2.5 - uv.y * 1.5);
+	c *= mix(vec3(1.06, 0.94, 1.08), vec3(0.94, 1.02, 1.1), w);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+
 class SpotLayer extends Node2D:
 	var main
 	var t := 0.0
@@ -186,7 +205,8 @@ func _ready() -> void:
 	Game.tyrolean = map.get("tyrolean", false)
 	Game.pirate_hat = map.get("pirate_hat", false)
 	Game.musketeer = map.get("musketeer", false)
-	Sfx.set_variant(Game.space, Game.diving)
+	Game.dream = map.get("dream", false)
+	Sfx.set_variant(Game.space, Game.diving, Game.dream)
 	Sfx.set_music(map.get("music", "lullaby"))
 
 	speedy = Speedy.new()
@@ -219,6 +239,8 @@ func _ready() -> void:
 	add_child(camera)
 
 	_add_environment()
+	if Game.dream:
+		_add_dream_filter()
 	_add_vignette()
 
 	hud = Hud.new()
@@ -431,6 +453,18 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 10.0
 			p.scale_amount_min = 0.04
 			p.scale_amount_max = 0.1
+		"dream":
+			# bunte Glitzerpunkte schweben langsam nach oben
+			col = Color(2.0, 1.5, 2.2, 0.7)
+			p.amount = 45
+			p.lifetime = 9.0
+			p.direction = Vector2(0.1, -1)
+			p.initial_velocity_min = 4.0
+			p.initial_velocity_max = 12.0
+			p.scale_amount_min = 0.04
+			p.scale_amount_max = 0.11
+			p.hue_variation_min = -0.5
+			p.hue_variation_max = 0.5
 		"petals":
 			# Kirschblüten rieseln herab
 			col = Color(2.2, 1.3, 1.6, 0.8)
@@ -483,6 +517,23 @@ func _add_environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+
+
+## Traumland: das ganze Bild (ohne Bedienoberfläche) wabert leicht, die Farben laufen
+## minimal auseinander und schimmern langsam zwischen rosa und blau.
+func _add_dream_filter() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 4
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = DREAM_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	rect.material = mat
+	layer.add_child(rect)
 
 
 func _add_vignette() -> void:
@@ -851,6 +902,9 @@ func _spawn(type_id: String) -> void:
 		"knight":
 			Fx.float_text(Vector2(640, 170), L.t("KNIGHT_START"), Color(1.6, 1.8, 2.6), 26, 40, 2.2)
 			Game.shake(0.6)
+		"sandman":
+			Fx.float_text(Vector2(640, 170), L.t("SANDMAN_START"), Color(1.6, 1.6, 2.4), 24, 40, 2.2)
+			Game.shake(0.3)
 
 
 # ---------------------------------------------------------------- Endlos-Phase

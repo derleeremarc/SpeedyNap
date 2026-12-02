@@ -232,7 +232,7 @@ const MAPS := {
 			Vector2(600, 170), Vector2(900, 170), Vector2(900, 500), Vector2(1095, 500)],
 		"spots": [Vector2(130, 200), Vector2(140, 400), Vector2(160, 520), Vector2(370, 380),
 			Vector2(370, 530), Vector2(480, 720), Vector2(480, 260), Vector2(720, 280),
-			Vector2(720, 460), Vector2(750, 70), Vector2(1000, 300), Vector2(1000, 620)],
+			Vector2(720, 460), Vector2(750, 70), Vector2(1000, 300), Vector2(1010, 420)],
 		"speedy": Vector2(1165, 485),
 		"bed": "gold",
 		"script": "res://scripts/maps/ireland.gd",
@@ -294,9 +294,30 @@ const MAPS := {
 		"musketeer": true,
 		"bosses": {"hard": ["knight"]},
 	},
+	# Traumland: Wolkenweg über einer pastellfarbenen Traumwelt, schwebende Inseln, Treppen
+	# ins Nichts, Schafe, die über einen Zaun springen. Alle tragen Schlafmützen, das Bild
+	# wabert, alle Geräusche klingen verträumt; fliegende Schweine statt Vögel.
+	"dream": {
+		"name": "MAP_DREAM",
+		"path": [Vector2(-220, 150), Vector2(250, 150), Vector2(250, 450), Vector2(470, 450),
+			Vector2(470, 620), Vector2(760, 620), Vector2(760, 250), Vector2(1000, 250),
+			Vector2(1000, 520), Vector2(1095, 520)],
+		"spots": [Vector2(130, 50), Vector2(140, 260), Vector2(130, 410), Vector2(360, 300),
+			Vector2(360, 560), Vector2(615, 330), Vector2(615, 520), Vector2(600, 730),
+			Vector2(880, 150), Vector2(880, 400), Vector2(1110, 360), Vector2(880, 560)],
+		"speedy": Vector2(1165, 505),
+		"bed": "cloud",
+		"script": "res://scripts/maps/dream.gd",
+		"particles": "dream",
+		"clear": Color(0.42, 0.36, 0.6),
+		"music": "dream",
+		"dream": true,
+		"bosses": {"hard": ["sandman"]},
+		"swap": {"crow": "pig", "duck": "pig", "bat": "pig", "ptero": "pig"},
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland", "oktoberfest", "ship", "castle"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland", "oktoberfest", "ship", "castle", "dream"]
 
 
 static func get_map(id: String) -> Dictionary:

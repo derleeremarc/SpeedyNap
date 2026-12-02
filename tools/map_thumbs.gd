@@ -13,6 +13,8 @@ var frames := 0
 
 func _initialize() -> void:
 	ids = load("res://scripts/maps/maps.gd").ORDER.duplicate()
+	if OS.get_environment("SN_ONLY") != "":
+		ids = Array(OS.get_environment("SN_ONLY").split(","))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/maps"))
 	root.get_node("Game").persist = false
 	_next()

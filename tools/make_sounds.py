@@ -6,7 +6,8 @@ Aufruf (im Projektordner):  python tools/make_sounds.py [--only-space]
    Dauerschleifen (Rasenmäher, Reggae) bekommen eine Überblendung, damit die Naht nicht hörbar ist.
 2. Erzeugt für jeden Effekt eine "Weltraum"-Variante in assets/sounds/space/
    (Flanger + Echo + Hall) - die werden auf der Mond-Karte abgespielt -
-   und eine "Unterwasser"-Variante in assets/sounds/water/ (dumpf, blubbernd).
+   und eine "Unterwasser"-Variante in assets/sounds/water/ (dumpf, blubbernd),
+   dazu eine "Traum"-Variante in assets/sounds/dream/ (leiernd, schwebend, langer Hall).
    Musik bleibt ohne Effekt.
 Benötigt ffmpeg im PATH und numpy.
 """
@@ -18,6 +19,7 @@ SRC = os.path.join(ROOT, "Sounds")
 DST = os.path.join(ROOT, "assets", "sounds")
 SPACE = os.path.join(DST, "space")
 WATER = os.path.join(DST, "water")
+DREAM = os.path.join(DST, "dream")
 SR = 44100
 
 # Name im Spiel: (Quelldatei, Start, Ende, Lautheit LUFS, Schleife?[, Filter vorab])
@@ -104,6 +106,9 @@ CLIPS = {
     # Turmwahl: abwählen bzw. nur anschauen (alle Plätze belegt)
     "tower_off": ("Turm - Abwählen.mp3", 0.0, 0.32, -17, False),
     "tower_select": ("Turm - Info (kein Platz frei).mp3", 0.05, 0.21, -17, False),
+    # Traumland: Grunzen des fliegenden Schweins, Zauberstaub des Sandmanns
+    "pig": ("Gegner - Fliegendes Schwein.mp3", 0.40, 0.70, -17, False),
+    "sandman": ("Boss - Sandmann.mp3", 0.38, 3.05, -15, False, "afade=t=out:st=2.3:d=0.37"),
     "tractor": ("Boss - Ufo (Traktorstrahl).mp3", 0.05, 2.95, -17, False, "afade=t=out:st=2.4:d=0.5"),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
@@ -133,11 +138,12 @@ MUSIC = {
     "music_oktoberfest": ("Musik - Oktoberfest.mp3", 0.26, 80.0, -18, "afade=t=out:st=77.7:d=2"),
     "music_pirates": ("Musik - Piratenschiff.mp3", 0.83, 76.0, -18, "afade=t=out:st=73.2:d=2"),
     "music_castle": ("Musik - Burg.mp3", 1.06, 85.0, -18, "afade=t=out:st=81.9:d=2"),
+    "music_dream": ("Musik - Traumland.mp3", 0.63, 118.3, -18, "afade=t=out:st=115.7:d=2"),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
 LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler", "gallop"}
 NO_SPACE = {"tower_off", "tower_select",   # nur im Menü
-            "music_oktoberfest", "music_pirates", "music_castle",
+            "music_oktoberfest", "music_pirates", "music_castle", "music_dream", "pig", "sandman",
             # nur auf den eigenen Karten zu hören, brauchen keine Mond-/Unterwasser-Variante
             "krug", "jo_freili_1", "jo_freili_2", "arrr", "sword_1", "sword_2", "king", "lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean", "music_ireland"}
 
@@ -232,6 +238,25 @@ def make_water(names=None):
         print("water", name)
 
 
+def make_dream(names=None):
+    """Traumland: langsamer und tiefer (wie ein Tonband, das leiert), schwebend und mit langem Hall."""
+    os.makedirs(DREAM, exist_ok=True)
+    for f in sorted(os.listdir(DST)):
+        if not f.endswith(".ogg"):
+            continue
+        name = f[:-4]
+        if name.startswith("music_") or name in ("lullaby", "dj", "tower_off", "tower_select") or (names and name not in names):
+            continue
+        src = os.path.join(DST, f)
+        out = os.path.join(DREAM, f)
+        fx = (f"asetrate={int(SR * 0.9)},aresample={SR},vibrato=f=1.6:d=0.25,"
+              "chorus=0.6:0.9:50|70:0.4|0.32:0.25|0.4:1.2|0.9,lowpass=f=7500")
+        if name not in LOOPS:
+            fx = "apad=pad_dur=1.0," + fx + ",aecho=0.8:0.75:170|340|560:0.35|0.24|0.14"
+        run(["-i", src, "-af", fx + ",volume=2dB,alimiter=limit=0.95", "-ac", "1", "-ar", str(SR), "-c:a", "libvorbis", "-q:a", "3", out])
+        print("dream", name)
+
+
 if __name__ == "__main__":
     # Optional: Namen angeben, um nur diese Clips (und ihre Weltraum-Varianten) neu zu erzeugen
     names = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -242,3 +267,4 @@ if __name__ == "__main__":
         make_clips()
     make_space(names)
     make_water(names)
+    make_dream(names)
