@@ -109,6 +109,12 @@ CLIPS = {
     # Traumland: Grunzen des fliegenden Schweins, Zauberstaub des Sandmanns
     "pig": ("Gegner - Fliegendes Schwein.mp3", 0.40, 0.70, -17, False),
     "sandman": ("Boss - Sandmann.mp3", 0.38, 3.05, -15, False, "afade=t=out:st=2.3:d=0.37"),
+    # Strand: Scherenklappern der Riesenkrabbe; Gletscher: Pinguine und Eisbär-Brüllen
+    "crab_1": ("Boss - Riesenkrabbe.mp3", 0.0, 2.4, -15, False, "afade=t=out:st=2.0:d=0.4"),
+    "crab_2": ("Boss - Riesenkrabbe.mp3", 3.44, 5.87, -15, False, "afade=t=out:st=2.0:d=0.43"),
+    "penguin_1": ("Gegner - Pinguin.mp3", 0.08, 1.2, -18, False),
+    "penguin_2": ("Gegner - Pinguin.mp3", 1.2, 2.26, -18, False),
+    "polarbear": ("Boss - Eisbär.mp3", 0.6, 2.45, -13, False, "afade=t=out:st=1.5:d=0.35"),
     "tractor": ("Boss - Ufo (Traktorstrahl).mp3", 0.05, 2.95, -17, False, "afade=t=out:st=2.4:d=0.5"),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
@@ -138,12 +144,15 @@ MUSIC = {
     "music_oktoberfest": ("Musik - Oktoberfest.mp3", 0.26, 80.0, -18, "afade=t=out:st=77.7:d=2"),
     "music_pirates": ("Musik - Piratenschiff.mp3", 0.83, 76.0, -18, "afade=t=out:st=73.2:d=2"),
     "music_castle": ("Musik - Burg.mp3", 1.06, 85.0, -18, "afade=t=out:st=81.9:d=2"),
+    "music_beach": ("Musik - Strand.mp3", 0.16, 90.0, -18, "afade=t=out:st=88.0:d=2"),
+    "music_glacier": ("Musik - Gletscher.mp3", 0.39, 88.5, -18, "afade=t=out:st=86.5:d=2"),
     "music_dream": ("Musik - Traumland.mp3", 0.63, 118.3, -18, "afade=t=out:st=115.7:d=2"),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
 LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler", "gallop"}
 NO_SPACE = {"tower_off", "tower_select",   # nur im Menü
             "music_oktoberfest", "music_pirates", "music_castle", "music_dream", "pig", "sandman",
+            "music_beach", "music_glacier", "crab_1", "crab_2", "penguin_1", "penguin_2", "polarbear",
             # nur auf den eigenen Karten zu hören, brauchen keine Mond-/Unterwasser-Variante
             "krug", "jo_freili_1", "jo_freili_2", "arrr", "sword_1", "sword_2", "king", "lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean", "music_ireland"}
 

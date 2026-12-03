@@ -75,6 +75,8 @@ var tyrolean := false      ## Oktoberfest: Tirolerhut mit Gamsbart
 var pirate_hat := false    ## Piratenschiff: schwarzer Dreispitz
 var musketeer := false     ## Burg: Musketierhut mit Federbusch
 var dream := false         ## Traumland: Schlafmützen für alle, alles verzerrt und verträumt
+var beach := false         ## Strand: Bucket Cap und Sonnenbrille
+var glacier := false       ## Gletscher: dicke Wollmütze mit Bommel
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var campaign := false      ## Kampagne statt freiem Spiel
 var campaign_level := 0    ## gewähltes Level (0 = erstes)

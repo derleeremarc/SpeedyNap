@@ -315,9 +315,48 @@ const MAPS := {
 		"bosses": {"hard": ["sandman"]},
 		"swap": {"crow": "pig", "duck": "pig", "bat": "pig", "ptero": "pig"},
 	},
+	# Strand: Sandstrand mit Meer, Sonnenschirmen, Badetüchern, Sandburg, Muscheln und
+	# einer Palme. Alle tragen ein Bucket Cap und eine Sonnenbrille.
+	"beach": {
+		"name": "MAP_BEACH",
+		"path": [Vector2(-220, 600), Vector2(200, 600), Vector2(200, 300), Vector2(470, 300),
+			Vector2(470, 620), Vector2(780, 620), Vector2(780, 330), Vector2(1000, 330),
+			Vector2(1000, 560), Vector2(1095, 560)],
+		"spots": [Vector2(90, 490), Vector2(80, 700), Vector2(310, 200), Vector2(335, 450),
+			Vector2(90, 300), Vector2(600, 250), Vector2(625, 470), Vector2(640, 720),
+			Vector2(890, 230), Vector2(890, 450), Vector2(1120, 420), Vector2(900, 690)],
+		"speedy": Vector2(1165, 545),
+		"bed": "towel",
+		"script": "res://scripts/maps/beach.gd",
+		"particles": "sun",
+		"clear": Color(0.93, 0.83, 0.6),
+		"music": "beach",
+		"beach": true,
+		"bosses": {"hard": ["crab"]},
+	},
+	# Gletscher in der Polarnacht: Eis, Schnee, Gletscherspalten, Eisschollen, ein Iglu,
+	# darüber Polarlichter. Pinguine statt Hühnern und Schnecken, alle mit Wollmütze.
+	"glacier": {
+		"name": "MAP_GLACIER",
+		"path": [Vector2(-220, 300), Vector2(180, 300), Vector2(300, 180), Vector2(560, 180),
+			Vector2(560, 470), Vector2(330, 470), Vector2(330, 650), Vector2(820, 650),
+			Vector2(820, 320), Vector2(1095, 320)],
+		"spots": [Vector2(90, 190), Vector2(110, 410), Vector2(200, 560), Vector2(330, 70),
+			Vector2(430, 330), Vector2(445, 560), Vector2(690, 300), Vector2(680, 540),
+			Vector2(560, 745), Vector2(950, 200), Vector2(950, 450), Vector2(680, 110)],
+		"speedy": Vector2(1165, 305),
+		"bed": "fur",
+		"script": "res://scripts/maps/glacier.gd",
+		"particles": "snow",
+		"clear": Color(0.16, 0.24, 0.38),
+		"music": "glacier",
+		"glacier": true,
+		"bosses": {"hard": ["polarbear"]},
+		"swap": {"chicken": "penguin", "snail": "penguin"},
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland", "oktoberfest", "ship", "castle", "dream"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland", "oktoberfest", "ship", "castle", "dream", "beach", "glacier"]
 
 
 static func get_map(id: String) -> Dictionary:

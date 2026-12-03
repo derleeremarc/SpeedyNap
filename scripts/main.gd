@@ -206,6 +206,8 @@ func _ready() -> void:
 	Game.pirate_hat = map.get("pirate_hat", false)
 	Game.musketeer = map.get("musketeer", false)
 	Game.dream = map.get("dream", false)
+	Game.beach = map.get("beach", false)
+	Game.glacier = map.get("glacier", false)
 	Sfx.set_variant(Game.space, Game.diving, Game.dream)
 	Sfx.set_music(map.get("music", "lullaby"))
 
@@ -453,6 +455,16 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 10.0
 			p.scale_amount_min = 0.04
 			p.scale_amount_max = 0.1
+		"sun":
+			# Sonnenglitzern über Sand und Wasser
+			col = Color(2.4, 2.2, 1.4, 0.7)
+			p.amount = 30
+			p.lifetime = 5.0
+			p.direction = Vector2(0.3, -1)
+			p.initial_velocity_min = 2.0
+			p.initial_velocity_max = 6.0
+			p.scale_amount_min = 0.03
+			p.scale_amount_max = 0.08
 		"dream":
 			# bunte Glitzerpunkte schweben langsam nach oben
 			col = Color(2.0, 1.5, 2.2, 0.7)
@@ -905,6 +917,12 @@ func _spawn(type_id: String) -> void:
 		"sandman":
 			Fx.float_text(Vector2(640, 170), L.t("SANDMAN_START"), Color(1.6, 1.6, 2.4), 24, 40, 2.2)
 			Game.shake(0.3)
+		"crab":
+			Fx.float_text(Vector2(640, 170), L.t("CRAB_START"), Color(2.4, 1.0, 0.7), 24, 40, 2.2)
+			Game.shake(0.4)
+		"polarbear":
+			Fx.float_text(Vector2(640, 170), L.t("POLARBEAR_START"), Color(1.4, 2.0, 2.6), 26, 40, 2.2)
+			Game.shake(0.6)
 
 
 # ---------------------------------------------------------------- Endlos-Phase

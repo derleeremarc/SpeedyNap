@@ -146,6 +146,11 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		musketeer_hat(ci, c, r, swing)
 	elif Game.dream:
 		nightcap(ci, c, r, swing)
+	elif Game.beach:
+		bucket_hat(ci, c, r, swing)
+		sunglasses(ci, c, r)
+	elif Game.glacier:
+		beanie(ci, c, r, swing)
 	elif Game.lantern:
 		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
 		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
@@ -235,6 +240,50 @@ static func tricorn(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) 
 	dot(ci, skull, maxf(1.5, r.x * 0.15), Color(1.0, 1.0, 0.98))
 	dot(ci, skull + Vector2(-r.x * 0.05, -r.y * 0.01), maxf(0.5, r.x * 0.04), black)
 	dot(ci, skull + Vector2(r.x * 0.05, -r.y * 0.01), maxf(0.5, r.x * 0.04), black)
+
+
+const BUCKET_COLORS := [Color(0.98, 0.9, 0.7), Color(0.4, 0.75, 0.95), Color(1.0, 0.55, 0.45), Color(0.55, 0.85, 0.55), Color(1.0, 0.85, 0.3)]
+
+## Strand: Bucket Cap (Fischerhut) mit schräger Krempe und Hutband.
+static func bucket_hat(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var col: Color = BUCKET_COLORS[ci.get_instance_id() % BUCKET_COLORS.size()]
+	var band := c + Vector2(0, -r.y * 0.5)
+	var tilt := swing * 0.12
+	fill(ci, PackedVector2Array([band + Vector2(-r.x * 1.05, r.y * 0.22).rotated(tilt), band + Vector2(r.x * 1.05, r.y * 0.22).rotated(tilt),
+		band + Vector2(r.x * 0.62, 0).rotated(tilt), band + Vector2(-r.x * 0.62, 0).rotated(tilt)]), col.darkened(0.15))
+	fill(ci, PackedVector2Array([band + Vector2(-r.x * 0.64, 0).rotated(tilt), band + Vector2(r.x * 0.64, 0).rotated(tilt),
+		band + Vector2(r.x * 0.5, -r.y * 0.62).rotated(tilt), band + Vector2(-r.x * 0.5, -r.y * 0.62).rotated(tilt)]), col)
+	disc(ci, band + Vector2(0, -r.y * 0.62).rotated(tilt), Vector2(r.x * 0.5, r.y * 0.12), col.lightened(0.12), tilt)
+	line(ci, band + Vector2(-r.x * 0.62, -r.y * 0.12).rotated(tilt), band + Vector2(r.x * 0.62, -r.y * 0.12).rotated(tilt), col.darkened(0.45), maxf(1.5, r.y * 0.14))
+
+
+## Strand: Sonnenbrille (vorderes Glas gross, hinteres kleiner), mit Glanzpunkt.
+static func sunglasses(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	var frame := Color(0.08, 0.08, 0.1)
+	var front := c + Vector2(r.x * 0.45, -r.y * 0.12)
+	var back := c + Vector2(r.x * 0.0, -r.y * 0.14)
+	line(ci, back + Vector2(-r.x * 0.15, -r.y * 0.04), c + Vector2(-r.x * 0.75, -r.y * 0.3), frame, maxf(1.0, r.y * 0.07))
+	line(ci, back, front, frame, maxf(1.0, r.y * 0.08))
+	disc(ci, back, Vector2(r.x * 0.2, r.y * 0.16), frame)
+	disc(ci, front, Vector2(r.x * 0.27, r.y * 0.19), frame)
+	disc(ci, front + Vector2(-r.x * 0.08, -r.y * 0.06), Vector2(r.x * 0.08, r.y * 0.05), Color(0.9, 0.9, 1.1, 0.8))
+
+
+const BEANIE_COLORS := [Color(0.85, 0.15, 0.2), Color(0.2, 0.4, 0.85), Color(0.95, 0.75, 0.2), Color(0.2, 0.6, 0.35), Color(0.9, 0.45, 0.15), Color(0.6, 0.3, 0.7)]
+
+## Gletscher: dicke Strickmütze mit Rippen, umgeschlagenem Rand und grossem Bommel.
+static func beanie(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var col: Color = BEANIE_COLORS[ci.get_instance_id() % BEANIE_COLORS.size()]
+	var top := c + Vector2(0, -r.y * 0.8)
+	disc(ci, top, Vector2(r.x * 0.88, r.y * 0.58), col)
+	for k in 5:
+		var x := (k - 2) * r.x * 0.3
+		line(ci, top + Vector2(x * 0.75, -r.y * 0.45), top + Vector2(x, r.y * 0.35), col.darkened(0.2), maxf(1.0, r.x * 0.07))
+	disc(ci, c + Vector2(0, -r.y * 0.45), Vector2(r.x * 0.96, r.y * 0.22), col.lightened(0.18))
+	line(ci, c + Vector2(-r.x * 0.9, -r.y * 0.45), c + Vector2(r.x * 0.9, -r.y * 0.45), Color(0.97, 0.96, 0.94), maxf(1.0, r.y * 0.08))
+	var bob := c + Vector2(swing * r.x * 0.7, -r.y * 1.42)
+	dot(ci, bob, maxf(2.5, r.x * 0.32), Color(0.95, 0.94, 0.92))
+	dot(ci, bob + Vector2(-r.x * 0.1, -r.x * 0.1), maxf(1.2, r.x * 0.14), Color(1.1, 1.1, 1.1))
 
 
 const NIGHTCAP_COLORS := [Color(0.4, 0.55, 1.0), Color(1.0, 0.55, 0.75), Color(0.5, 0.85, 0.6), Color(0.75, 0.55, 1.0), Color(1.0, 0.8, 0.4)]

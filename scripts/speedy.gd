@@ -321,6 +321,24 @@ func _draw_bed_back() -> void:
 			_e(Vector2(0, 12), Vector2(80, 22), Color(0.95, 0.78, 0.82))
 			_e(Vector2(66, 22), Vector2(10, 10), Color(1.5, 1.5, 1.6))
 			_e(Vector2(63, 19), Vector2(3, 3), Color(2.2, 2.2, 2.3))
+		"towel":
+			# gestreiftes Badetuch im Sand, dazu ein Sonnenschirm-Schatten und eine Muschel
+			_e(Vector2(-10, 30), Vector2(110, 22), Color(0, 0, 0, 0.12))
+			var cols := [Color(0.2, 0.75, 0.8), Color(1.0, 0.85, 0.3), Color(1.0, 0.55, 0.35)]
+			for k in 6:
+				draw_rect(Rect2(-90 + k * 30, -22, 30, 54), cols[k % 3])
+			for k in 9:
+				draw_line(Vector2(-92 + k * 3, 32), Vector2(-92 + k * 3, 38), Color(0.95, 0.9, 0.85), 1.5)
+			DrawUtil.disc(self, Vector2(74, 26), Vector2(8, 6), Color(1.0, 0.8, 0.7))
+		"fur":
+			# dickes Fell auf einem Eisblock
+			draw_rect(Rect2(-92, 6, 184, 34), Color(0.7, 0.85, 0.95))
+			draw_rect(Rect2(-92, 6, 184, 6), Color(0.85, 0.95, 1.0))
+			_e(Vector2(0, 10), Vector2(86, 24), Color(0.78, 0.62, 0.45))
+			_e(Vector2(0, 7), Vector2(78, 19), Color(0.88, 0.74, 0.56))
+			for k in 10:
+				var a := k * TAU / 10.0
+				draw_line(Vector2(cos(a) * 70.0, 7.0 + sin(a) * 17.0), Vector2(cos(a) * 84.0, 7.0 + sin(a) * 23.0), Color(0.78, 0.62, 0.45), 3.0, true)
 		"cloud":
 			# Wolke als Bett: Wölkchen rundherum, in der Mitte weich und hell
 			for k in 9:

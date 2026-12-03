@@ -105,6 +105,11 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Musik - Traumland.mp3 | Dream Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_dream (gekürzt auf knapp 2 Minuten) |
 | Gegner - Fliegendes Schwein.mp3 | Flying Pig.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | pig |
 | Boss - Sandmann.mp3 | Sandmann.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | sandman |
+| Musik - Strand.mp3 | Beach Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_beach (die ersten 1.5 Minuten) |
+| Musik - Gletscher.mp3 | Glacier Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_glacier (die ersten 1.5 Minuten) |
+| Boss - Riesenkrabbe.mp3 | Crab.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | crab_1, crab_2 |
+| Gegner - Pinguin.mp3 | Penguin.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | penguin_1, penguin_2 |
+| Boss - Eisbär.mp3 | Polar Bear.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | polarbear |
 | Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
 | Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |

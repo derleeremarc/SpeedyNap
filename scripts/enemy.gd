@@ -68,6 +68,10 @@ const TYPES := {
 	"knight": {"name": "E_KNIGHT", "hp": 2500.0, "speed": 28.0, "reward": 220, "disturb": 100.0, "flying": false, "radius": 38.0, "boss": true},
 	# Traumland: fliegende Schweine statt Vögel; der Sandmann streut Schlafsand auf die Türme
 	"pig": {"name": "E_PIG", "hp": 32.0, "speed": 60.0, "reward": 5, "disturb": 5.0, "flying": true, "radius": 17.0},
+	# Strand und Gletscher
+	"crab": {"name": "E_CRAB", "hp": 2400.0, "speed": 27.0, "reward": 220, "disturb": 95.0, "flying": false, "radius": 34.0, "boss": true},
+	"polarbear": {"name": "E_POLARBEAR", "hp": 2700.0, "speed": 24.0, "reward": 230, "disturb": 100.0, "flying": false, "radius": 38.0, "boss": true},
+	"penguin": {"name": "E_PENGUIN", "hp": 60.0, "speed": 44.0, "reward": 6, "disturb": 5.0, "flying": false, "radius": 15.0},
 	"sandman": {"name": "E_SANDMAN", "hp": 2400.0, "speed": 26.0, "reward": 220, "disturb": 95.0, "flying": false, "radius": 28.0, "boss": true},
 	# Rockkonzert
 	"guitarist": {"name": "E_GUITARIST", "hp": 1500.0, "speed": 36.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 28.0, "boss": true},
@@ -87,10 +91,10 @@ const OWL_PERCH := 5.0
 const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35, "santa": 1.35, "krampus": 1.4,
 	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35, "ufo": 1.55, "alphorn": 1.35, "dragon": 1.3, "dragon_seg": 1.3,
 	"shark": 1.35, "whale": 1.5, "guitarist": 1.35, "drummer": 1.35, "gnome": 1.35, "horseman": 1.3,
-	"waitress": 1.35, "pirate": 1.35, "knight": 1.3, "sandman": 1.35}
+	"waitress": 1.35, "pirate": 1.35, "knight": 1.3, "sandman": 1.35, "crab": 1.35, "polarbear": 1.4}
 const BAR_TOP := {"ufo": 108.0, "skier": 104.0, "snowcat": 112.0, "trex": 150.0, "teacher": 124.0, "master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0,
 	"alphorn": 132.0, "dragon": 126.0, "dragon_seg": 104.0, "shark": 84.0, "whale": 112.0, "guitarist": 128.0, "drummer": 128.0, "gnome": 96.0, "horseman": 140.0,
-	"waitress": 126.0, "pirate": 136.0, "knight": 150.0, "sandman": 140.0}
+	"waitress": 126.0, "pirate": 136.0, "knight": 150.0, "sandman": 140.0, "crab": 112.0, "polarbear": 130.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -130,13 +134,14 @@ const HEADS := {
 	"drummer": [[Vector2(6, -74), Vector2(14, 14)]],
 	"waitress": [[Vector2(6, -76), Vector2(13, 13)]],
 	"pig": [[Vector2(14, -5), Vector2(10, 9)]],
+	"penguin": [[Vector2(10, -27), Vector2(9.5, 9)]],
 }
 ## Höhe, auf der klebende Waffeln am Körper sitzen
 const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta": -45.0, "witnesses": -45.0, "kids": -28.0,
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0,
 	"skier": -30.0, "snowcat": -20.0, "trex": -40.0, "teacher": -45.0, "ufo": -6.0,
 	"alphorn": -45.0, "dragon": -46.0, "dragon_seg": -44.0, "shark": -4.0, "whale": -4.0, "guitarist": -45.0, "drummer": -42.0, "bear": -6.0, "panda": -6.0, "gnome": -26.0, "horseman": -40.0,
-	"waitress": -45.0, "pirate": -45.0, "knight": -40.0, "sandman": -45.0}
+	"waitress": -45.0, "pirate": -45.0, "knight": -40.0, "sandman": -45.0, "crab": -20.0, "polarbear": -22.0}
 
 ## Biber-Schwanzschlag: Dauer, Moment des Treffers, Beginn des Rücksprungs
 const SLAP_TIME := 1.1
@@ -371,6 +376,15 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 			ability_t = 3.5
 			Sfx.play("sandman", -3.0, 1.0, 0.0, 0.0)
 		"pig": Sfx.play("pig", -9.0, 1.0, 0.12, 0.8)
+		"penguin":
+			ability_t = randf_range(2.0, 5.0)
+			Sfx.play("penguin", -11.0, 1.0, 0.12, 1.0)
+		"crab":
+			ability_t = 3.5
+			Sfx.play("crab", -2.0, 1.0, 0.0, 0.0)
+		"polarbear":
+			ability_t = 4.0
+			Sfx.play("polarbear", -1.0, 1.0, 0.0, 0.0)
 		"clownfish": Sfx.play("clownfish", -10.0, 1.0, 0.12, 0.6)
 		"parrotfish": Sfx.play("parrotfish", -10.0, 1.0, 0.12, 0.6)
 		"angler":
@@ -898,6 +912,54 @@ func _ability_new(delta: float) -> void:
 					if t.global_position.distance_to(global_position) < 150.0:
 						t.knock_out(2.0, signf(t.global_position.x - global_position.x))
 						Fx.float_text(t.global_position + Vector2(0, -50), L.t("BOARDED"), Color(2.2, 2.1, 1.8), 16, 30, 1.2)
+		"penguin":
+			ability_t -= delta
+			if ability_t <= 0.0:
+				# rutscht ein Stück auf dem Bauch
+				ability_t = randf_range(4.0, 6.5)
+				sprint_t = 0.9
+				Sfx.play("penguin", -11.0, 1.1, 0.12, 1.2)
+		"crab":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(6.5, 8.0)
+				pause_t = 0.8
+				shout_anim = 1.0
+				Sfx.play("crab", -2.0, 1.0, 0.05, 1.0)
+				Fx.float_text(position + Vector2(0, -130), L.arr("CRAB_LINES").pick_random(), Color(2.4, 1.0, 0.7), 22, 35, 1.4)
+				Fx.ring(position + Vector2(0, -30), Color(2.4, 1.2, 0.8, 0.8), 175.0, 0.4, 5.0)
+				Game.shake(0.3)
+				# Scherenzwicker: Türme in der Nähe werden umgeworfen, danach flitzt sie seitwärts davon
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 175.0:
+						t.knock_out(2.0, signf(t.global_position.x - global_position.x))
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("PINCHED"), Color(2.4, 1.0, 0.7), 16, 30, 1.2)
+				sprint_t = 1.6
+				if _speedy_near(500.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
+		"polarbear":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.0, 8.5)
+				pause_t = 1.2
+				shout_anim = 1.2
+				Sfx.play("polarbear", 0.0, 1.0, 0.03, 1.0)
+				Fx.float_text(position + Vector2(0, -150), L.arr("POLARBEAR_LINES").pick_random(), Color(1.4, 2.0, 2.6), 24, 35, 1.4)
+				Fx.ring(position, Color(1.2, 1.9, 2.6, 0.9), 190.0, 0.5, 6.0)
+				Fx.burst(position, Color(1.6, 2.0, 2.4), 22, 180.0, 0.35, 0.6)
+				Game.shake(0.5)
+				# Tatzenhieb aufs Eis: Türme in der Nähe frieren kurz ein
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 180.0:
+						t.stun(2.4)
+						Fx.burst(t.global_position + Vector2(0, -24), Color(1.4, 1.9, 2.6), 10, 60.0, 0.3, 0.7)
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("FROZEN"), Color(1.4, 2.0, 2.6), 16, 30, 1.4)
+				if _speedy_near(550.0):
+					Game.disturb(2.5)
+					Game.speedy.flinch()
 		"sandman":
 			shout_anim = maxf(0.0, shout_anim - delta)
 			ability_t -= delta
@@ -1719,6 +1781,7 @@ func _die() -> void:
 		"panda": Sfx.play("panda", -8.0, 1.25, 0.08, 0.3)
 		"clownfish", "parrotfish", "angler": Sfx.play("splash", -10.0, 1.1, 0.1, 0.2)
 		"pig": Sfx.play("pig", -6.0, 1.3, 0.1, 0.2)
+		"penguin": Sfx.play("penguin", -8.0, 1.3, 0.1, 0.2)
 	_stop_loops()
 	if type_id == "whale":
 		# Timmy bläht sich auf und platzt (siehe EnemyMotion "inflate")
@@ -1752,7 +1815,7 @@ func _die() -> void:
 			"shark": L.t("SHARK_LEAVES"), "guitarist": L.t("GUITARIST_LEAVES"), "drummer": L.t("DRUMMER_LEAVES"),
 			"gnome": L.t("GNOME_LEAVES"), "horseman": L.t("HORSEMAN_LEAVES"),
 			"waitress": L.t("WAITRESS_LEAVES"), "pirate": L.t("PIRATE_LEAVES"), "knight": L.t("KNIGHT_LEAVES"),
-			"sandman": L.t("SANDMAN_LEAVES")}.get(type_id, "")
+			"sandman": L.t("SANDMAN_LEAVES"), "crab": L.t("CRAB_LEAVES"), "polarbear": L.t("POLARBEAR_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	_vanish()
@@ -1808,7 +1871,7 @@ func wind_amount() -> float:
 		"marmot":
 			if burrowed:
 				return 0.0
-		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman", "waitress", "pirate", "knight", "sandman":
+		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman", "waitress", "pirate", "knight", "sandman", "crab", "polarbear":
 			pass
 		_:
 			return 0.0
@@ -1997,6 +2060,9 @@ func _draw() -> void:
 		"knight": _draw_knight()
 		"sandman": _draw_sandman()
 		"pig": _draw_pig()
+		"penguin": _draw_penguin()
+		"crab": _draw_crab()
+		"polarbear": _draw_polarbear()
 		"clownfish": _draw_clownfish()
 		"parrotfish": _draw_parrotfish()
 		"angler": _draw_angler()
@@ -2005,7 +2071,7 @@ func _draw() -> void:
 		"guitarist": _draw_guitarist()
 		"drummer": _draw_drummer()
 	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern or Game.facepaint or Game.diving or Game.irish \
-			or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream:
+			or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier:
 		_draw_helmets()
 	if snow_t > 0.0:
 		_draw_snow_face()
@@ -2034,7 +2100,7 @@ func _draw() -> void:
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		if Game.space or Game.xmas:
 			y -= 10.0
-		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream:
+		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier:
 			y -= 16.0   # über dem Fähnchen, der Laterne bzw. der Taucherhaube
 		y += EnemyMotion.lift(self) if (perching()) else 0.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
@@ -3284,6 +3350,139 @@ func _draw_waitress() -> void:
 		_e(h + Vector2(7, 6), Vector2(2.5, 2.5), Color(0.4, 0.05, 0.1))
 	else:
 		DrawUtil.line(self, h + Vector2(4, 6), h + Vector2(9, 5), _c(Color(0.7, 0.2, 0.3)), 1.6)
+	_body()
+
+
+## Pinguin: watschelt mit Flügelchen, rutscht ab und zu auf dem Bauch.
+func _draw_penguin() -> void:
+	var black := Color(0.1, 0.11, 0.16)
+	var white := Color(0.97, 0.97, 1.0)
+	var orange := Color(1.0, 0.6, 0.15)
+	if sprint_t > 0.0:
+		# Bauchrutscher: flach auf dem Eis, Füsse hinten, Flügel angelegt
+		_e(Vector2(-2, 4), Vector2(22, 9), RIM)
+		_e(Vector2(-2, 4), Vector2(21, 8), black)
+		_e(Vector2(0, 8), Vector2(17, 4.5), white)
+		_e(Vector2(-23, 6), Vector2(4, 2.5), orange)
+		_e(Vector2(-22, 10), Vector2(4, 2.5), orange)
+		_head(Vector2(14, 0), -0.2, Vector2(4, 22))
+		_e(Vector2(10, -26), Vector2(9.5, 9), black)
+		_e(Vector2(13, -24), Vector2(5, 5), white)
+		_poly([Vector2(18, -27), Vector2(25, -25), Vector2(18, -23)], orange)
+		_eye(Vector2(14, -28), 1.4)
+		_body()
+		for k in 3:
+			_e(Vector2(-28 - k * 7, 10 + (k % 2) * 3), Vector2(2.5, 1.5), Color(1.6, 1.8, 2.0, 0.6))
+		return
+	var g := gait_t * 10.0
+	var sway := sin(g) * 0.12
+	for k in 2:
+		var lift := maxf(0.0, sin(g + k * PI)) * 3.0
+		_e(Vector2(-3 + k * 8, 13 - lift), Vector2(5, 2.5), orange)
+	_e(Vector2(0, -6), Vector2(13, 19), RIM, sway)
+	_e(Vector2(0, -6), Vector2(12, 18), black, sway)
+	_e(Vector2(3, -3), Vector2(8, 14), white, sway)
+	# Flügelchen rudern beim Watscheln
+	var flap := sin(g * 2.0) * 0.3
+	_poly([Vector2(-8, -16), Vector2(-14, -2 + flap * 10.0), Vector2(-9, 0)], black.lightened(0.1))
+	_head(Vector2(6, -18), sway * 0.5 + sin(anim_t * 2.0) * 0.05)
+	_e(Vector2(10, -27), Vector2(9.5, 9), black)
+	_e(Vector2(13, -25), Vector2(5, 5), white)
+	_poly([Vector2(18, -28), Vector2(25, -26), Vector2(18, -24)], orange)
+	_eye(Vector2(14, -29), 1.4)
+	_body()
+
+
+## Riesenkrabbe: rot, breit, mit Stielaugen, Sonnenbrille und zwei grossen Scheren.
+## Läuft (wie es sich gehört) seitwärts; beim Zwicken schnappen die Scheren zu.
+func _draw_crab() -> void:
+	var red := Color(0.9, 0.25, 0.15)
+	var dark := red.darkened(0.3)
+	var g := gait_t * (16.0 if sprint_t > 0.0 else 9.0)
+	# drei Beine je Seite, abwechselnd
+	for side: float in [-1.0, 1.0]:
+		for k in 3:
+			var ph := g + k * 1.3 + (0.0 if side > 0.0 else PI)
+			var hip := Vector2(side * (14.0 + k * 5.0), -14.0 + k * 4.0)
+			var knee := hip + Vector2(side * 14.0, -8.0 - sin(ph) * 3.0)
+			var foot := knee + Vector2(side * 6.0, 22.0 - maxf(0.0, sin(ph)) * 5.0)
+			DrawUtil.stroke(self, PackedVector2Array([hip, knee, foot]), _c(dark), 4.0)
+	# Scheren: heben sich beim Ausholen, schnappen bei der Aktion
+	var wind := wind_amount()
+	var act := act_amount()
+	var raise := maxf(wind, act)
+	var open := 0.15 + 0.5 * absf(sin(anim_t * 3.0)) * 0.4 + wind * 0.6 - act * 0.6
+	for side: float in [-1.0, 1.0]:
+		var shoulder := Vector2(side * 22.0, -26.0)
+		var elbow := shoulder + Vector2(side * 14.0, -10.0 - raise * 14.0)
+		var claw := elbow + Vector2(side * 4.0, -14.0 - raise * 10.0)
+		DrawUtil.stroke(self, PackedVector2Array([shoulder, elbow, claw]), _c(red), 5.0)
+		_e(claw, Vector2(11, 8), red, side * 0.4)
+		var tip := claw + Vector2(side * 3.0, -8.0)
+		_poly([claw + Vector2(-4, -3), tip + Vector2(-4, -8), tip + Vector2(3, -6)], red.lightened(0.1))
+		_poly([claw + Vector2(2, -2), tip + Vector2(side * (6.0 + open * 10.0), -4.0 + open * 6.0), tip + Vector2(side * 9.0, 2.0)], red.lightened(0.05))
+	# Panzer
+	_e(Vector2(0, -20), Vector2(31, 21), RIM)
+	_e(Vector2(0, -20), Vector2(30, 20), red)
+	_e(Vector2(-4, -26), Vector2(18, 8), red.lightened(0.18))
+	for k in 4:
+		_e(Vector2(-15 + k * 10, -12 + (k % 2) * 3), Vector2(2.5, 2), dark)
+	# Stielaugen mit Sonnenbrille, Mund
+	_head(Vector2(0, -36), sin(anim_t * 2.0) * 0.05)
+	for side: float in [-1.0, 1.0]:
+		DrawUtil.line(self, Vector2(side * 7, -36), Vector2(side * 9, -50), _c(dark), 3.0)
+		_e(Vector2(side * 9, -52), Vector2(5, 5), Color(0.97, 0.97, 1.0))
+	DrawUtil.line(self, Vector2(-14, -53), Vector2(14, -53), _c(Color(0.08, 0.08, 0.1)), 2.0)
+	_e(Vector2(-9, -53), Vector2(6, 4), Color(0.08, 0.08, 0.1))
+	_e(Vector2(9, -53), Vector2(6, 4), Color(0.08, 0.08, 0.1))
+	_e(Vector2(7, -55), Vector2(2, 1.2), Color(0.9, 0.9, 1.1, 0.8))
+	if shout_anim > 0.0:
+		_e(Vector2(0, -24), Vector2(6, 4), Color(0.35, 0.05, 0.05))
+	else:
+		DrawUtil.arc(self, Vector2(0, -28), 6.0, 0.4, PI - 0.4, 6, _c(Color(0.35, 0.05, 0.05)), 1.8)
+	_body()
+
+
+## Eisbär: läuft auf allen vieren; beim Ausholen richtet er sich auf und haut aufs Eis.
+func _draw_polarbear() -> void:
+	var fur := Color(0.9, 0.9, 0.85)
+	var shade := Color(0.74, 0.76, 0.8)
+	var stopped := pause_t > 0.0
+	var g := gait_t * 7.0
+	var wind := wind_amount()
+	var act := act_amount()
+	var rear := wind if act <= 0.0 else maxf(0.0, 1.0 - act * 2.5)
+	var lift := rear * 34.0
+	# Hinterbeine
+	for k in 2:
+		var ph := g + k * PI
+		var step := 0.0 if stopped else sin(ph) * 7.0
+		_e(Vector2(-22 + k * 7 + step, 4), Vector2(8, 12), shade if k == 0 else fur)
+		_e(Vector2(-20 + k * 7 + step, 14), Vector2(8, 4), shade)
+	# Körper (vorne hebt er sich)
+	var front := Vector2(18, -18 - lift)
+	_poly([Vector2(-32, -4), Vector2(-30, -30), Vector2(-6, -40 - lift * 0.5), front + Vector2(10, -10), front + Vector2(12, 12), Vector2(0, 6)], RIM)
+	_e(Vector2(-12, -18 - lift * 0.3), Vector2(26, 20), fur)
+	_e(front, Vector2(18, 18), fur)
+	# Vorderbeine
+	for k in 2:
+		var ph := g + k * PI + 0.6
+		var step := 0.0 if stopped else sin(ph) * 7.0
+		var paw := Vector2(16 + k * 8 + step, 14)
+		if rear > 0.0:
+			paw = front + Vector2(10 + k * 6, -6 - rear * 10.0)
+		DrawUtil.line(self, front + Vector2(k * 6 - 2, 4), paw, _c(shade if k == 0 else fur), 11.0)
+		_e(paw + Vector2(2, 2), Vector2(7, 4), shade)
+	# Kopf
+	var h := front + Vector2(20, -10)
+	_head(front + Vector2(8, -4), (-0.3 * rear) + sin(g) * 0.03)
+	_e(h, Vector2(15, 12), fur)
+	_e(h + Vector2(12, 3), Vector2(8, 6), fur)
+	_e(h + Vector2(-6, -11), Vector2(4.5, 4.5), shade)
+	_e(h + Vector2(19, 1), Vector2(3, 2.5), Color(0.08, 0.08, 0.1))
+	_eye(h + Vector2(5, -3), 1.7)
+	if shout_anim > 0.0:
+		_e(h + Vector2(12, 8), Vector2(5, 3.5), Color(0.35, 0.08, 0.1))
 	_body()
 
 

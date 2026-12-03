@@ -11,6 +11,11 @@ var main
 var Game
 
 const SCENES := [
+	{"name": "beach", "map": "beach", "wave": 6, "spawn": [["crab", 1000.0], ["mouse", 0.0], ["crow", 0.0]], "perch": [], "shot": 150},
+	{"name": "beach_pinch", "map": "beach", "wave": 6, "spawn": [["crab", 1000.0]], "perch": [], "shot": 230},
+	{"name": "glacier", "map": "glacier", "wave": 6, "spawn": [["polarbear", 1100.0], ["chicken", 0.0], ["snail", 0.0]], "perch": [], "shot": 240},
+	{"name": "glacier_peng", "map": "glacier", "wave": 6, "spawn": [["chicken", 330.0], ["snail", 420.0], ["chicken", 520.0]], "perch": [], "shot": 260},
+	{"name": "glacier_slam", "map": "glacier", "wave": 6, "spawn": [["polarbear", 1100.0]], "perch": [], "shot": 215},
 	{"name": "dream", "map": "dream", "wave": 6, "spawn": [["sandman", 1000.0], ["pig", 0.0], ["pig", 0.0], ["crow", 0.0]], "perch": [], "shot": 150},
 	{"name": "dream_sand", "map": "dream", "wave": 6, "spawn": [["sandman", 1000.0]], "perch": [], "shot": 236},
 	{"name": "dream_sleep", "map": "dream", "wave": 6, "spawn": [["sandman", 1000.0]], "perch": [], "shot": 300},

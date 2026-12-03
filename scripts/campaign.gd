@@ -51,6 +51,10 @@ const LEVELS := [
 		"bosses": {5: ["master"], 10: ["witnesses"], 15: ["knight"]}, "enemies": [], "reward": []},
 	{"map": "dream", "waves": 15, "cap": 14, "hp": 1.25, "speed": 1.12,
 		"bosses": {5: ["skier"], 10: ["doppelganger"], 15: ["sandman"]}, "enemies": [], "reward": []},
+	{"map": "beach", "waves": 15, "cap": 14, "hp": 1.21, "speed": 1.12,
+		"bosses": {5: ["kids"], 10: ["rasta"], 15: ["crab"]}, "enemies": [], "reward": []},
+	{"map": "glacier", "waves": 16, "cap": 15, "hp": 1.3, "speed": 1.13,
+		"bosses": {5: ["skier"], 10: ["snowcat"], 16: ["polarbear"]}, "enemies": [], "reward": []},
 ]
 
 
