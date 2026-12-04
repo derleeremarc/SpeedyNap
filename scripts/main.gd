@@ -161,6 +161,8 @@ var world: Node2D
 var fx: Node2D
 var speedy: Speedy
 var camera: Camera2D
+var view_center := Vector2(640, 360)   ## Kameramitte (siehe _fit_view)
+var view_zoom := 1.0
 var hud: Hud
 var vignette_mat: ShaderMaterial
 
@@ -178,6 +180,7 @@ func _ready() -> void:
 	speedy_pos = map["speedy"]
 	for p in map["spots"]:
 		spots.append({"pos": p, "tower": null})
+	_fit_view()
 
 	_add_background()
 
@@ -237,7 +240,8 @@ func _ready() -> void:
 	add_child(disco)
 
 	camera = Camera2D.new()
-	camera.position = Vector2(640, 360)
+	camera.position = view_center
+	camera.zoom = Vector2(view_zoom, view_zoom)
 	add_child(camera)
 
 	_add_environment()
@@ -329,6 +333,18 @@ func _add_background() -> void:
 	get_viewport().size_changed.connect(_bake_background)
 
 
+## Manche Karten haben Bauplätze nah am oberen oder unteren Rand: dann zoomt die Kamera
+## gerade so weit heraus, dass jeder Bauplatz ganz zu sehen ist (auch auf dem Handy).
+func _fit_view() -> void:
+	var lo := 0.0
+	var hi := 720.0
+	for s in spots:
+		lo = minf(lo, s["pos"].y - 90.0)   # oben liegt die Anzeigeleiste
+		hi = maxf(hi, s["pos"].y + 46.0)
+	view_zoom = 720.0 / (hi - lo)
+	view_center = Vector2(640.0, (lo + hi) / 2.0)
+
+
 func _bake_background() -> void:
 	if bg_view == null:
 		return
@@ -336,7 +352,7 @@ func _bake_background() -> void:
 	var win := Vector2(DisplayServer.window_get_size())
 	var s := clampf(maxf(win.x / vis.x, win.y / vis.y), 1.0, 4.0)
 	# sichtbarer Ausschnitt um die Kamera, mit Rand fürs Bildschirmwackeln
-	var area := Rect2(Vector2(640, 360) - vis / 2.0, vis).grow(24.0)
+	var area := Rect2(view_center - vis / view_zoom / 2.0, vis / view_zoom).grow(24.0)
 	s = minf(s, minf(4096.0 / area.size.x, 4096.0 / area.size.y))
 	bg_view.size = Vector2i((area.size * s).ceil())
 	bg_view.canvas_transform = Transform2D(0.0, Vector2(s, s), 0.0, -area.position * s)
