@@ -783,7 +783,7 @@ func show_campaign_map(level: int, diff_index: int) -> void:
 		status.text = state + "  ·  " + L.t("CAMPAIGN_TOTAL") % [L.t(Game.DIFFICULTIES[d]["key"]), Game.campaign_total(d)]
 		go.disabled = not open
 	cmap.picked.connect(func(i: int):
-		Sfx.play("swap", -6.0, 1.0, 0.03, 0.0)
+		Sfx.play("map_select", -4.0, 1.0, 0.03, 0.0)
 		show_level.call(i))
 	show_level.call(sel["level"])
 

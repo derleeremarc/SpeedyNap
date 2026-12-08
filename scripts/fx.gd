@@ -15,6 +15,33 @@ class Ring extends Node2D:
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 56, color, width, true)
 
 
+## Laserstrahl: zittert leicht, wird dünner und blasst aus.
+class Beam extends Node2D:
+	var to := Vector2.ZERO
+	var color := Color.WHITE
+	var width := 5.0
+	var t := 0.0
+	var duration := 0.5
+
+	func _process(delta: float) -> void:
+		t += delta
+		if t >= duration:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		var k := 1.0 - t / duration
+		var pts := PackedVector2Array()
+		var n := (to).normalized().orthogonal()
+		for i in 9:
+			var u := i / 8.0
+			pts.append(to * u + n * (sin(u * 30.0 + t * 60.0) * 3.0 * k if i > 0 and i < 8 else 0.0))
+		draw_polyline(pts, Color(color.r, color.g, color.b, 0.35 * k), width * 2.6 * k + 1.0, true)
+		draw_polyline(pts, Color(color.r, color.g, color.b, k), width * k + 0.5, true)
+		draw_polyline(pts, Color(2.4, 2.4, 2.4, k), maxf(0.8, width * 0.3 * k), true)
+		draw_circle(to, width * 1.6 * k + 1.0, Color(color.r, color.g, color.b, 0.8 * k), true, -1.0, true)
+
+
 static var _dot_tex: Texture2D
 
 
@@ -89,6 +116,19 @@ static func float_text(pos: Vector2, text: String, color: Color = Color.WHITE, f
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, duration * 0.5).set_delay(duration * 0.5)
 	tw.chain().tween_callback(l.queue_free)
+
+
+static func beam(from: Vector2, to: Vector2, color: Color, duration: float = 0.5, width: float = 5.0) -> void:
+	var parent: Node2D = Game.fx_layer
+	if parent == null:
+		return
+	var b := Beam.new()
+	b.position = from
+	b.to = to - from
+	b.color = color
+	b.width = width
+	b.duration = duration
+	parent.add_child(b)
 
 
 static func ring(pos: Vector2, color: Color, max_radius: float, duration: float = 0.5, width: float = 4.0) -> void:

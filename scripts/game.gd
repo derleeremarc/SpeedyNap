@@ -77,6 +77,8 @@ var musketeer := false     ## Burg: Musketierhut mit Federbusch
 var dream := false         ## Traumland: Schlafmützen für alle, alles verzerrt und verträumt
 var beach := false         ## Strand: Bucket Cap und Sonnenbrille
 var glacier := false       ## Gletscher: dicke Wollmütze mit Bommel
+var gym := false           ## Gym: Frottee-Stirnband
+var retro := false         ## 80er-Sci-Fi: bunte Visor-Brille
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var campaign := false      ## Kampagne statt freiem Spiel
 var campaign_level := 0    ## gewähltes Level (0 = erstes)

@@ -72,6 +72,10 @@ const TYPES := {
 	"crab": {"name": "E_CRAB", "hp": 2400.0, "speed": 27.0, "reward": 220, "disturb": 95.0, "flying": false, "radius": 34.0, "boss": true},
 	"polarbear": {"name": "E_POLARBEAR", "hp": 2700.0, "speed": 24.0, "reward": 230, "disturb": 100.0, "flying": false, "radius": 38.0, "boss": true},
 	"penguin": {"name": "E_PENGUIN", "hp": 60.0, "speed": 44.0, "reward": 6, "disturb": 5.0, "flying": false, "radius": 15.0},
+	# Gym, 80er-Sci-Fi, Karneval
+	"gymbro": {"name": "E_GYMBRO", "hp": 2450.0, "speed": 25.0, "reward": 230, "disturb": 100.0, "flying": false, "radius": 32.0, "boss": true},
+	"retrobot": {"name": "E_RETROBOT", "hp": 2450.0, "speed": 25.0, "reward": 230, "disturb": 100.0, "flying": false, "radius": 30.0, "boss": true},
+	"capoeira": {"name": "E_CAPOEIRA", "hp": 2600.0, "speed": 30.0, "reward": 230, "disturb": 100.0, "flying": false, "radius": 28.0, "boss": true},
 	"sandman": {"name": "E_SANDMAN", "hp": 2400.0, "speed": 26.0, "reward": 220, "disturb": 95.0, "flying": false, "radius": 28.0, "boss": true},
 	# Rockkonzert
 	"guitarist": {"name": "E_GUITARIST", "hp": 1500.0, "speed": 36.0, "reward": 180, "disturb": 85.0, "flying": false, "radius": 28.0, "boss": true},
@@ -91,10 +95,12 @@ const OWL_PERCH := 5.0
 const DRAW_SCALE := {"robot": 1.4, "master": 1.4, "mistress": 1.4, "bees": 1.35, "neighbor": 1.35, "rasta": 1.35, "witnesses": 1.3, "kids": 1.35, "postman": 1.35, "santa": 1.35, "krampus": 1.4,
 	"skier": 1.3, "snowcat": 1.4, "trex": 1.45, "teacher": 1.35, "ufo": 1.55, "alphorn": 1.35, "dragon": 1.3, "dragon_seg": 1.3,
 	"shark": 1.35, "whale": 1.5, "guitarist": 1.35, "drummer": 1.35, "gnome": 1.35, "horseman": 1.3,
-	"waitress": 1.35, "pirate": 1.35, "knight": 1.3, "sandman": 1.35, "crab": 1.35, "polarbear": 1.4}
+	"waitress": 1.35, "pirate": 1.35, "knight": 1.3, "sandman": 1.35, "crab": 1.35, "polarbear": 1.4,
+	"gymbro": 1.35, "retrobot": 1.35, "capoeira": 1.35}
 const BAR_TOP := {"ufo": 108.0, "skier": 104.0, "snowcat": 112.0, "trex": 150.0, "teacher": 124.0, "master": 128.0, "mistress": 112.0, "neighbor": 136.0, "rasta": 128.0, "witnesses": 124.0, "kids": 102.0, "postman": 108.0, "santa": 132.0, "krampus": 158.0,
 	"alphorn": 132.0, "dragon": 126.0, "dragon_seg": 104.0, "shark": 84.0, "whale": 112.0, "guitarist": 128.0, "drummer": 128.0, "gnome": 96.0, "horseman": 140.0,
-	"waitress": 126.0, "pirate": 136.0, "knight": 150.0, "sandman": 140.0, "crab": 112.0, "polarbear": 130.0}
+	"waitress": 126.0, "pirate": 136.0, "knight": 150.0, "sandman": 140.0, "crab": 112.0, "polarbear": 130.0,
+	"gymbro": 140.0, "retrobot": 150.0, "capoeira": 132.0}
 ## Weltraumhauben auf dem Mond: [Mittelpunkt, Radien] je Kopf (in Zeichen-Koordinaten)
 const HEADS := {
 	"mouse": [[Vector2(12, -6), Vector2(14, 13)]],
@@ -141,7 +147,8 @@ const WAFFLE_Y := {"master": -50.0, "mistress": -45.0, "neighbor": -48.0, "rasta
 	"doppelganger": -8.0, "robot": -2.0, "cow": -10.0, "postman": -28.0, "santa": -32.0, "krampus": -42.0, "reindeer": -10.0,
 	"skier": -30.0, "snowcat": -20.0, "trex": -40.0, "teacher": -45.0, "ufo": -6.0,
 	"alphorn": -45.0, "dragon": -46.0, "dragon_seg": -44.0, "shark": -4.0, "whale": -4.0, "guitarist": -45.0, "drummer": -42.0, "bear": -6.0, "panda": -6.0, "gnome": -26.0, "horseman": -40.0,
-	"waitress": -45.0, "pirate": -45.0, "knight": -40.0, "sandman": -45.0, "crab": -20.0, "polarbear": -22.0}
+	"waitress": -45.0, "pirate": -45.0, "knight": -40.0, "sandman": -45.0, "crab": -20.0, "polarbear": -22.0,
+	"gymbro": -48.0, "retrobot": -45.0, "capoeira": -45.0}
 
 ## Biber-Schwanzschlag: Dauer, Moment des Treffers, Beginn des Rücksprungs
 const SLAP_TIME := 1.1
@@ -385,6 +392,15 @@ func setup(id: String, path_curve: Curve2D, hp_mult: float, speed_mult: float = 
 		"polarbear":
 			ability_t = 4.0
 			Sfx.play("polarbear", -1.0, 1.0, 0.0, 0.0)
+		"gymbro":
+			ability_t = 4.0
+			Sfx.play("gymbro", -1.0, 1.0, 0.0, 0.0)
+		"retrobot":
+			ability_t = 4.0
+			Sfx.play("retrobot", -2.0, 1.0, 0.0, 0.0)
+		"capoeira":
+			ability_t = 3.0
+			Sfx.play("capoeira", -2.0, 1.0, 0.05, 0.0)
 		"clownfish": Sfx.play("clownfish", -10.0, 1.0, 0.12, 0.6)
 		"parrotfish": Sfx.play("parrotfish", -10.0, 1.0, 0.12, 0.6)
 		"angler":
@@ -960,6 +976,75 @@ func _ability_new(delta: float) -> void:
 				if _speedy_near(550.0):
 					Game.disturb(2.5)
 					Game.speedy.flinch()
+		"gymbro":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			shield_t = maxf(0.0, shield_t - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.0, 8.5)
+				pause_t = 1.4
+				shout_anim = 1.4
+				shield_t = 1.4
+				if randf() < 0.45:
+					Sfx.play("gymbro", -2.0, 1.0, 0.0, 3.0)
+				Fx.float_text(position + Vector2(0, -160), L.arr("GYMBRO_LINES").pick_random(), Color(2.4, 0.9, 0.7), 24, 35, 1.5)
+				Fx.ring(position + Vector2(0, -60), Color(2.4, 1.0, 0.7, 0.8), 170.0, 0.5, 6.0)
+				Game.shake(0.3)
+				# Posing: Türme in der Nähe staunen und vergessen das Schiessen, Treffer prallen an den Muskeln ab
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 170.0:
+						t.stun(1.6)
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("IMPRESSED"), Color(2.4, 0.9, 0.7), 16, 30, 1.4)
+				if _speedy_near(500.0):
+					Game.disturb(2.5)
+					Game.speedy.flinch()
+		"retrobot":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(7.0, 8.5)
+				pause_t = 1.0
+				shout_anim = 1.0
+				Sfx.play("retrobot", -3.0, 1.0, 0.05, 1.5)
+				Fx.float_text(position + Vector2(0, -170), L.arr("RETROBOT_LINES").pick_random(), Color(0.8, 2.2, 2.6), 22, 35, 1.4)
+				# Augenlaser: die zwei nächsten Türme bekommen einen Kurzschluss
+				var eye := global_position + Vector2(facing * 12.0, -112.0)
+				var targets: Array = []
+				for t in get_tree().get_nodes_in_group("towers"):
+					var d: float = t.global_position.distance_to(global_position)
+					if d < 340.0:
+						targets.append([d, t])
+				targets.sort_custom(func(a, b): return a[0] < b[0])
+				for i in mini(2, targets.size()):
+					var tw = targets[i][1]
+					tw.stun(1.8)
+					Fx.beam(eye, tw.global_position + Vector2(0, -24), Color(2.4, 0.4, 1.4), 0.55, 5.0)
+					Fx.burst(tw.global_position + Vector2(0, -24), Color(0.8, 2.2, 2.6), 14, 110.0, 0.3, 0.6)
+					Fx.float_text(tw.global_position + Vector2(0, -55), L.t("ZAPPED"), Color(0.8, 2.2, 2.6), 16, 30, 1.4)
+				Game.shake(0.25)
+				if _speedy_near(500.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
+		"capoeira":
+			shout_anim = maxf(0.0, shout_anim - delta)
+			ability_t -= delta
+			if ability_t <= 0.0:
+				ability_t = randf_range(5.0, 6.5)
+				pause_t = 0.9
+				shout_anim = 0.9
+				Sfx.play("capoeira", -1.0, 1.0, 0.06, 0.5)
+				if randf() < 0.4:
+					Fx.float_text(position + Vector2(0, -150), L.arr("CAPOEIRA_LINES").pick_random(), Color(2.4, 2.0, 0.6), 22, 35, 1.3)
+				Fx.ring(position + Vector2(0, -30), Color(2.4, 2.0, 0.6, 0.8), 165.0, 0.4, 5.0)
+				Game.shake(0.25)
+				# Drehtritt: Türme in der Nähe werden umgekickt
+				for t in get_tree().get_nodes_in_group("towers"):
+					if t.global_position.distance_to(global_position) < 165.0:
+						t.knock_out(1.8, signf(t.global_position.x - global_position.x))
+						Fx.float_text(t.global_position + Vector2(0, -50), L.t("KICKED"), Color(2.4, 2.0, 0.6), 16, 30, 1.2)
+				if _speedy_near(450.0):
+					Game.disturb(2.0)
+					Game.speedy.flinch()
 		"sandman":
 			shout_anim = maxf(0.0, shout_anim - delta)
 			ability_t -= delta
@@ -1529,6 +1614,8 @@ func take_damage(amount: float, do_flash: bool = true) -> void:
 		return
 	if type_id == "knight" and shield_t > 0.0:
 		amount *= 0.3
+	elif type_id == "gymbro" and shield_t > 0.0:
+		amount *= 0.5
 	if type_id == "snail":
 		if shell_t > 0.0:
 			amount *= 0.15
@@ -1815,7 +1902,8 @@ func _die() -> void:
 			"shark": L.t("SHARK_LEAVES"), "guitarist": L.t("GUITARIST_LEAVES"), "drummer": L.t("DRUMMER_LEAVES"),
 			"gnome": L.t("GNOME_LEAVES"), "horseman": L.t("HORSEMAN_LEAVES"),
 			"waitress": L.t("WAITRESS_LEAVES"), "pirate": L.t("PIRATE_LEAVES"), "knight": L.t("KNIGHT_LEAVES"),
-			"sandman": L.t("SANDMAN_LEAVES"), "crab": L.t("CRAB_LEAVES"), "polarbear": L.t("POLARBEAR_LEAVES")}.get(type_id, "")
+			"sandman": L.t("SANDMAN_LEAVES"), "crab": L.t("CRAB_LEAVES"), "polarbear": L.t("POLARBEAR_LEAVES"),
+			"gymbro": L.t("GYMBRO_LEAVES"), "retrobot": L.t("RETROBOT_LEAVES"), "capoeira": L.t("CAPOEIRA_LEAVES")}.get(type_id, "")
 		Fx.float_text(position + Vector2(0, -70), line, Color(1.4, 1.4, 1.6), 22, 40, 2.2)
 		Game.shake(0.7)
 	_vanish()
@@ -1871,7 +1959,7 @@ func wind_amount() -> float:
 		"marmot":
 			if burrowed:
 				return 0.0
-		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman", "waitress", "pirate", "knight", "sandman", "crab", "polarbear":
+		"robot", "terrier", "master", "mistress", "neighbor", "rasta", "kids", "witnesses", "postman", "doppelganger", "santa", "krampus", "snowcat", "trex", "teacher", "ufo", "alphorn", "dragon", "angler", "shark", "whale", "guitarist", "drummer", "gnome", "horseman", "waitress", "pirate", "knight", "sandman", "crab", "polarbear", "gymbro", "retrobot", "capoeira":
 			pass
 		_:
 			return 0.0
@@ -2063,6 +2151,9 @@ func _draw() -> void:
 		"penguin": _draw_penguin()
 		"crab": _draw_crab()
 		"polarbear": _draw_polarbear()
+		"gymbro": _draw_gymbro()
+		"retrobot": _draw_retrobot()
+		"capoeira": _draw_capoeira()
 		"clownfish": _draw_clownfish()
 		"parrotfish": _draw_parrotfish()
 		"angler": _draw_angler()
@@ -2071,7 +2162,7 @@ func _draw() -> void:
 		"guitarist": _draw_guitarist()
 		"drummer": _draw_drummer()
 	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern or Game.facepaint or Game.diving or Game.irish \
-			or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier:
+			or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier or Game.gym or Game.retro:
 		_draw_helmets()
 	if snow_t > 0.0:
 		_draw_snow_face()
@@ -2100,7 +2191,7 @@ func _draw() -> void:
 		var y: float = -BAR_TOP.get(type_id, radius * 2.0 + 14.0)
 		if Game.space or Game.xmas:
 			y -= 10.0
-		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier:
+		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier or Game.gym or Game.retro:
 			y -= 16.0   # über dem Fähnchen, der Laterne bzw. der Taucherhaube
 		y += EnemyMotion.lift(self) if (perching()) else 0.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
@@ -3440,6 +3531,211 @@ func _draw_crab() -> void:
 		_e(Vector2(0, -24), Vector2(6, 4), Color(0.35, 0.05, 0.05))
 	else:
 		DrawUtil.arc(self, Vector2(0, -28), 6.0, 0.4, PI - 0.4, 6, _c(Color(0.35, 0.05, 0.05)), 1.8)
+	_body()
+
+
+## Gym Bro: übermässig muskulös, rotes Trägershirt, Stirnband, aber Waden wie Zahnstocher.
+## Läuft breitbeinig mit abgespreizten Armen; beim Posen zeigt er den Doppelbizeps.
+func _draw_gymbro() -> void:
+	var stopped := pause_t > 0.0
+	var g := gait_t * 6.5
+	var skin := Color(0.92, 0.66, 0.48)
+	var shade := skin.darkened(0.18)
+	var tank := Color(0.85, 0.1, 0.12)
+	var wind := wind_amount()
+	var flex := maxf(wind, 1.0 if shout_anim > 0.0 else 0.0)
+	# dünne Waden und Turnschuhe
+	for side: float in [-1.0, 1.0]:
+		var step := 0.0 if stopped else sin(g + (0.0 if side > 0.0 else PI)) * 5.0
+		var lift := 0.0 if stopped else maxf(0.0, sin(g + (0.0 if side > 0.0 else PI))) * 3.0
+		var knee := Vector2(side * 10.0 + step * 0.5, -6.0)
+		var ankle := Vector2(side * 9.0 + step, 11.0 - lift)
+		DrawUtil.line(self, knee, ankle, _c(shade), 2.6)
+		_e(ankle + Vector2(3, 3), Vector2(7, 3.5), Color(0.97, 0.97, 0.97))
+		DrawUtil.line(self, ankle + Vector2(-2, 3.5), ankle + Vector2(9, 3.5), _c(Color(0.85, 0.1, 0.12)), 1.2)
+	# riesige Oberschenkel, kurze Hose
+	for side: float in [-1.0, 1.0]:
+		_e(Vector2(side * 10.0, -14), Vector2(10, 11), skin)
+	_poly([Vector2(-19, -34), Vector2(19, -34), Vector2(21, -14), Vector2(3, -13), Vector2(0, -19), Vector2(-3, -13), Vector2(-21, -14)], Color(0.2, 0.2, 0.24))
+	# Oberkörper: breites V, darüber das Trägershirt
+	_poly([Vector2(-31, -72), Vector2(31, -72), Vector2(16, -32), Vector2(-16, -32)], skin)
+	_poly([Vector2(-17, -32), Vector2(17, -32), Vector2(25, -64), Vector2(13, -67), Vector2(10, -77), Vector2(6, -77),
+		Vector2(4, -66), Vector2(-4, -66), Vector2(-6, -77), Vector2(-10, -77), Vector2(-13, -67), Vector2(-25, -64)], tank)
+	DrawUtil.arc(self, Vector2(-8, -58), 8.0, 0.3, 2.6, 6, _c(tank.darkened(0.3)), 1.6)
+	DrawUtil.arc(self, Vector2(8, -58), 8.0, 0.5, 2.8, 6, _c(tank.darkened(0.3)), 1.6)
+	DrawUtil.line(self, Vector2(-10, -44), Vector2(10, -44), _c(tank.darkened(0.25)), 1.2)
+	# Nacken und Trapez
+	_poly([Vector2(-16, -72), Vector2(16, -72), Vector2(7, -84), Vector2(-7, -84)], skin)
+	# Arme: im Gehen abgespreizt und schwingend, beim Posen Doppelbizeps
+	for side: float in [-1.0, 1.0]:
+		var sh := Vector2(side * 30.0, -68.0)
+		var swing := 0.0 if stopped else sin(g + (PI if side > 0.0 else 0.0)) * 4.0
+		var elbow := sh.lerp(sh + Vector2(side * 14.0, 4.0), flex) + Vector2(side * 9.0 + swing, 20.0).lerp(Vector2(0, -6), flex)
+		var hand := elbow + Vector2(side * 2.0 + swing * 0.5, 18.0).lerp(Vector2(-side * 4.0, -20.0), flex)
+		_e(sh, Vector2(12, 11), skin)
+		DrawUtil.line(self, sh, elbow, _c(skin), 15.0)
+		_e(sh.lerp(elbow, 0.5) + Vector2(0, -3.0 - flex * 4.0), Vector2(9 + flex * 3.0, 7 + flex * 3.0), skin)
+		DrawUtil.line(self, elbow, hand, _c(shade), 11.0)
+		_e(hand, Vector2(6, 6), skin)
+		DrawUtil.arc(self, sh + Vector2(0, 2), 7.0, 0.2, 1.6, 5, _c(shade), 1.2)
+	# kleiner Kopf auf dem dicken Nacken, mit Stirnband
+	var h := Vector2(3, -92)
+	_head(h + Vector2(0, 8), sin(g) * 0.03 - flex * 0.08)
+	_e(h, Vector2(10, 11), skin)
+	_e(h + Vector2(-1, -9), Vector2(9, 3.5), Color(0.3, 0.2, 0.12))
+	_e(h + Vector2(4, 7), Vector2(7, 3.5), Color(0.55, 0.4, 0.3, 0.35))
+	DrawUtil.line(self, h + Vector2(2, -4), h + Vector2(9, -3), _c(Color(0.25, 0.15, 0.1)), 1.8)
+	_eye(h + Vector2(6, -1), 1.6)
+	_e(h + Vector2(11, 2), Vector2(2.2, 2.4), shade)
+	if shout_anim > 0.0:
+		_e(h + Vector2(6, 6), Vector2(3.5, 2.5), Color(0.35, 0.08, 0.1))
+	else:
+		DrawUtil.line(self, h + Vector2(3, 6), h + Vector2(9, 5), _c(Color(0.35, 0.12, 0.1)), 1.4)
+	DrawUtil.headband(self, h, Vector2(10, 11))
+	_body()
+
+
+## Trashiger 80er-Roboter: kastiger Chromkörper, Antenne mit Blinklicht, Sehschlitz mit
+## wanderndem Lichtpunkt, Brustpanel mit Lämpchen, Schlaucharme mit Greifzangen.
+## Stakst steifbeinig; beim Ausholen lädt das Auge auf und feuert den Laser.
+func _draw_retrobot() -> void:
+	var stopped := pause_t > 0.0
+	var g := gait_t * 6.0
+	var chrome := Color(0.72, 0.75, 0.82)
+	var dark := Color(0.38, 0.4, 0.48)
+	var gold := Color(1.3, 1.0, 0.35)
+	var wind := wind_amount()
+	var act := act_amount()
+	var charge := maxf(wind, act)
+	var bob := 0.0 if stopped else absf(sin(g)) * -2.0
+	# steife Beine, Klotzfüsse
+	for side: float in [-1.0, 1.0]:
+		var swing := 0.0 if stopped else sin(g + (0.0 if side > 0.0 else PI)) * 6.0
+		var hip := Vector2(side * 9.0, -24.0 + bob)
+		var foot := Vector2(side * 9.0 + swing, 10.0)
+		DrawUtil.line(self, hip, foot, _c(dark), 9.0)
+		for k in 3:
+			DrawUtil.line(self, hip.lerp(foot, 0.2 + k * 0.25) + Vector2(-5, 0), hip.lerp(foot, 0.2 + k * 0.25) + Vector2(5, 0), _c(chrome.darkened(0.2)), 1.5)
+		DrawUtil.box(self, Rect2(foot + Vector2(-8, 0), Vector2(18, 7)), _c(chrome.darkened(0.1)))
+	# Rumpf
+	var body := Rect2(-22, -72 + bob, 44, 50)
+	DrawUtil.box(self, body.grow(1.5), _c(RIM))
+	DrawUtil.box(self, body, _c(chrome))
+	DrawUtil.box(self, Rect2(-22, -72 + bob, 44, 6), _c(chrome.lightened(0.2)))
+	for p: Vector2 in [Vector2(-18, -68), Vector2(18, -68), Vector2(-18, -26), Vector2(18, -26)]:
+		_e(p + Vector2(0, bob), Vector2(1.5, 1.5), dark)
+	# Brustpanel mit Lämpchen und Zeiger
+	DrawUtil.box(self, Rect2(-14, -62 + bob, 28, 22), _c(Color(0.12, 0.12, 0.16)))
+	var lamp_cols := [Color(2.4, 0.4, 0.4), Color(0.4, 2.4, 0.6), Color(2.4, 2.0, 0.4), Color(0.5, 1.4, 2.6)]
+	for k in 4:
+		var on := int(anim_t * 5.0 + k * 1.7) % 3 != 0
+		_e(Vector2(-9 + k * 6, -56 + bob), Vector2(2, 2), lamp_cols[k] if on else Color(0.25, 0.25, 0.3))
+	DrawUtil.arc(self, Vector2(0, -42 + bob), 7.0, PI, TAU, 8, _c(gold), 1.4)
+	DrawUtil.line(self, Vector2(0, -42 + bob), Vector2(0, -42 + bob) + Vector2.from_angle(PI + 0.5 + sin(anim_t * 3.0) * 1.0 + charge * 1.2) * 6.5, _c(Color(2.4, 0.4, 0.4)), 1.2)
+	# Schlaucharme mit Greifzangen
+	for side: float in [-1.0, 1.0]:
+		var sh := Vector2(side * 24.0, -64.0 + bob)
+		var swing := 0.0 if stopped else sin(g + (PI if side > 0.0 else 0.0)) * 5.0
+		var hand := sh + Vector2(side * 8.0 + swing, 34.0)
+		if charge > 0.0 and side > 0.0:
+			hand = hand.lerp(sh + Vector2(26, -6), charge)
+		var pts := PackedVector2Array()
+		for i in 7:
+			var u := i / 6.0
+			pts.append(sh.lerp(hand, u) + Vector2(side * sin(u * PI) * 6.0, 0))
+		DrawUtil.stroke(self, pts, _c(dark), 6.0)
+		for i in range(1, 6):
+			DrawUtil.line(self, pts[i] + Vector2(-3.5, -1), pts[i] + Vector2(3.5, 1), _c(chrome.darkened(0.15)), 1.6)
+		DrawUtil.line(self, hand, hand + Vector2(side * 4.0, 7), _c(chrome), 2.5)
+		DrawUtil.line(self, hand, hand + Vector2(-side * 3.0, 7), _c(chrome), 2.5)
+	# Kopf: Kasten mit Ohrschrauben, Antenne und Sehschlitz
+	var h := Vector2(2, -88 + bob)
+	_head(h + Vector2(0, 12), sin(g) * 0.03)
+	DrawUtil.box(self, Rect2(h + Vector2(-15, -13), Vector2(30, 26)).grow(1.5), _c(RIM))
+	DrawUtil.box(self, Rect2(h + Vector2(-15, -13), Vector2(30, 26)), _c(chrome))
+	DrawUtil.box(self, Rect2(h + Vector2(-18, -4), Vector2(3, 9)), _c(dark))
+	DrawUtil.box(self, Rect2(h + Vector2(15, -4), Vector2(3, 9)), _c(dark))
+	DrawUtil.line(self, h + Vector2(0, -13), h + Vector2(-3, -27), _c(dark), 1.6)
+	var blink := 2.4 if int(anim_t * 3.0) % 2 == 0 else 0.6
+	_e(h + Vector2(-3, -29), Vector2(3, 3), Color(blink, 0.3, 0.4))
+	DrawUtil.box(self, Rect2(h + Vector2(-12, -6), Vector2(26, 7)), _c(Color(0.06, 0.06, 0.08)))
+	var scan := h + Vector2(1 + sin(anim_t * 4.0) * 9.0 * (1.0 - charge) + charge * 9.0, -2.5)
+	_e(scan, Vector2(3 + charge * 3.0, 2.2 + charge * 2.0), Color(0.6 + charge * 1.8, 2.2 - charge * 1.8, 2.6 - charge * 1.2))
+	if charge > 0.0:
+		_e(scan, Vector2(7, 5) * charge, Color(2.4, 0.4, 1.4, 0.35 * charge))
+	# Mund-Gitter
+	for k in 4:
+		DrawUtil.line(self, h + Vector2(-6 + k * 4, 5), h + Vector2(-6 + k * 4, 10 if shout_anim > 0.0 else 8), _c(dark), 1.4)
+	_body()
+
+
+## Capoeirista vom Karneval: weisse Hose mit farbiger Kordel, barfuss, nackter Oberkörper.
+## Schwingt in der Ginga hin und her; beim Ausholen geht er tief, dann der Drehtritt.
+func _draw_capoeira() -> void:
+	var stopped := pause_t > 0.0
+	var skin := Color(0.55, 0.36, 0.24)
+	var shade := skin.darkened(0.2)
+	var pants := Color(0.96, 0.96, 0.94)
+	var cord := Color(0.95, 0.8, 0.15)
+	var wind := wind_amount()
+	var act := act_amount()
+	var ginga := sin(gait_t * 4.0) if not stopped else 0.0
+	var low := wind * 10.0 + absf(ginga) * 3.0
+	var sway := ginga * 6.0
+	var hip := Vector2(sway * 0.5, -32.0 + low)
+	# Beine: in der Ginga ein Bein hinten; beim Tritt kreist ein Bein im grossen Bogen
+	var stand := hip + Vector2(6, 0)
+	DrawUtil.stroke(self, PackedVector2Array([stand, stand + Vector2(4, 22 - low * 0.5), Vector2(8 + sway * 0.3, 12)]), _c(pants), 9.0)
+	_e(Vector2(12 + sway * 0.3, 13), Vector2(6, 2.6), skin)
+	if act > 0.0:
+		var ang := PI * 0.5 + (1.0 - act) * TAU * 0.95
+		var foot := hip + Vector2(cos(ang) * 46.0, sin(ang) * 36.0)
+		var knee := hip.lerp(foot, 0.5)
+		DrawUtil.stroke(self, PackedVector2Array([hip + Vector2(-4, 0), knee, foot]), _c(pants), 9.0)
+		_e(foot, Vector2(5, 4), skin)
+		for k in 3:
+			DrawUtil.arc(self, hip, 46.0 - k * 6.0, ang - 1.2, ang - 0.15, 8, Color(2.2, 2.0, 1.4, act * (0.5 - k * 0.12)), 2.0)
+	else:
+		var back := hip + Vector2(-6, 0)
+		var foot := Vector2(-14 - ginga * 10.0, 12)
+		DrawUtil.stroke(self, PackedVector2Array([back, back.lerp(foot, 0.5) + Vector2(-2, -2), foot]), _c(pants.darkened(0.06)), 9.0)
+		_e(foot + Vector2(-2, 1), Vector2(6, 2.6), shade)
+	# Hosenbund mit Kordel
+	_e(hip + Vector2(0, -2), Vector2(12, 6), pants)
+	DrawUtil.line(self, hip + Vector2(-11, -4), hip + Vector2(11, -4), _c(cord), 2.4)
+	DrawUtil.stroke(self, PackedVector2Array([hip + Vector2(7, -4), hip + Vector2(10, 4), hip + Vector2(8 - ginga * 2.0, 12)]), _c(cord), 1.8)
+	# Oberkörper, leicht vorgebeugt
+	var chest := hip + Vector2(3 - wind * 4.0, -28)
+	_poly([hip + Vector2(-10, -4), hip + Vector2(10, -4), chest + Vector2(14, -6), chest + Vector2(-13, -6)], skin)
+	DrawUtil.line(self, chest + Vector2(1, -4), hip + Vector2(1, -8), _c(shade), 1.2)
+	DrawUtil.arc(self, chest + Vector2(-5, -1), 5.0, 0.3, 2.6, 5, _c(shade), 1.2)
+	DrawUtil.arc(self, chest + Vector2(6, -1), 5.0, 0.5, 2.8, 5, _c(shade), 1.2)
+	# Arme: einer schützt das Gesicht, der andere pendelt; beim Ausholen weit offen
+	for side: float in [-1.0, 1.0]:
+		var sh := chest + Vector2(side * 12.0, -6)
+		var guard := side * ginga > 0.0
+		var hand: Vector2
+		if act > 0.0 or wind > 0.0:
+			hand = sh + Vector2(side * 22.0, -6.0 - wind * 6.0)
+		elif guard:
+			hand = sh + Vector2(10, -16)
+		else:
+			hand = sh + Vector2(side * 6.0 - 6.0, 18)
+		var elbow := sh.lerp(hand, 0.5) + Vector2(side * 5.0, 4.0)
+		DrawUtil.stroke(self, PackedVector2Array([sh, elbow, hand]), _c(skin if side > 0.0 else shade), 6.0)
+		_e(hand, Vector2(3.5, 3.5), skin)
+	# Kopf mit kurzen Locken
+	var h := chest + Vector2(4, -20)
+	_head(chest + Vector2(2, -10), ginga * 0.06)
+	_e(h, Vector2(9, 10), skin)
+	for k in 6:
+		_e(h + Vector2(-7 + k * 2.6, -8 + absf(k - 2.5) * 0.8), Vector2(3, 2.6), Color(0.1, 0.07, 0.05))
+	_eye(h + Vector2(5, -1), 1.5)
+	_e(h + Vector2(9, 2), Vector2(2, 2.2), shade)
+	if shout_anim > 0.0:
+		_e(h + Vector2(5, 6), Vector2(3, 2.2), Color(0.3, 0.06, 0.08))
+	else:
+		DrawUtil.arc(self, h + Vector2(5, 4), 3.0, 0.3, 2.4, 5, _c(Color(0.3, 0.1, 0.08)), 1.3)
 	_body()
 
 

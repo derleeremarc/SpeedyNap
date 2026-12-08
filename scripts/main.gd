@@ -211,6 +211,8 @@ func _ready() -> void:
 	Game.dream = map.get("dream", false)
 	Game.beach = map.get("beach", false)
 	Game.glacier = map.get("glacier", false)
+	Game.gym = map.get("gym", false)
+	Game.retro = map.get("retro", false)
 	Sfx.set_variant(Game.space, Game.diving, Game.dream)
 	Sfx.set_music(map.get("music", "lullaby"))
 
@@ -481,6 +483,28 @@ func _add_particles(kind: String) -> void:
 			p.initial_velocity_max = 6.0
 			p.scale_amount_min = 0.03
 			p.scale_amount_max = 0.08
+		"chalk":
+			# Magnesia-Staub schwebt im Licht der Hallenlampen
+			col = Color(1.8, 1.8, 1.8, 0.4)
+			p.amount = 30
+			p.lifetime = 9.0
+			p.direction = Vector2(0.4, -0.3)
+			p.initial_velocity_min = 3.0
+			p.initial_velocity_max = 9.0
+			p.scale_amount_min = 0.03
+			p.scale_amount_max = 0.08
+		"neon":
+			# Neon-Funken in Pink und Türkis
+			col = Color(1.6, 1.2, 2.4, 0.75)
+			p.amount = 40
+			p.lifetime = 7.0
+			p.direction = Vector2(0, -1)
+			p.initial_velocity_min = 6.0
+			p.initial_velocity_max = 16.0
+			p.scale_amount_min = 0.03
+			p.scale_amount_max = 0.08
+			p.hue_variation_min = -0.25
+			p.hue_variation_max = 0.25
 		"dream":
 			# bunte Glitzerpunkte schweben langsam nach oben
 			col = Color(2.0, 1.5, 2.2, 0.7)
@@ -939,6 +963,15 @@ func _spawn(type_id: String) -> void:
 		"polarbear":
 			Fx.float_text(Vector2(640, 170), L.t("POLARBEAR_START"), Color(1.4, 2.0, 2.6), 26, 40, 2.2)
 			Game.shake(0.6)
+		"gymbro":
+			Fx.float_text(Vector2(640, 170), L.t("GYMBRO_START"), Color(2.4, 0.9, 0.7), 26, 40, 2.2)
+			Game.shake(0.5)
+		"retrobot":
+			Fx.float_text(Vector2(640, 170), L.t("RETROBOT_START"), Color(0.8, 2.2, 2.6), 24, 40, 2.2)
+			Game.shake(0.4)
+		"capoeira":
+			Fx.float_text(Vector2(640, 170), L.t("CAPOEIRA_START"), Color(2.4, 2.0, 0.6), 24, 40, 2.2)
+			Game.shake(0.4)
 
 
 # ---------------------------------------------------------------- Endlos-Phase

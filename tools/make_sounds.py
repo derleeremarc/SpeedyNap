@@ -105,6 +105,7 @@ CLIPS = {
     "marble_hit_2": ("Turm - Murmelschleuder (Treffer).mp3", 0.955, 1.11, -16, False),
     # Turmwahl: abwählen bzw. nur anschauen (alle Plätze belegt)
     "tower_off": ("Turm - Abwählen.mp3", 0.0, 0.32, -17, False),
+    "map_select": ("Menü - Level wählen.mp3", 0.0, 0.048, -16, False),
     "tower_select": ("Turm - Info (kein Platz frei).mp3", 0.05, 0.21, -17, False),
     # Traumland: Grunzen des fliegenden Schweins, Zauberstaub des Sandmanns
     "pig": ("Gegner - Fliegendes Schwein.mp3", 0.40, 0.70, -17, False),
@@ -115,6 +116,11 @@ CLIPS = {
     "penguin_1": ("Gegner - Pinguin.mp3", 0.08, 1.2, -18, False),
     "penguin_2": ("Gegner - Pinguin.mp3", 1.2, 2.26, -18, False),
     "polarbear": ("Boss - Eisbär.mp3", 0.6, 2.45, -13, False, "afade=t=out:st=1.5:d=0.35"),
+    # Gym, 80er-Sci-Fi, Karneval
+    "gymbro": ("Boss - Gym Bro.m4a", 0.65, 6.65, -12, False, "afade=t=out:st=5.7:d=0.3"),
+    "retrobot": ("Boss - Roboter (80er).mp3", 0.08, 4.5, -14, False, "afade=t=out:st=3.6:d=0.8"),
+    "capoeira_1": ("Boss - Capoeira (Tritt 1).mp3", 0.0, 0.2, -14, False),
+    "capoeira_2": ("Boss - Capoeira (Tritt 2).mp3", 0.08, 0.42, -14, False),
     "tractor": ("Boss - Ufo (Traktorstrahl).mp3", 0.05, 2.95, -17, False, "afade=t=out:st=2.4:d=0.5"),
     # etwa so lang, wie er zum Blasen stehen bleibt, sanft ausgeblendet
     "alphorn_1": ("Boss - Alphornbläser.mp3", 0.45, 4.9, -13, False, "afade=t=out:st=3.5:d=0.95"),
@@ -146,13 +152,17 @@ MUSIC = {
     "music_castle": ("Musik - Burg.mp3", 1.06, 85.0, -18, "afade=t=out:st=81.9:d=2"),
     "music_beach": ("Musik - Strand.mp3", 0.16, 90.0, -18, "afade=t=out:st=88.0:d=2"),
     "music_glacier": ("Musik - Gletscher.mp3", 0.39, 88.5, -18, "afade=t=out:st=86.5:d=2"),
+    "music_gym": ("Musik - Gym.mp3", 0.0, 92.0, -18, "afade=t=out:st=90.0:d=2"),
+    "music_retro": ("Musik - 80er.mp3", 0.0, 92.0, -18, "afade=t=out:st=90.0:d=2"),
+    "music_carnival": ("Musik - Karneval.mp3", 0.0, 68.6, -18, "afade=t=out:st=67.0:d=1.6"),
     "music_dream": ("Musik - Traumland.mp3", 0.63, 118.3, -18, "afade=t=out:st=115.7:d=2"),
 }
 # Diese Effekte sind Dauerschleifen: Weltraum-Variante ohne Echo-Ausklang
 LOOPS = {"purr", "vacuum", "flame", "bees", "bike", "lawnmower", "reggae", "giggle", "rain", "scooter", "reindeer", "sleigh", "ski", "snowcat", "dryer", "ufo", "dragon", "shark", "drums", "angler", "gallop"}
-NO_SPACE = {"tower_off", "tower_select",   # nur im Menü
+NO_SPACE = {"tower_off", "tower_select", "map_select",   # nur im Menü
             "music_oktoberfest", "music_pirates", "music_castle", "music_dream", "pig", "sandman",
             "music_beach", "music_glacier", "crab_1", "crab_2", "penguin_1", "penguin_2", "polarbear",
+            "music_gym", "music_retro", "music_carnival", "gymbro", "retrobot", "capoeira_1", "capoeira_2",
             # nur auf den eigenen Karten zu hören, brauchen keine Mond-/Unterwasser-Variante
             "krug", "jo_freili_1", "jo_freili_2", "arrr", "sword_1", "sword_2", "king", "lullaby", "music_city", "music_moon", "reggae", "dj", "music_xmas", "music_mountain", "music_dino", "music_alp", "music_china", "music_rock", "music_ocean", "music_ireland"}
 
@@ -254,7 +264,7 @@ def make_dream(names=None):
         if not f.endswith(".ogg"):
             continue
         name = f[:-4]
-        if name.startswith("music_") or name in ("lullaby", "dj", "tower_off", "tower_select") or (names and name not in names):
+        if name.startswith("music_") or name in ("lullaby", "dj", "tower_off", "tower_select", "map_select") or (names and name not in names):
             continue
         src = os.path.join(DST, f)
         out = os.path.join(DREAM, f)

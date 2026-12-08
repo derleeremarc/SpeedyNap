@@ -330,6 +330,40 @@ func _draw_bed_back() -> void:
 			for k in 9:
 				draw_line(Vector2(-92 + k * 3, 32), Vector2(-92 + k * 3, 38), Color(0.95, 0.9, 0.85), 1.5)
 			DrawUtil.disc(self, Vector2(74, 26), Vector2(8, 6), Color(1.0, 0.8, 0.7))
+		"mat":
+			# blaue Turnmatte mit Handtuch und Trinkflasche
+			_e(Vector2(0, 30), Vector2(98, 14), Color(0, 0, 0, 0.18))
+			draw_rect(Rect2(-92, -14, 184, 46), Color(0.15, 0.3, 0.65))
+			draw_rect(Rect2(-92, -14, 184, 6), Color(0.25, 0.42, 0.8))
+			for k in 3:
+				draw_line(Vector2(-92 + (k + 1) * 46, -14), Vector2(-92 + (k + 1) * 46, 32), Color(0.1, 0.2, 0.45), 2.0)
+			draw_rect(Rect2(40, -10, 44, 22), Color(0.97, 0.97, 0.95))
+			draw_rect(Rect2(40, 2, 44, 4), Color(0.85, 0.15, 0.2))
+			draw_rect(Rect2(-86, 16, 10, 22), Color(0.3, 0.75, 0.9))
+			draw_rect(Rect2(-85, 12, 8, 5), Color(0.15, 0.15, 0.18))
+		"neon":
+			# Bett mit leuchtendem Neonrahmen in Pink und Türkis
+			_e(Vector2(0, 20), Vector2(110, 36), Color(2.0, 0.4, 1.4, 0.12))
+			draw_rect(Rect2(-92, -16, 184, 50), Color(0.12, 0.08, 0.22))
+			draw_rect(Rect2(-92, -16, 184, 50), Color(2.2, 0.4, 1.6), false, 3.0)
+			draw_rect(Rect2(-86, -10, 172, 38), Color(0.4, 1.8, 2.4, 0.9), false, 1.5)
+			for k in 4:
+				draw_line(Vector2(-80 + k * 50, 0), Vector2(-50 + k * 50, 22), Color(0.4, 1.8, 2.4, 0.35), 1.5)
+		"hammock":
+			# bunt gestreifte Hängematte zwischen zwei Pfosten
+			for x: float in [-104.0, 104.0]:
+				draw_line(Vector2(x, -30), Vector2(x, 40), Color(0.45, 0.3, 0.18), 6.0)
+			_e(Vector2(0, 42), Vector2(96, 10), Color(0, 0, 0, 0.16))
+			var stripes := [Color(0.1, 0.6, 0.3), Color(1.0, 0.85, 0.15), Color(0.15, 0.35, 0.8), Color(0.95, 0.3, 0.3)]
+			for k in 4:
+				var pts := PackedVector2Array()
+				for i in 13:
+					var u := i / 12.0
+					pts.append(Vector2(-90 + u * 180, -10 + k * 9 + sin(u * PI) * 20.0 * (1.0 - k * 0.1)))
+				draw_polyline(pts, stripes[k], 10.0, true)
+			for x: float in [-1.0, 1.0]:
+				draw_line(Vector2(x * 104, -24), Vector2(x * 88, -10), Color(0.9, 0.85, 0.7), 2.0)
+				draw_line(Vector2(x * 104, -24), Vector2(x * 88, 18), Color(0.9, 0.85, 0.7), 2.0)
 		"fur":
 			# dickes Fell auf einem Eisblock
 			draw_rect(Rect2(-92, 6, 184, 34), Color(0.7, 0.85, 0.95))

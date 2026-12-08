@@ -81,6 +81,7 @@ const SOUNDS := {
 	"marble": ["marble"],
 	"tower_off": ["tower_off"],
 	"tower_select": ["tower_select"],
+	"map_select": ["map_select"],
 	"marble_hit": ["marble_hit_1", "marble_hit_2"],
 	"tractor": ["tractor"],
 	"pig": ["pig"],
@@ -88,13 +89,16 @@ const SOUNDS := {
 	"crab": ["crab_1", "crab_2"],
 	"penguin": ["penguin_1", "penguin_2"],
 	"polarbear": ["polarbear"],
+	"gymbro": ["gymbro"],
+	"retrobot": ["retrobot"],
+	"capoeira": ["capoeira_1", "capoeira_2"],
 }
 ## Dauerschleifen: Lautstärke, wenn sie laufen. Mehrere gleiche Quellen teilen sich eine Schleife.
 const LOOPS := {"vacuum": -8.0, "bees": -10.0, "bike": -3.0, "lawnmower": -9.0, "giggle": -6.0, "rain": -12.0, "scooter": -9.0, "reindeer": -15.0, "sleigh": -11.0, "ski": -12.0, "snowcat": -10.0, "ufo": -10.0, "dragon": -9.0, "shark": -9.0, "drums": -8.0, "angler": -12.0, "gallop": -8.0}
 const MUSIC_TRACKS := {"lullaby": "lullaby", "city": "music_city", "moon": "music_moon", "xmas": "music_xmas", "mountain": "music_mountain", "dino": "music_dino",
 	"alp": "music_alp", "china": "music_china", "rock": "music_rock", "ocean": "music_ocean", "ireland": "music_ireland",
 	"oktoberfest": "music_oktoberfest", "pirates": "music_pirates", "castle": "music_castle", "dream": "music_dream",
-	"beach": "music_beach", "glacier": "music_glacier"}
+	"beach": "music_beach", "glacier": "music_glacier", "gym": "music_gym", "retro": "music_retro", "carnival": "music_carnival"}
 const POOL_SIZE := 16
 const PURR_SLEEP_DB := -16.0
 const MUSIC_DB := -17.0

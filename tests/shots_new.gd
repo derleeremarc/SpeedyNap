@@ -11,6 +11,12 @@ var main
 var Game
 
 const SCENES := [
+	{"name": "z_gym", "map": "gym", "wave": 6, "spawn": [["gymbro", 900.0], ["mouse", 0.0], ["crow", 0.0]], "perch": [], "shot": 150},
+	{"name": "z_gym_flex", "map": "gym", "wave": 6, "spawn": [["gymbro", 900.0]], "perch": [], "shot": 262},
+	{"name": "z_retro", "map": "retro", "wave": 6, "spawn": [["retrobot", 900.0], ["mouse", 0.0], ["crow", 0.0]], "perch": [], "shot": 150},
+	{"name": "z_retro_laser", "map": "retro", "wave": 6, "spawn": [["retrobot", 900.0]], "perch": [], "shot": 590},
+	{"name": "z_carnival", "map": "carnival", "wave": 6, "spawn": [["capoeira", 1000.0], ["mouse", 0.0], ["crow", 0.0]], "perch": [], "shot": 120},
+	{"name": "z_carnival_kick", "map": "carnival", "wave": 6, "spawn": [["capoeira", 1000.0]], "perch": [], "shot": 188},
 	{"name": "beach", "map": "beach", "wave": 6, "spawn": [["crab", 1000.0], ["mouse", 0.0], ["crow", 0.0]], "perch": [], "shot": 150},
 	{"name": "beach_pinch", "map": "beach", "wave": 6, "spawn": [["crab", 1000.0]], "perch": [], "shot": 230},
 	{"name": "glacier", "map": "glacier", "wave": 6, "spawn": [["polarbear", 1100.0], ["chicken", 0.0], ["snail", 0.0]], "perch": [], "shot": 240},

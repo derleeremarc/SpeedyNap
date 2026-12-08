@@ -110,6 +110,14 @@ Unterwasser-Varianten für den Meeresgrund in `assets/sounds/water/`.
 | Boss - Riesenkrabbe.mp3 | Crab.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | crab_1, crab_2 |
 | Gegner - Pinguin.mp3 | Penguin.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | penguin_1, penguin_2 |
 | Boss - Eisbär.mp3 | Polar Bear.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | polarbear |
+| Musik - Gym.mp3 | Gym Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_gym (die ersten 1.5 Minuten) |
+| Musik - 80er.mp3 | 80s Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_retro (die ersten 1.5 Minuten) |
+| Musik - Karneval.mp3 | Brazil Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_carnival |
+| Boss - Gym Bro.m4a | Gym Bro.m4a (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | gymbro |
+| Boss - Roboter (80er).mp3 | Robot.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | retrobot |
+| Boss - Capoeira (Tritt 1).mp3 | Capoeira 1.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | capoeira_1 |
+| Boss - Capoeira (Tritt 2).mp3 | Capoeira 2.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | capoeira_2 |
+| Menü - Level wählen.mp3 | Select Level Map.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | map_select (Kampagnenkarte) |
 | Musik - Unterwasser.mp3 | Underwater Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_ocean (die ersten 2 Minuten) |
 | Musik - Alp.mp3 | Schweiz Musik.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_alp |
 | Musik - China.mp3 | Chinese Music.mp3 (vom Nutzer mit Verwendungszweck abgelegt (eigene Datei oder Pixabay)) | music_china |

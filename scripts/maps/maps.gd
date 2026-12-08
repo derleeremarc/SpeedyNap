@@ -265,7 +265,7 @@ const MAPS := {
 		"path": [Vector2(-220, 440), Vector2(230, 440), Vector2(230, 140), Vector2(540, 140),
 			Vector2(540, 600), Vector2(860, 600), Vector2(860, 240), Vector2(1095, 240)],
 		"spots": [Vector2(110, 330), Vector2(120, 550), Vector2(340, 260), Vector2(340, 440),
-			Vector2(430, 40), Vector2(440, 700), Vector2(650, 300), Vector2(650, 470),
+			Vector2(1060, 110), Vector2(440, 700), Vector2(650, 300), Vector2(650, 470),
 			Vector2(720, 90), Vector2(750, 700), Vector2(970, 380), Vector2(980, 560)],
 		"speedy": Vector2(1165, 225),
 		"bed": "chest",
@@ -343,7 +343,7 @@ const MAPS := {
 			Vector2(820, 320), Vector2(1095, 320)],
 		"spots": [Vector2(90, 190), Vector2(110, 410), Vector2(200, 560), Vector2(330, 70),
 			Vector2(430, 330), Vector2(445, 560), Vector2(690, 300), Vector2(680, 540),
-			Vector2(560, 745), Vector2(950, 200), Vector2(950, 450), Vector2(680, 110)],
+			Vector2(560, 745), Vector2(1040, 190), Vector2(950, 450), Vector2(680, 110)],
 		"speedy": Vector2(1165, 305),
 		"bed": "fur",
 		"script": "res://scripts/maps/glacier.gd",
@@ -354,9 +354,62 @@ const MAPS := {
 		"bosses": {"hard": ["polarbear"]},
 		"swap": {"chicken": "penguin", "snail": "penguin"},
 	},
+	# Gym: Gummiboden, eine rote Laufbahn als Weg, Hantelbänke, Gewichtsscheiben, Kettlebells,
+	# Yogamatten und eine Spiegelwand. Alle tragen ein Frottee-Stirnband.
+	"gym": {
+		"name": "MAP_GYM",
+		"path": [Vector2(-220, 560), Vector2(240, 560), Vector2(240, 200), Vector2(540, 200),
+			Vector2(540, 470), Vector2(840, 470), Vector2(840, 300), Vector2(1095, 300)],
+		"spots": [Vector2(130, 435), Vector2(140, 285), Vector2(380, 455), Vector2(390, 305),
+			Vector2(580, 575), Vector2(640, 215), Vector2(690, 365), Vector2(730, 575),
+			Vector2(880, 565), Vector2(900, 195), Vector2(940, 405), Vector2(1050, 195)],
+		"speedy": Vector2(1165, 285),
+		"bed": "mat",
+		"script": "res://scripts/maps/gym.gd",
+		"particles": "chalk",
+		"clear": Color(0.25, 0.26, 0.29),
+		"music": "gym",
+		"gym": true,
+		"bosses": {"hard": ["gymbro"]},
+	},
+	# 80er-Trash-Sci-Fi: Neon-Gitter bis zum Horizont, gestreifte Retro-Sonne, Chrompyramiden,
+	# eine leuchtende Bahn als Weg und eine wackelige Fliegende Untertasse. Alle mit Visor-Brille.
+	"retro": {
+		"name": "MAP_RETRO",
+		"path": [Vector2(-220, 400), Vector2(150, 400), Vector2(150, 620), Vector2(380, 620),
+			Vector2(560, 280), Vector2(740, 620), Vector2(920, 280), Vector2(1095, 280)],
+		"spots": [Vector2(1110, 390), Vector2(280, 495), Vector2(420, 325), Vector2(1175, 150),
+			Vector2(560, 495), Vector2(630, 635), Vector2(670, 265), Vector2(740, 405),
+			Vector2(820, 255), Vector2(890, 555), Vector2(970, 415), Vector2(1050, 175)],
+		"speedy": Vector2(1165, 265),
+		"bed": "neon",
+		"script": "res://scripts/maps/retro.gd",
+		"particles": "neon",
+		"clear": Color(0.1, 0.04, 0.18),
+		"music": "retro",
+		"retro": true,
+		"bosses": {"hard": ["retrobot"]},
+	},
+	# Karneval in Brasilien: Strasse mit Wellenmuster-Pflaster, Wimpelketten, Trommeln,
+	# Federn, Konfetti und Palmen. Der Capoeirista kickt alles um, was im Weg steht.
+	"carnival": {
+		"name": "MAP_CARNIVAL",
+		"path": [Vector2(250, -60), Vector2(250, 200), Vector2(1000, 200), Vector2(1000, 420),
+			Vector2(300, 420), Vector2(300, 620), Vector2(1095, 620)],
+		"spots": [Vector2(110, 265), Vector2(150, 115), Vector2(200, 525), Vector2(400, 315),
+			Vector2(560, 315), Vector2(720, 315), Vector2(880, 315), Vector2(1100, 315),
+			Vector2(1090, 155), Vector2(1050, 515), Vector2(500, 520), Vector2(800, 520)],
+		"speedy": Vector2(1165, 605),
+		"bed": "hammock",
+		"script": "res://scripts/maps/carnival.gd",
+		"particles": "confetti",
+		"clear": Color(0.95, 0.75, 0.45),
+		"music": "carnival",
+		"bosses": {"hard": ["capoeira"]},
+	},
 }
 
-const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland", "oktoberfest", "ship", "castle", "dream", "beach", "glacier"]
+const ORDER := ["garden", "living", "office", "bedroom", "city", "moon", "xmas", "mountain", "dino", "school", "alp", "china", "rock", "ocean", "ireland", "oktoberfest", "ship", "castle", "dream", "beach", "glacier", "gym", "retro", "carnival"]
 
 
 static func get_map(id: String) -> Dictionary:

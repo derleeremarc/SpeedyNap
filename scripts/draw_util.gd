@@ -151,6 +151,10 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		sunglasses(ci, c, r)
 	elif Game.glacier:
 		beanie(ci, c, r, swing)
+	elif Game.gym:
+		headband(ci, c, r)
+	elif Game.retro:
+		visor(ci, c, r)
 	elif Game.lantern:
 		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
 		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
@@ -284,6 +288,44 @@ static func beanie(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -
 	var bob := c + Vector2(swing * r.x * 0.7, -r.y * 1.42)
 	dot(ci, bob, maxf(2.5, r.x * 0.32), Color(0.95, 0.94, 0.92))
 	dot(ci, bob + Vector2(-r.x * 0.1, -r.x * 0.1), maxf(1.2, r.x * 0.14), Color(1.1, 1.1, 1.1))
+
+
+const HEADBAND_COLORS := [[Color(0.95, 0.95, 0.95), Color(0.85, 0.15, 0.2)], [Color(0.2, 0.35, 0.85), Color(0.97, 0.97, 0.97)],
+	[Color(0.95, 0.2, 0.25), Color(0.97, 0.97, 0.97)], [Color(0.1, 0.1, 0.12), Color(0.95, 0.75, 0.15)], [Color(0.3, 0.8, 0.5), Color(0.97, 0.97, 0.97)]]
+
+## Gym: Frottee-Stirnband mit Streifen, quer über die Stirn, hinten etwas tiefer.
+static func headband(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	var cols: Array = HEADBAND_COLORS[ci.get_instance_id() % HEADBAND_COLORS.size()]
+	var w := maxf(3.0, r.y * 0.3)
+	var pts := PackedVector2Array()
+	for i in 9:
+		var a := lerpf(PI * 0.98, PI * 2.02, i / 8.0)
+		pts.append(c + Vector2(cos(a) * r.x * 0.98, -r.y * 0.42 + sin(a) * r.y * 0.16 + (1.0 - i / 8.0) * r.y * 0.12))
+	stroke(ci, pts, cols[0], w)
+	stroke(ci, pts, cols[1], w * 0.3)
+	# Frottee-Noppen
+	for i in [1, 3, 5, 7]:
+		dot(ci, pts[i] + Vector2(0, -w * 0.3), maxf(0.6, w * 0.1), cols[0].darkened(0.15))
+
+
+const VISOR_COLORS := [[Color(2.2, 0.4, 1.6, 0.85), Color(0.4, 1.8, 2.4, 0.85)], [Color(2.4, 1.6, 0.3, 0.85), Color(2.2, 0.4, 0.8, 0.85)],
+	[Color(0.4, 2.2, 1.0, 0.85), Color(0.3, 0.9, 2.4, 0.85)], [Color(0.4, 1.8, 2.4, 0.85), Color(1.6, 0.5, 2.4, 0.85)]]
+
+## 80er: bunte Visor-Brille, ein durchgehendes Glas über beide Augen, oben und unten
+## zweifarbig, mit weissem Glanzstreifen.
+static func visor(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	var cols: Array = VISOR_COLORS[ci.get_instance_id() % VISOR_COLORS.size()]
+	var y := c.y - r.y * 0.14
+	var back := c.x - r.x * 0.8
+	var front := c.x + r.x * 0.98
+	var h := maxf(3.0, r.y * 0.34)
+	line(ci, Vector2(back, y - h * 0.2), Vector2(c.x - r.x * 0.1, y), Color(0.1, 0.1, 0.12), maxf(1.0, r.y * 0.08))
+	fill(ci, PackedVector2Array([Vector2(c.x - r.x * 0.15, y - h * 0.5), Vector2(front, y - h * 0.62), Vector2(front + r.x * 0.06, y),
+		Vector2(c.x - r.x * 0.15, y)]), cols[0])
+	fill(ci, PackedVector2Array([Vector2(c.x - r.x * 0.15, y), Vector2(front + r.x * 0.06, y), Vector2(front - r.x * 0.04, y + h * 0.55),
+		Vector2(c.x - r.x * 0.1, y + h * 0.45)]), cols[1])
+	line(ci, Vector2(c.x - r.x * 0.15, y - h * 0.5), Vector2(front, y - h * 0.62), Color(0.1, 0.1, 0.12), maxf(1.0, r.y * 0.06))
+	line(ci, Vector2(c.x + r.x * 0.25, y - h * 0.3), Vector2(c.x + r.x * 0.7, y - h * 0.38), Color(2.2, 2.2, 2.4, 0.7), maxf(1.0, r.y * 0.06))
 
 
 const NIGHTCAP_COLORS := [Color(0.4, 0.55, 1.0), Color(1.0, 0.55, 0.75), Color(0.5, 0.85, 0.6), Color(0.75, 0.55, 1.0), Color(1.0, 0.8, 0.4)]
