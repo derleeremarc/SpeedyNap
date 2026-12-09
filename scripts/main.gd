@@ -786,11 +786,12 @@ func _start_wave() -> void:
 	Game.wave += 1
 	Game.wave_changed.emit(Game.wave, Game.total_waves())
 	template = _plan()[Game.wave - 1]
-	hp_mult = (1.0 + 0.15 * template) * float(Game.diff()["hp"])
+	hp_mult = Campaign.wave_hp(template) * float(Game.diff()["hp"])
 	spawn_queue.clear()
 	var first := true
 	var boss_names: Array = []
 	var groups: Array = Campaign.wave_groups(Game.campaign_level, Game.wave, WAVES) if Game.campaign else WAVES[template]
+	groups = Campaign.scale_groups(groups, template)
 	for group in groups:
 		var type_id: String = group[0]
 		if type_id == "BOSS":
@@ -870,6 +871,8 @@ func _spawn(type_id: String) -> void:
 			hp *= Campaign.boss_scale(Game.campaign_level, type_id, Game.wave)
 		bosses_seen += 1
 	e.setup(type_id, c, hp, float(Game.diff()["speed"]))
+	if not e.boss and not endless_active:
+		e.reward = maxi(1, int(round(e.reward * Campaign.reward_scale(template))))
 	world.add_child(e)
 	if type_id == "marmot":
 		e.emerge_at(curve.get_baked_length() * randf_range(0.12, 0.6))
@@ -1031,7 +1034,14 @@ func _endless_pick() -> String:
 
 func _flight_curve(end_offset: Vector2 = Vector2(-30, -20)) -> Curve2D:
 	var start: Vector2
-	if randf() < 0.5:
+	var entry: Vector2 = curve.get_point_position(0)
+	if randf() < 0.75:
+		# meistens von dort, wo auch der Weg beginnt: Flugbahnen sind so besser planbar
+		if entry.y < 0.0:
+			start = Vector2(clampf(entry.x + randf_range(-180, 180), 60, 950), -60)
+		else:
+			start = Vector2(-60, clampf(entry.y + randf_range(-180, 180), 60, 680))
+	elif randf() < 0.5:
 		start = Vector2(-60, randf_range(60, 680))
 	else:
 		start = Vector2(randf_range(100, 950), -60)
@@ -1075,8 +1085,8 @@ func _wave_done() -> void:
 ## Ungefährer Leckerli-Wert einer Wellen-Vorlage (Abschüsse + Wellenbonus).
 func _template_value(index: int) -> int:
 	var value := 20 + (index + 1) * 5
-	for group in WAVES[index]:
-		var reward: int = 160 if group[0] == "BOSS" else int(Enemy.TYPES[group[0]]["reward"])
+	for group in Campaign.scale_groups(WAVES[index], index):
+		var reward: float = 160.0 if group[0] == "BOSS" else Enemy.TYPES[group[0]]["reward"] * Campaign.reward_scale(index)
 		value += int(reward * int(group[1]) * 0.8)
 	return value
 

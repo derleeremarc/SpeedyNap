@@ -22,6 +22,10 @@ var diff := int(OS.get_environment("SN_DIFF")) if OS.get_environment("SN_DIFF") 
 var waves := int(OS.get_environment("SN_WAVES")) if OS.get_environment("SN_WAVES") != "" else 12
 var last_wave := -1
 var built := 0
+## SN_WAVELOG=1: je Welle Schlaf am Anfang und Ende, tiefster Wert, Leckerlis und Turmwert
+var wave_sleep := 0.0
+var wave_min := 100.0
+var wave_log: Array = []
 
 
 func _initialize() -> void:
@@ -80,8 +84,13 @@ func _process(_d: float) -> bool:
 				bosses.append("%s %d/%d p%d dead%s vis%s pos%s" % [e.type_id, int(e.hp), int(e.max_hp), int(e.progress), e.dead, e.visible, e.position])
 		print("DBG f", frames, " w", Game.wave, " sleep ", int(Game.sleep), " treats ", Game.treats, " built ", built, " ", bosses)
 	if Game.wave != last_wave:
+		if last_wave > 0:
+			_log_wave(last_wave)
 		last_wave = Game.wave
 		main.hp_mult *= hp_factor
+		wave_sleep = Game.sleep
+		wave_min = Game.sleep
+	wave_min = minf(wave_min, Game.sleep)
 	act_t += 1
 	if act_t >= 10:
 		act_t = 0
@@ -94,8 +103,20 @@ func _process(_d: float) -> bool:
 		print("BOT ", ("L%d " % (Game.campaign_level + 1)) if Game.campaign else "", Game.map_id, " diff=", diff,
 			" hp*", hp_factor, " | Welle ", Game.wave, "/", Game.total_waves(), " | Schlaf ", int(Game.sleep),
 			" | over=", Game.over, " | Türme ", built, " | Schafe ", Game.sheep_bought, " | ", ",".join(Game.loadout))
+		if OS.get_environment("SN_WAVELOG") != "":
+			_log_wave(Game.wave)
+			print("WAVES ", " ".join(wave_log))
 		return true
 	return false
+
+
+func _log_wave(w: int) -> void:
+	var invested := 0
+	for sp in main.spots:
+		if sp["tower"] != null:
+			invested += int(sp["tower"].invested)
+	# Verlust in dieser Welle (Schafe zählen als gerettet: tiefster Wert gegen Anfang)
+	wave_log.append("w%d:-%d(%d)$%d/%d" % [w, int(wave_sleep - wave_min), int(wave_min), Game.treats, invested])
 
 
 ## Eine Aktion; false = nichts mehr zu tun (Geld reicht für nichts Sinnvolles).

@@ -9,7 +9,7 @@ const TYPES := {
 	"kitten": {"name": "E_KITTEN", "hp": 18.0, "speed": 100.0, "reward": 2, "disturb": 3.0, "flying": false, "radius": 11.0, "family": "cat"},
 	"raccoon": {"name": "E_RACCOON", "hp": 75.0, "speed": 68.0, "reward": 8, "disturb": 8.0, "flying": false, "radius": 18.0},
 	"marmot": {"name": "E_MARMOT", "hp": 55.0, "speed": 62.0, "reward": 6, "disturb": 6.0, "flying": false, "radius": 15.0},
-	"bees": {"name": "E_BEES", "hp": 42.0, "speed": 95.0, "reward": 6, "disturb": 7.0, "flying": true, "radius": 20.0},
+	"bees": {"name": "E_BEES", "hp": 38.0, "speed": 84.0, "reward": 6, "disturb": 7.0, "flying": true, "radius": 20.0},
 	"beaver": {"name": "E_BEAVER", "hp": 120.0, "speed": 50.0, "reward": 10, "disturb": 9.0, "flying": false, "radius": 19.0},
 	"terrier": {"name": "E_TERRIER", "hp": 170.0, "speed": 52.0, "reward": 12, "disturb": 12.0, "flying": false, "radius": 22.0},
 	"robot": {"name": "E_ROBOT", "hp": 880.0, "speed": 34.0, "reward": 100, "disturb": 60.0, "flying": false, "radius": 42.0, "boss": true},
@@ -1852,7 +1852,7 @@ func _die() -> void:
 		_owl_leave()
 	_unlink()
 	Game.add_treats(reward)
-	Game.register_kill(reward * 10)
+	Game.register_kill(int(TYPES[type_id]["reward"]) * 10)
 	var big := boss or type_id == "terrier"
 	match type_id:
 		"mouse": Sfx.play("squeak", -12.0, 1.4, 0.15, 0.15)

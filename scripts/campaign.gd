@@ -28,16 +28,16 @@ const LEVELS := [
 		"bosses": {4: ["skier"], 7: ["rasta"], 10: ["snowcat"]}, "enemies": [], "reward": ["dryer"]},
 	{"map": "dino", "waves": 11, "cap": 11, "hp": 1.12, "speed": 1.04,
 		"bosses": {6: ["neighbor"], 11: ["trex"]}, "enemies": [], "reward": ["portal"]},
-	{"map": "moon", "waves": 12, "cap": 11, "hp": 1.11, "speed": 1.05,
+	{"map": "moon", "waves": 12, "cap": 11, "hp": 1.22, "speed": 1.05,
 		"bosses": {4: ["mistress"], 8: ["doppelganger"], 12: ["ufo"]}, "enemies": [], "reward": ["gong"]},
 	# Neue Level kommen hinten dazu (so bleibt der gespeicherte Fortschritt gültig).
 	# Ab hier steigt der "Druck" nur noch sanft (tools/difficulty_table.gd), damit Extrem
 	# sehr schwer, aber nicht unmöglich bleibt; "hp" ist deshalb nicht mehr stetig steigend.
-	{"map": "alp", "waves": 12, "cap": 11, "hp": 1.0, "speed": 1.05,
+	{"map": "alp", "waves": 12, "cap": 11, "hp": 1.2, "speed": 1.05,
 		"bosses": {5: ["neighbor"], 9: ["master"], 12: ["alphorn"]}, "enemies": [], "reward": ["flak"]},
-	{"map": "china", "waves": 13, "cap": 12, "hp": 1.12, "speed": 1.06,
+	{"map": "china", "waves": 13, "cap": 12, "hp": 1.19, "speed": 1.06,
 		"bosses": {4: ["kids"], 8: ["witnesses"], 13: ["dragon"]}, "enemies": [], "reward": ["marbles"]},
-	{"map": "rock", "waves": 13, "cap": 12, "hp": 1.11, "speed": 1.07,
+	{"map": "rock", "waves": 13, "cap": 12, "hp": 1.22, "speed": 1.07,
 		"bosses": {5: ["guitarist"], 9: ["kids"], 13: ["drummer"]}, "enemies": [], "reward": []},
 	{"map": "ocean", "waves": 14, "cap": 13, "hp": 1.12, "speed": 1.08,
 		"bosses": {5: ["shark"], 9: ["doppelganger"], 14: ["whale"]}, "enemies": [], "reward": []},
@@ -47,7 +47,7 @@ const LEVELS := [
 		"bosses": {5: ["kids"], 10: ["neighbor"], 14: ["waitress"]}, "enemies": [], "reward": []},
 	{"map": "ship", "waves": 15, "cap": 14, "hp": 1.15, "speed": 1.1,
 		"bosses": {5: ["rasta"], 10: ["doppelganger"], 15: ["pirate"]}, "enemies": [], "reward": []},
-	{"map": "castle", "waves": 15, "cap": 14, "hp": 1.05, "speed": 1.11,
+	{"map": "castle", "waves": 15, "cap": 14, "hp": 1.12, "speed": 1.11,
 		"bosses": {5: ["master"], 10: ["witnesses"], 15: ["knight"]}, "enemies": [], "reward": []},
 	{"map": "dream", "waves": 15, "cap": 14, "hp": 1.25, "speed": 1.12,
 		"bosses": {5: ["skier"], 10: ["doppelganger"], 15: ["sandman"]}, "enemies": [], "reward": []},
@@ -55,9 +55,9 @@ const LEVELS := [
 		"bosses": {5: ["kids"], 10: ["rasta"], 15: ["crab"]}, "enemies": [], "reward": []},
 	{"map": "glacier", "waves": 16, "cap": 15, "hp": 1.3, "speed": 1.13,
 		"bosses": {5: ["skier"], 10: ["snowcat"], 16: ["polarbear"]}, "enemies": [], "reward": []},
-	{"map": "gym", "waves": 16, "cap": 15, "hp": 1.24, "speed": 1.13,
+	{"map": "gym", "waves": 16, "cap": 15, "hp": 1.31, "speed": 1.13,
 		"bosses": {5: ["kids"], 10: ["neighbor"], 16: ["gymbro"]}, "enemies": [], "reward": []},
-	{"map": "retro", "waves": 16, "cap": 15, "hp": 1.37, "speed": 1.14,
+	{"map": "retro", "waves": 16, "cap": 15, "hp": 1.3, "speed": 1.14,
 		"bosses": {5: ["robot"], 10: ["ufo"], 16: ["retrobot"]}, "enemies": [], "reward": []},
 	{"map": "carnival", "waves": 17, "cap": 16, "hp": 1.26, "speed": 1.15,
 		"bosses": {5: ["guitarist"], 10: ["rasta"], 17: ["capoeira"]}, "enemies": [], "reward": []},
@@ -66,6 +66,55 @@ const LEVELS := [
 
 static func count() -> int:
 	return LEVELS.size()
+
+
+# ---------------------------------------------------------------- Wellenkurve
+# Gilt für Kampagne und freies Spiel. Ziel: kein Sprung nach dem ersten Endgegner und
+# trotzdem bis zur letzten Welle fordernd (sonst sind die Türme ab Welle 10 voll
+# ausgebaut und man schaut nur noch zu).
+
+## Zähigkeit der Gegner je Wellen-Vorlage: linear, ab Vorlage 7 etwas steiler.
+static func wave_hp(t: float) -> float:
+	return 1.0 + 0.15 * t + 0.012 * pow(maxf(0.0, t - 6.0), 2.0)
+
+
+## Leckerlis je besiegtem normalem Gegner: ab Vorlage 6 schrittweise weniger (bis -30 %),
+## damit nicht schon Mitte Level alles voll ausgebaut ist.
+static func reward_scale(t: float) -> float:
+	return maxf(0.7, 1.0 - 0.035 * maxf(0.0, t - 5.0))
+
+
+## Gewünschtes Gegner-Leben (ohne Endgegner, ohne Zähigkeit) einer Wellen-Vorlage:
+## eine glatte Kurve statt der zackigen Vorlagen. Mit Endgegner kommen weniger normale Gegner.
+const BOSS_WAVE_SHARE := 0.6
+
+static func wave_target(t: int) -> float:
+	return 180.0 + 170.0 * t + 24.0 * t * t
+
+
+## Gruppen einer Welle so vergrössern bzw. verkleinern, dass ihr Leben der Kurve folgt.
+## Die Abstände werden etwas enger bzw. weiter, damit die Welle ähnlich lang bleibt.
+static func scale_groups(groups: Array, t: int) -> Array:
+	var raw := 0.0
+	var has_boss := false
+	for g in groups:
+		var d: Dictionary = Enemy.TYPES.get(g[0], {})
+		if g[0] == "BOSS" or d.get("boss", false):
+			has_boss = true
+		elif not d.is_empty():
+			raw += float(d["hp"]) * int(g[1])
+	if raw <= 0.0:
+		return groups
+	var k := clampf(wave_target(t) * (BOSS_WAVE_SHARE if has_boss else 1.0) / raw, 0.6, 2.2)
+	var out: Array = []
+	for g in groups:
+		var d: Dictionary = Enemy.TYPES.get(g[0], {})
+		if g[0] == "BOSS" or d.get("boss", false):
+			out.append(g)
+			continue
+		var n := maxi(1, int(round(int(g[1]) * k)))
+		out.append([g[0], n, float(g[2]) * sqrt(float(g[1]) / n)])
+	return out
 
 
 static func level(i: int) -> Dictionary:

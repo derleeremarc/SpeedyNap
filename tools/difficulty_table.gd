@@ -27,11 +27,11 @@ func _run() -> void:
 			var worst_nb := 0.0
 			var tpl: Array = camp.templates(i)
 			for w in range(1, int(lv["waves"]) + 1):
-				var hp_mult: float = (1.0 + 0.15 * float(tpl[w - 1])) * dhp
+				var hp_mult: float = camp.wave_hp(float(tpl[w - 1])) * dhp
 				var hp := 0.0
 				var gain := 0.0
 				var hp_nb := 0.0
-				for grp in camp.wave_groups(i, w, waves_table):
+				for grp in camp.scale_groups(camp.wave_groups(i, w, waves_table), tpl[w - 1]):
 					var t: Dictionary = types[grp[0]]
 					var m: float = hp_mult
 					if t.get("boss", false):
@@ -39,7 +39,7 @@ func _run() -> void:
 					hp += float(t.get("total_hp", t["hp"])) * m * int(grp[1])
 					if not t.get("boss", false):
 						hp_nb += float(t["hp"]) * m * int(grp[1])
-					gain += float(t["reward"]) * int(grp[1])
+					gain += float(t["reward"]) * int(grp[1]) * (1.0 if t.get("boss", false) else camp.reward_scale(float(tpl[w - 1])))
 				if hp * spd / treats > worst:
 					worst_w = w
 				worst = maxf(worst, hp * spd / treats)
