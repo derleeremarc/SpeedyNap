@@ -123,7 +123,8 @@ static func closed(pts: PackedVector2Array) -> PackedVector2Array:
 
 ## Kopfbedeckung je nach Karte: Weltraumhaube auf dem Mond, Nikolausmütze an Weihnachten,
 ## Schal am Berg, Schweizerfähnchen auf der Alp, rote Laterne in China.
-static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+## front: Kopf von vorne gezeichnet (Speedy, DJ) - Brillen sitzen dann auf beiden Augen.
+static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0, front: bool = false) -> void:
 	if Game.space:
 		helmet(ci, c, r)
 	elif Game.xmas:
@@ -148,13 +149,21 @@ static func headwear(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0)
 		nightcap(ci, c, r, swing)
 	elif Game.beach:
 		bucket_hat(ci, c, r, swing)
-		sunglasses(ci, c, r)
+		if front:
+			sunglasses_front(ci, c, r)
+		else:
+			sunglasses(ci, c, r)
 	elif Game.glacier:
 		beanie(ci, c, r, swing)
 	elif Game.gym:
 		headband(ci, c, r)
 	elif Game.retro:
-		visor(ci, c, r)
+		if front:
+			visor_front(ci, c, r)
+		else:
+			visor(ci, c, r)
+	elif Game.carnival:
+		feather_crown(ci, c, r, swing)
 	elif Game.lantern:
 		var tip := c + Vector2(r.x * 1.05, -r.y * 1.55)
 		line(ci, c + Vector2(r.x * 0.35, -r.y * 0.75), tip, Color(0.45, 0.3, 0.16), maxf(1.5, r.x * 0.12))
@@ -326,6 +335,63 @@ static func visor(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
 		Vector2(c.x - r.x * 0.1, y + h * 0.45)]), cols[1])
 	line(ci, Vector2(c.x - r.x * 0.15, y - h * 0.5), Vector2(front, y - h * 0.62), Color(0.1, 0.1, 0.12), maxf(1.0, r.y * 0.06))
 	line(ci, Vector2(c.x + r.x * 0.25, y - h * 0.3), Vector2(c.x + r.x * 0.7, y - h * 0.38), Color(2.2, 2.2, 2.4, 0.7), maxf(1.0, r.y * 0.06))
+
+
+## Sonnenbrille von vorne: zwei Gläser auf den Augen, Steg dazwischen.
+static func sunglasses_front(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	# heller Rahmen, damit die Brille auch auf schwarzem Fell zu sehen ist
+	var frame: Color = BUCKET_COLORS[(ci.get_instance_id() + 2) % BUCKET_COLORS.size()].lightened(0.2)
+	var lens := Color(0.12, 0.16, 0.3)
+	var y := c.y + r.y * 0.1
+	var w := maxf(1.2, r.y * 0.07)
+	line(ci, Vector2(c.x - r.x * 0.5, y - r.y * 0.04), Vector2(c.x - r.x * 0.75, y - r.y * 0.14), frame, w)
+	line(ci, Vector2(c.x + r.x * 0.5, y - r.y * 0.04), Vector2(c.x + r.x * 0.75, y - r.y * 0.14), frame, w)
+	line(ci, Vector2(c.x - r.x * 0.1, y - r.y * 0.04), Vector2(c.x + r.x * 0.1, y - r.y * 0.04), frame, w * 1.3)
+	for side: float in [-1.0, 1.0]:
+		var e := Vector2(c.x + side * r.x * 0.28, y)
+		disc(ci, e, Vector2(r.x * 0.23, r.y * 0.18), frame)
+		disc(ci, e, Vector2(r.x * 0.18, r.y * 0.13), lens)
+		disc(ci, e + Vector2(0, r.y * 0.05), Vector2(r.x * 0.15, r.y * 0.06), lens.lightened(0.15))
+		disc(ci, e + Vector2(-r.x * 0.07, -r.y * 0.05), Vector2(r.x * 0.05, r.y * 0.03), Color(1.4, 1.4, 1.6, 0.85))
+
+
+## Visor von vorne: ein breites zweifarbiges Glas über beiden Augen.
+static func visor_front(ci: CanvasItem, c: Vector2, r: Vector2) -> void:
+	var cols: Array = VISOR_COLORS[ci.get_instance_id() % VISOR_COLORS.size()]
+	var y := c.y + r.y * 0.1
+	var hw := r.x * 0.62
+	var h := maxf(3.0, r.y * 0.3)
+	var frame := Color(0.1, 0.1, 0.12)
+	line(ci, Vector2(c.x - hw, y - h * 0.3), Vector2(c.x - r.x * 0.8, y - h * 0.6), frame, maxf(1.0, r.y * 0.06))
+	line(ci, Vector2(c.x + hw, y - h * 0.3), Vector2(c.x + r.x * 0.8, y - h * 0.6), frame, maxf(1.0, r.y * 0.06))
+	fill(ci, PackedVector2Array([Vector2(c.x - hw, y - h * 0.55), Vector2(c.x + hw, y - h * 0.55), Vector2(c.x + hw, y), Vector2(c.x - hw, y)]), cols[0])
+	fill(ci, PackedVector2Array([Vector2(c.x - hw, y), Vector2(c.x + hw, y), Vector2(c.x + hw * 0.9, y + h * 0.5),
+		Vector2(c.x + r.x * 0.08, y + h * 0.3), Vector2(c.x - r.x * 0.08, y + h * 0.3), Vector2(c.x - hw * 0.9, y + h * 0.5)]), cols[1])
+	line(ci, Vector2(c.x - hw, y - h * 0.55), Vector2(c.x + hw, y - h * 0.55), frame, maxf(1.0, r.y * 0.06))
+	line(ci, Vector2(c.x - hw * 0.6, y - h * 0.32), Vector2(c.x - hw * 0.1, y - h * 0.32), Color(2.2, 2.2, 2.4, 0.7), maxf(1.0, r.y * 0.05))
+
+
+const FEATHER_COLORS := [Color(0.1, 0.7, 0.35), Color(1.0, 0.82, 0.1), Color(0.95, 0.25, 0.4), Color(0.2, 0.45, 0.95), Color(0.95, 0.5, 0.15), Color(0.75, 0.3, 0.85)]
+
+## Karneval: Stirnband mit Pailletten und einem Fächer bunter Federn, die mitwippen.
+static func feather_crown(ci: CanvasItem, c: Vector2, r: Vector2, swing: float = 0.0) -> void:
+	var start := ci.get_instance_id() % FEATHER_COLORS.size()
+	var base := c + Vector2(0, -r.y * 0.62)
+	for k in 5:
+		var a := -PI * 0.5 + (k - 2) * 0.32 + swing * 0.25
+		var flen := r.y * (1.15 - absf(k - 2) * 0.14)
+		var tip := base + Vector2.from_angle(a) * flen
+		var n := Vector2.from_angle(a).orthogonal() * r.x * 0.17
+		var col: Color = FEATHER_COLORS[(start + k) % FEATHER_COLORS.size()]
+		fill(ci, PackedVector2Array([base, base.lerp(tip, 0.55) + n, tip, base.lerp(tip, 0.55) - n]), col)
+		line(ci, base, tip, col.darkened(0.35), maxf(0.8, r.x * 0.04))
+		dot(ci, base.lerp(tip, 0.75), maxf(1.0, r.x * 0.07), col.lightened(0.4))
+	# Stirnband mit Pailletten
+	var band := maxf(2.5, r.y * 0.2)
+	line(ci, c + Vector2(-r.x * 0.92, -r.y * 0.48), c + Vector2(r.x * 0.92, -r.y * 0.48), Color(1.5, 1.2, 0.35), band)
+	for k in 5:
+		dot(ci, c + Vector2(-r.x * 0.7 + k * r.x * 0.35, -r.y * 0.48), maxf(0.8, band * 0.28), [Color(2.2, 0.5, 1.0), Color(0.5, 1.8, 2.2), Color(2.2, 2.2, 2.2)][k % 3])
+	dot(ci, base, maxf(1.5, r.x * 0.13), Color(1.6, 1.3, 0.4))
 
 
 const NIGHTCAP_COLORS := [Color(0.4, 0.55, 1.0), Color(1.0, 0.55, 0.75), Color(0.5, 0.85, 0.6), Color(0.75, 0.55, 1.0), Color(1.0, 0.8, 0.4)]

@@ -213,6 +213,7 @@ func _ready() -> void:
 	Game.glacier = map.get("glacier", false)
 	Game.gym = map.get("gym", false)
 	Game.retro = map.get("retro", false)
+	Game.carnival = map.get("carnival", false)
 	Sfx.set_variant(Game.space, Game.diving, Game.dream)
 	Sfx.set_music(map.get("music", "lullaby"))
 

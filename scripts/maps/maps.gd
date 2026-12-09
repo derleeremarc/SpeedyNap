@@ -405,6 +405,7 @@ const MAPS := {
 		"particles": "confetti",
 		"clear": Color(0.95, 0.75, 0.45),
 		"music": "carnival",
+		"carnival": true,
 		"bosses": {"hard": ["capoeira"]},
 	},
 }

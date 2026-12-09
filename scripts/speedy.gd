@@ -178,7 +178,7 @@ func _draw() -> void:
 	_draw_bed_front()
 	# Mütze/Haube liegt vor dem Bettrand; der Zipfel hängt immer nach unten
 	draw_set_transform_matrix(head)
-	DrawUtil.headwear(self, Vector2(0, -6), Vector2(30, 31), 1.65 * roll + sin(breath - 1.8) * 0.12 + jolt * 0.5)
+	DrawUtil.headwear(self, Vector2(0, -6), Vector2(30, 31), 1.65 * roll + sin(breath - 1.8) * 0.12 + jolt * 0.5, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

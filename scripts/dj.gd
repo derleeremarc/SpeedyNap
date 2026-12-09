@@ -120,7 +120,7 @@ static func paint(ci: CanvasItem, o: Vector2, s: float, beat: float, live: bool)
 	for side: float in [-1.0, 1.0]:
 		ci.draw_colored_polygon(DrawUtil.ellipse(head + Vector2(side * 17, 1).rotated(sway) * s, Vector2(5, 8) * s, sway), Color(0.25, 0.25, 0.3))
 		ci.draw_circle(head + Vector2(side * 18.5, 1).rotated(sway) * s, 2.2 * s, Color(2.4, 0.6, 2.0), true, -1.0, true)
-	DrawUtil.headwear(ci, head + Vector2(0, -6) * s, Vector2(34, 32) * s, sin(beat * PI * 0.5 - 1.0) * 0.4)
+	DrawUtil.headwear(ci, head + Vector2(0, -6) * s, Vector2(34, 32) * s, sin(beat * PI * 0.5 - 1.0) * 0.4, true)
 	# --- Pult
 	var desk := Rect2(o + Vector2(-58, -6) * s, Vector2(116, 40) * s)
 	ci.draw_rect(desk, Color(0.14, 0.12, 0.18))

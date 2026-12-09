@@ -79,6 +79,7 @@ var beach := false         ## Strand: Bucket Cap und Sonnenbrille
 var glacier := false       ## Gletscher: dicke Wollmütze mit Bommel
 var gym := false           ## Gym: Frottee-Stirnband
 var retro := false         ## 80er-Sci-Fi: bunte Visor-Brille
+var carnival := false      ## Karneval: Federschmuck mit Pailletten
 var endless_time := 0.0    ## überlebte Sekunden in der Endlos-Phase
 var campaign := false      ## Kampagne statt freiem Spiel
 var campaign_level := 0    ## gewähltes Level (0 = erstes)

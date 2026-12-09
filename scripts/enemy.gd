@@ -2162,7 +2162,7 @@ func _draw() -> void:
 		"guitarist": _draw_guitarist()
 		"drummer": _draw_drummer()
 	if Game.space or Game.xmas or Game.scarf or Game.swiss or Game.lantern or Game.facepaint or Game.diving or Game.irish \
-			or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier or Game.gym or Game.retro:
+			or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier or Game.gym or Game.retro or Game.carnival:
 		_draw_helmets()
 	if snow_t > 0.0:
 		_draw_snow_face()
@@ -2192,7 +2192,9 @@ func _draw() -> void:
 		if Game.space or Game.xmas:
 			y -= 10.0
 		elif Game.swiss or Game.lantern or Game.diving or Game.irish or Game.tyrolean or Game.pirate_hat or Game.musketeer or Game.dream or Game.beach or Game.glacier or Game.gym or Game.retro:
-			y -= 16.0   # über dem Fähnchen, der Laterne bzw. der Taucherhaube
+			y -= 16.0
+		elif Game.carnival:
+			y -= 26.0   # über den Federn   # über dem Fähnchen, der Laterne bzw. der Taucherhaube
 		y += EnemyMotion.lift(self) if (perching()) else 0.0
 		var ratio := clampf(hp / max_hp, 0.0, 1.0)
 		DrawUtil.box(self, Rect2(-w / 2.0 - 1, y - 1, w + 2, 7), Color(0, 0, 0, 0.6))
@@ -3736,6 +3738,7 @@ func _draw_capoeira() -> void:
 		_e(h + Vector2(5, 6), Vector2(3, 2.2), Color(0.3, 0.06, 0.08))
 	else:
 		DrawUtil.arc(self, h + Vector2(5, 4), 3.0, 0.3, 2.4, 5, _c(Color(0.3, 0.1, 0.08)), 1.3)
+	DrawUtil.feather_crown(self, h, Vector2(10, 11), ginga * 0.4)
 	_body()
 
 

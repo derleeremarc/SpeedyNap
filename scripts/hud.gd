@@ -32,6 +32,26 @@ signal quit_pressed       ## Spiel ganz beenden
 
 ## Zeigt einen echten Turm (in einer bestimmten Stufe) als Bild im Menü.
 ## Schaf-Symbol für den Kauf-Knopf oben.
+## Lautsprecher für den Ton-Knopf in den Menüs: mit Schallwellen oder durchgestrichen.
+class SpeakerIcon extends Control:
+	var on := true
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var col := Color(0.92, 0.9, 1.0)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-13, -5), c + Vector2(-7, -5), c + Vector2(1, -12),
+			c + Vector2(1, 12), c + Vector2(-7, 5), c + Vector2(-13, 5)]), col)
+		if on:
+			draw_arc(c + Vector2(2, 0), 7.0, -0.8, 0.8, 8, col, 2.5, true)
+			draw_arc(c + Vector2(2, 0), 13.0, -0.8, 0.8, 10, col, 2.5, true)
+		else:
+			draw_line(c + Vector2(6, -6), c + Vector2(15, 6), Color(1.0, 0.45, 0.4), 3.0, true)
+			draw_line(c + Vector2(6, 6), c + Vector2(15, -6), Color(1.0, 0.45, 0.4), 3.0, true)
+
+
 class SheepIcon extends Control:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -96,6 +116,9 @@ var sleep_fill: StyleBoxFlat
 var wave_button: Button
 var speed_button: Button
 var sound_button: Button
+var menu_sound: Button        ## Ton an/aus in den Menüs (oben rechts, über allem)
+var menu_sound_icon: SpeakerIcon
+var _overlays := 0            ## so viele Tafeln (Pause, Einstellungen ...) sind gerade offen
 var sheep_button: Button
 var sheep_price: Label
 var dj_button: Button
@@ -128,6 +151,7 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_upgrades_button()
 	_build_pause_button()
+	_build_menu_sound()
 	process_mode = Node.PROCESS_MODE_ALWAYS   # Pausen-Menü muss auch bei angehaltenem Spiel gehen
 	Board.synced.connect(_on_board_synced)
 	Game.treats_changed.connect(_on_treats_changed)
@@ -356,6 +380,31 @@ func safe_insets() -> Vector4:
 		maxf(0.0, (win.x - area.end.x) * k.x), maxf(0.0, (win.y - area.end.y) * k.y))
 
 
+## Oben rechts in allen Menüs: Ton an/aus. Liegt auf einer eigenen Ebene über den Menüs.
+func _build_menu_sound() -> void:
+	var top := CanvasLayer.new()
+	top.layer = 12
+	add_child(top)
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.theme = root.theme
+	top.add_child(holder)
+	var ins := safe_insets()
+	menu_sound = _button("", Vector2(56, 56), 0, func(): sound_pressed.emit())
+	menu_sound.anchor_left = 1.0
+	menu_sound.anchor_right = 1.0
+	menu_sound.offset_left = -68 - ins.z
+	menu_sound.offset_right = -12 - ins.z
+	menu_sound.offset_top = 12 + ins.y
+	menu_sound.offset_bottom = 68 + ins.y
+	holder.add_child(menu_sound)
+	menu_sound_icon = SpeakerIcon.new()
+	menu_sound_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu_sound.add_child(menu_sound_icon)
+	menu_sound.visible = false
+
+
 ## Unten links: Pause / Menü während des Spiels.
 func _build_pause_button() -> void:
 	pause_button = _button(L.t("PAUSE"), Vector2(110, 56), 19, show_pause)
@@ -403,6 +452,7 @@ func _overlay(alpha: float) -> Array:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
+	_track_overlay(overlay)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
@@ -725,6 +775,10 @@ func show_campaign_map(level: int, diff_index: int) -> void:
 			if locked < 0:
 				locked = i
 		top.add_child(b)
+	# Platz für den Ton-Knopf oben rechts
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(56, 0)
+	top.add_child(gap)
 
 	var cmap := CampaignMap.new()
 	cmap.diff = d
@@ -1058,6 +1112,7 @@ func show_loadout(start: bool = false) -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
+	_track_overlay(overlay)
 	if start:
 		setup_overlay = overlay
 	var center := CenterContainer.new()
@@ -1212,6 +1267,21 @@ func _menu_mode(on: bool) -> void:
 	pause_button.visible = not on
 	top_bar.visible = not on
 	upgrades_button.visible = not on
+	_update_menu_sound()
+
+
+## Offene Tafel mitzählen: solange eine offen ist, gibt es den Ton-Knopf oben rechts.
+func _track_overlay(overlay: Control) -> void:
+	_overlays += 1
+	_update_menu_sound()
+	overlay.tree_exiting.connect(func():
+		_overlays -= 1
+		_update_menu_sound.call_deferred())
+
+
+func _update_menu_sound() -> void:
+	if menu_sound != null:
+		menu_sound.visible = not top_bar.visible or _overlays > 0
 
 
 func _section(text: String) -> Label:
@@ -1252,6 +1322,9 @@ func set_speed(factor: float) -> void:
 
 func set_sound(on: bool) -> void:
 	sound_button.text = L.t("SOUND_ON") if on else L.t("SOUND_OFF")
+	if menu_sound_icon != null:
+		menu_sound_icon.on = on
+		menu_sound_icon.queue_redraw()
 
 
 func set_sheep(enabled: bool, cost: int) -> void:
@@ -1305,6 +1378,7 @@ func show_end(victory: bool, score: Dictionary) -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
+	_track_overlay(overlay)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(center)
