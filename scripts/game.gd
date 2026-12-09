@@ -110,7 +110,11 @@ func _ready() -> void:
 func _web_cheat() -> void:
 	if not OS.has_feature("web"):
 		return
-	var query := str(JavaScriptBridge.eval("window.location.search", true))
+	# ohne eval(): die Sicherheitsrichtlinie (CSP) des Servers verbietet eval
+	var loc = JavaScriptBridge.get_interface("location")
+	if loc == null:
+		return
+	var query := str(loc.search)
 	if not query.contains("unlock"):
 		return
 	unlock_all()
