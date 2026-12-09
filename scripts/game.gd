@@ -102,6 +102,27 @@ var path_curve: Curve2D
 func _ready() -> void:
 	load_settings()
 	set_idle(false)
+	_web_cheat()
+
+
+## Test-Cheat nur in der Webversion: Seite mit "?unlock" aufrufen, dann sind alle Level auf
+## allen Stufen (inkl. Extrem) und alle Türme freigeschaltet. Bestwerte bleiben erhalten.
+func _web_cheat() -> void:
+	if not OS.has_feature("web"):
+		return
+	var query := str(JavaScriptBridge.eval("window.location.search", true))
+	if not query.contains("unlock"):
+		return
+	unlock_all()
+
+
+func unlock_all() -> void:
+	var n := Campaign.count()
+	campaign_done = n
+	campaign_progress = [n, n, n, n]
+	diff_open = EXTREME
+	sync_loadout()
+	save_settings()
 
 
 ## Handys und Tablets mit 90/120-Hz-Bildschirm würden doppelt so oft zeichnen wie nötig:
