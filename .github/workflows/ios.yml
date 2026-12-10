@@ -1,0 +1,101 @@
+# iOS-Build auf einem Mac von GitHub (Xcode 27) und Upload zu App Store Connect.
+# Starten: Actions > "iOS zu App Store Connect" > Run workflow, oder  gh workflow run ios.yml
+#
+# Secrets im Repository:
+#   ASC_KEY_ID      Key-ID des App-Store-Connect-API-Schlüssels (Rolle Admin)
+#   ASC_ISSUER_ID   Issuer-ID (App Store Connect > Benutzer und Zugriff > Integrationen)
+#   ASC_KEY_P8      Inhalt der Datei AuthKey_<KeyID>.p8
+#   APPLE_TEAM_ID   Team-ID (10 Zeichen)
+#
+# Version (z.B. 1.16) kommt aus export_presets.cfg ("application/short_version"),
+# die Build-Nummer ist die Laufnummer dieses Workflows, also bei jedem Upload neu.
+# Signiert wird über Apple (automatisch, mit dem API-Schlüssel), kein Zertifikat im Repository.
+
+name: iOS zu App Store Connect
+
+on:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot und Exportvorlagen holen (mit Cache)
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-macos
+
+      - name: Godot herunterladen
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          unzip -q godot.zip && rm godot.zip
+          curl -sSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          tdir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir"
+          unzip -q templates.tpz -d tpl && mv tpl/templates/* "$tdir"/ && rm -rf tpl templates.tpz
+
+      - name: Xcode-Projekt aus Godot exportieren
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          GODOT=~/godot/Godot.app/Contents/MacOS/Godot
+          sed -i '' "s/application\/app_store_team_id=\"\"/application\/app_store_team_id=\"$TEAM\"/" export_presets.cfg
+          mkdir -p build/ios
+          $GODOT --headless --path . --import || true
+          $GODOT --headless --path . --export-release "iOS" build/ios/speedynap.ipa
+          test -d build/ios/speedynap.xcodeproj
+
+      - name: API-Schlüssel ablegen
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/private_keys
+          printf '%s\n' "$P8" > ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+
+      - name: Archivieren (Xcode 27)
+        run: |
+          xcodebuild -version
+          xcodebuild -project build/ios/speedynap.xcodeproj -scheme speedynap \
+            -configuration Release -destination "generic/platform=iOS" \
+            -archivePath build/speedynap.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_STYLE=Automatic PROVISIONING_PROFILE_SPECIFIER= \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            archive | tail -n 40
+
+      - name: Signieren und zu App Store Connect hochladen
+        run: |
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${{ secrets.APPLE_TEAM_ID }}</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/speedynap.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
+            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} \
+            -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }}
+
+      - name: Aufräumen
+        if: always()
+        run: rm -rf ~/private_keys
