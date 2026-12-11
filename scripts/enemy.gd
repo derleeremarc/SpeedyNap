@@ -3,7 +3,8 @@ extends Node2D
 ## Ein Störenfried auf dem Weg zu Speedy.
 ## Bodengegner folgen dem Gartenweg, Vögel fliegen in einem Bogen direkt zu Speedy.
 
-const TYPES := {
+## Grundwerte (zur Laufzeit veränderbar: Test-Einstellungen, siehe Tuning)
+static var TYPES: Dictionary = {
 	"mouse": {"name": "E_MOUSE", "hp": 22.0, "speed": 115.0, "reward": 3, "disturb": 4.0, "flying": false, "radius": 13.0},
 	"crow": {"name": "E_CROW", "hp": 20.0, "speed": 74.0, "reward": 5, "disturb": 4.0, "flying": true, "radius": 16.0},
 	"kitten": {"name": "E_KITTEN", "hp": 18.0, "speed": 100.0, "reward": 2, "disturb": 3.0, "flying": false, "radius": 11.0, "family": "cat"},

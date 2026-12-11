@@ -9,7 +9,7 @@ const START_TOWERS := ["yarn", "sprinkler"]
 ## map: Karte, waves: Anzahl Wellen, cap: höchste Wellen-Vorlage (Main.WAVES),
 ## hp/speed: Zähigkeit und Tempo (auf Leicht), bosses: {Welle: [Endgegner]}, enemies: neu erlaubte Gegner,
 ## reward: diese Türme werden nach dem Sieg freigeschaltet.
-const LEVELS := [
+static var LEVELS: Array = [
 	{"map": "living", "waves": 4, "cap": 3, "hp": 0.7, "speed": 0.95,
 		"bosses": {4: ["robot"]}, "enemies": ["mouse", "kitten", "chicken"], "reward": ["cucumber"]},
 	{"map": "bedroom", "waves": 5, "cap": 4, "hp": 0.75, "speed": 0.95,
@@ -75,21 +75,29 @@ static func count() -> int:
 
 ## Zähigkeit der Gegner je Wellen-Vorlage: linear, ab Vorlage 7 etwas steiler.
 static func wave_hp(t: float) -> float:
-	return 1.0 + 0.15 * t + 0.012 * pow(maxf(0.0, t - 6.0), 2.0)
+	return 1.0 + CURVE["hp_lin"] * t + CURVE["hp_quad"] * pow(maxf(0.0, t - CURVE["hp_quad_start"]), 2.0)
 
 
 ## Leckerlis je besiegtem normalem Gegner: ab Vorlage 6 schrittweise weniger (bis -30 %),
 ## damit nicht schon Mitte Level alles voll ausgebaut ist.
 static func reward_scale(t: float) -> float:
-	return maxf(0.7, 1.0 - 0.035 * maxf(0.0, t - 5.0))
+	return maxf(CURVE["reward_min"], 1.0 - CURVE["reward_decay"] * maxf(0.0, t - CURVE["reward_start"]))
 
 
 ## Gewünschtes Gegner-Leben (ohne Endgegner, ohne Zähigkeit) einer Wellen-Vorlage:
 ## eine glatte Kurve statt der zackigen Vorlagen. Mit Endgegner kommen weniger normale Gegner.
-const BOSS_WAVE_SHARE := 0.6
+## Kennzahlen der Kurven (zur Laufzeit veränderbar: Test-Einstellungen, siehe Tuning)
+static var CURVE := {
+	"hp_lin": 0.15, "hp_quad": 0.012, "hp_quad_start": 6.0,
+	"reward_decay": 0.035, "reward_start": 5.0, "reward_min": 0.7,
+	"target_base": 180.0, "target_lin": 170.0, "target_quad": 24.0,
+	"boss_share": 0.6, "count_min": 0.6, "count_max": 2.2,
+	"endless_hp": 0.15,
+	"boss_base": 850.0, "boss_step": 170.0, "boss_mid_min": 0.15, "boss_mid_pow": 1.3,
+}
 
 static func wave_target(t: int) -> float:
-	return 180.0 + 170.0 * t + 24.0 * t * t
+	return CURVE["target_base"] + CURVE["target_lin"] * t + CURVE["target_quad"] * t * t
 
 
 ## Gruppen einer Welle so vergrössern bzw. verkleinern, dass ihr Leben der Kurve folgt.
@@ -105,7 +113,8 @@ static func scale_groups(groups: Array, t: int) -> Array:
 			raw += float(d["hp"]) * int(g[1])
 	if raw <= 0.0:
 		return groups
-	var k := clampf(wave_target(t) * (BOSS_WAVE_SHARE if has_boss else 1.0) / raw, 0.6, 2.2)
+	var k := clampf(wave_target(t) * (float(CURVE["boss_share"]) if has_boss else 1.0) / raw,
+		CURVE["count_min"], CURVE["count_max"])
 	var out: Array = []
 	for g in groups:
 		var d: Dictionary = Enemy.TYPES.get(g[0], {})
@@ -202,10 +211,11 @@ static func _replacement(type_id: String, allowed: Array) -> String:
 ## sich deshalb nach dem Level: am Anfang etwa so zäh wie der Saugroboter, auf dem Mond voll.
 ## Bosse mitten im Level (nicht in der letzten Welle) sind nochmals etwas schwächer.
 static func boss_scale(i: int, type_id: String, wave: int) -> float:
-	var target := 850.0 + 170.0 * i
+	var target: float = CURVE["boss_base"] + CURVE["boss_step"] * i
 	# Zwischenbosse: je früher im Level, desto schwächer (man hat noch wenig gebaut)
 	var n := int(level(i)["waves"])
-	var mid := 0.15 + 0.85 * pow(float(wave) / n, 1.3) if wave < n else 1.0
+	var lo: float = CURVE["boss_mid_min"]
+	var mid := lo + (1.0 - lo) * pow(float(wave) / n, CURVE["boss_mid_pow"]) if wave < n else 1.0
 	# der Festdrache besteht aus fünf Teilen: zählt wird das Leben aller zusammen
 	var hp: float = Enemy.TYPES[type_id].get("total_hp", Enemy.TYPES[type_id]["hp"])
 	return minf(1.0, target / hp) * mid

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Speedy Nap – Tuner</title>
+<link rel="stylesheet" href="tuner.css">
+</head>
+<body>
+<header>
+  <div class="brand">Speedy Nap <span>Tuner</span></div>
+  <label class="cfgname">Name <input id="cfgName" type="text" maxlength="40" placeholder="z.B. hart-1" spellcheck="false"></label>
+  <span id="changeCount" class="pill">0 Änderungen</span>
+  <div class="actions">
+    <button id="btnTest" class="primary" title="Speichert die Konfiguration im Browser und öffnet das Spiel mit ?unlock&cfg=local">▶ Im Spiel testen</button>
+    <button id="btnSave" title="JSON-Datei herunterladen (zum Hochladen auf den Server oder für lokale Tests)">⬇ Als Datei speichern</button>
+    <button id="btnLoad" title="Eine gespeicherte Konfiguration zum Weiterbearbeiten laden">⬆ Datei laden</button>
+    <button id="btnReset" class="danger" title="Alle Änderungen verwerfen">Alles zurücksetzen</button>
+    <input id="fileInput" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<nav id="tabs"></nav>
+<main id="page"></main>
+<footer id="foot"></footer>
+<script src="defaults.js"></script>
+<script src="tuner.js"></script>
+</body>
+</html>

@@ -7,18 +7,26 @@ signal sleep_changed(value: float)
 signal wave_changed(wave: int, total: int)
 signal game_over
 signal shake_requested(amount: float)
+signal tuning_changed   ## eine Test-Konfiguration wurde geladen (oder ist fehlgeschlagen)
 
 const MAX_SLEEP := 100.0
 const WAVE_COUNTS := [6, 12, 18]   ## wählbare Spiellängen
 const ENDLESS_AFTER := 12            ## Endlosmodus beginnt nach so vielen Wellen
-const SHEEP_SLEEP := 20.0
-const DJ_TIME := 15.0     ## so lange legt der DJ auf (echte Sekunden, auch bei doppeltem Tempo)
-const DJ_SLOW := 0.4      ## Gegner kommen beim Tanzen kaum voran (40 % Tempo)
+# Die folgenden Werte sind Variablen, damit Test-Einstellungen (Tuning) sie ändern können.
+var SHEEP_SLEEP := 20.0
+var DJ_TIME := 15.0     ## so lange legt der DJ auf (echte Sekunden, auch bei doppeltem Tempo)
+var DJ_SLOW := 0.4      ## Gegner kommen beim Tanzen kaum voran (40 % Tempo)
+var SHEEP_COST := 50
+var SHEEP_COST_STEP := 25
+var DJ_COST := 100
+var DJ_COST_STEP := 50
+var SKIPPED_BONUS := 0.6   ## kurzes Spiel: Anteil am Wert der übersprungenen Wellen als Bonus
+var SELL_REFUND := 0.7     ## so viel vom Bezahlten gibt es beim Verkaufen zurück
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## Schwierigkeitsstufen. "auto" = Sekunden bis zur nächsten Welle (0 = manuell).
 ## "boss_ramp": jeder weitere Endgegner im Spiel hat so viel mehr Leben (bis BOSS_RAMP_MAX Stufen).
-const DIFFICULTIES := [
+var DIFFICULTIES := [
 	{"key": "EASY", "hp": 0.8, "speed": 0.95, "treats": 200, "auto": 0.0, "mult": 1.0, "boss_ramp": 0.0},
 	{"key": "MEDIUM", "hp": 1.22, "speed": 1.0, "treats": 200, "auto": 10.0, "mult": 1.5, "boss_ramp": 0.1},
 	{"key": "HARD", "hp": 1.65, "speed": 1.08, "treats": 200, "auto": 5.0, "mult": 2.0, "boss_ramp": 0.15},
@@ -28,10 +36,10 @@ const EXTREME := 3   ## erst sichtbar, wenn auf Schwer UNLOCK_LEVELS Level gesch
 ## So viele Kampagnen-Level auf einer Stufe schalten die nächste Stufe frei (fest, damit es
 ## auch passt, wenn weitere Level dazukommen).
 const UNLOCK_LEVELS := 10
-const BOSS_RAMP_MAX := 5
+var BOSS_RAMP_MAX := 5
 ## Kampagne auf Mittel und Schwer: so viel zäher und schneller als auf Leicht
-const CAMPAIGN_HP := [1.0, 1.4, 1.85, 2.35]
-const CAMPAIGN_SPEED := [1.0, 1.02, 1.06, 1.1]
+var CAMPAIGN_HP := [1.0, 1.4, 1.85, 2.35]
+var CAMPAIGN_SPEED := [1.0, 1.02, 1.06, 1.1]
 ## Wird erhöht, wenn sich die Punkteberechnung ändert: dann starten alle Rekorde neu.
 const SCORE_VERSION := 2
 const RECORD_SLOTS := 4   ## 12 Wellen, Endlos, 6 Wellen, 18 Wellen
@@ -94,6 +102,10 @@ var board_name := ""       ## Name in der Weltrangliste
 var free_loadout: Array = DEFAULT_LOADOUT.duplicate()   ## Turmauswahl im freien Spiel
 var campaign_loadout: Array = []                        ## Turmauswahl in der Kampagne
 var persist := true        ## false in automatischen Tests: nichts speichern
+var cheat := false         ## Test-Cheat (?unlock im Browser, lokal im Editor): Tempo bis x5
+var tuning_note := ""      ## Hinweis auf die aktive Test-Konfiguration (wird immer angezeigt)
+const TUNING_STORAGE := "speedynap_tuning"   ## localStorage-Eintrag des Tuners ("cfg=local")
+const TUNING_LOCAL := "user://tuning.json"  ## lokale Test-Konfiguration (nur im Editor)
 
 var fx_layer: Node2D
 var speedy = null
@@ -104,6 +116,7 @@ func _ready() -> void:
 	load_settings()
 	set_idle(false)
 	_web_cheat()
+	_local_tuning()
 
 
 ## Test-Cheat nur in der Webversion: Seite mit "?unlock" aufrufen, dann sind alle Level auf
@@ -118,7 +131,81 @@ func _web_cheat() -> void:
 	var query := str(loc.search)
 	if not query.contains("unlock"):
 		return
+	cheat = true
 	unlock_all()
+	var cfg := _query_param(query, "cfg")
+	if cfg == "":
+		return
+	if cfg == "local":
+		# vom Tuner auf derselben Seite im Browser abgelegt
+		var store = JavaScriptBridge.get_interface("localStorage")
+		var text = store.getItem(TUNING_STORAGE) if store != null else null
+		if text == null:
+			_tuning_failed("local", "nichts im Browser gespeichert")
+		else:
+			_use_tuning(str(text), "")
+		return
+	# vom Server: /tuning/<name>.json
+	var safe := ""
+	for ch in cfg:
+		if ch.is_valid_identifier() or ch.is_valid_int() or ch == "-":
+			safe += ch
+	var url := str(loc.origin) + "/tuning/" + safe + ".json?t=" + str(Time.get_ticks_usec())
+	var req := HTTPRequest.new()
+	add_child(req)
+	req.request_completed.connect(func(result: int, code: int, _h, body: PackedByteArray):
+		req.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			_tuning_failed(safe, "nicht gefunden (%d)" % code)
+		else:
+			_use_tuning(body.get_string_from_utf8(), safe))
+	req.request(url)
+
+
+## Lokal (Editor oder Tests): Konfiguration aus SN_TUNING oder user://tuning.json.
+func _local_tuning() -> void:
+	if OS.has_feature("web"):
+		return
+	var path := OS.get_environment("SN_TUNING")
+	if path == "" and OS.has_feature("editor"):
+		cheat = true
+		if FileAccess.file_exists(TUNING_LOCAL):
+			path = TUNING_LOCAL
+	if path == "":
+		return
+	var text := FileAccess.get_file_as_string(path)
+	if text == "":
+		_tuning_failed(path.get_file(), "Datei nicht lesbar")
+		return
+	_use_tuning(text, "")
+
+
+func _use_tuning(text: String, fallback_name: String) -> void:
+	var cfg = JSON.parse_string(text)
+	if not cfg is Dictionary:
+		_tuning_failed(fallback_name, "keine gültige Konfiguration")
+		return
+	var config_name := str(cfg.get("name", fallback_name))
+	Tuning.apply(cfg, config_name if config_name != "" else "Test")
+	# mit geänderten Werten nichts speichern und nichts an die Rangliste schicken
+	persist = false
+	tuning_note = "TEST-KONFIG: " + Tuning.active_name + "  ·  nichts wird gespeichert"
+	print("Test-Konfiguration aktiv: ", Tuning.active_name)
+	tuning_changed.emit()
+
+
+func _tuning_failed(config_name: String, why: String) -> void:
+	tuning_note = "Test-Konfig \"%s\": %s" % [config_name, why]
+	push_warning(tuning_note)
+	tuning_changed.emit()
+
+
+static func _query_param(query: String, key: String) -> String:
+	for part in query.trim_prefix("?").split("&"):
+		var kv := part.split("=", true, 1)
+		if kv[0] == key and kv.size() > 1:
+			return kv[1].uri_decode()
+	return ""
 
 
 func unlock_all() -> void:
@@ -156,7 +243,7 @@ func diff() -> Dictionary:
 		var lv := Campaign.level(campaign_level)
 		var base: Dictionary = DIFFICULTIES[campaign_diff]
 		return {"key": base["key"], "hp": float(lv["hp"]) * CAMPAIGN_HP[campaign_diff],
-			"speed": float(lv["speed"]) * CAMPAIGN_SPEED[campaign_diff], "treats": 200,
+			"speed": float(lv["speed"]) * CAMPAIGN_SPEED[campaign_diff], "treats": base["treats"],
 			"auto": base["auto"], "mult": base["mult"], "boss_ramp": 0.0}
 	return DIFFICULTIES[difficulty]
 
@@ -345,12 +432,12 @@ func disturb(amount: float) -> void:
 
 ## Schafe gibt es auch während der Wellen, auch sie werden teurer.
 func sheep_cost() -> int:
-	return 50 + sheep_bought * 25
+	return SHEEP_COST + sheep_bought * SHEEP_COST_STEP
 
 
 ## Der DJ kostet 100 Leckerlis und wird jedes Mal teurer.
 func dj_cost() -> int:
-	return 100 + dj_bought * 50
+	return DJ_COST + dj_bought * DJ_COST_STEP
 
 
 ## Tempo-Faktor für Gegner: beim Tanzen langsamer.

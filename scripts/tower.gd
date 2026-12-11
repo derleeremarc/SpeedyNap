@@ -2,7 +2,8 @@ class_name Tower
 extends Node2D
 ## Ein Verteidigungsturm. Jede Stufe wird ein bisschen verrückter.
 
-const TYPES := {
+## Grundwerte (zur Laufzeit veränderbar: Test-Einstellungen, siehe Tuning)
+static var TYPES: Dictionary = {
 	"yarn": {
 		"name": "T_YARN",
 		"desc": "T_YARN_DESC",
@@ -344,7 +345,7 @@ func upgrade() -> void:
 
 
 func sell_value() -> int:
-	return int(invested * 0.7)
+	return int(invested * Game.SELL_REFUND)
 
 
 func _find_targets(count: int) -> Array:

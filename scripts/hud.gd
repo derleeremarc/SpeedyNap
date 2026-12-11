@@ -403,6 +403,22 @@ func _build_menu_sound() -> void:
 	menu_sound_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_sound.add_child(menu_sound_icon)
 	menu_sound.visible = false
+	# Hinweis auf eine aktive Test-Konfiguration (unten in der Mitte, immer sichtbar)
+	var note := Label.new()
+	note.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	note.offset_bottom = -4 - ins.w
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_color_override("font_color", Color(1.0, 0.55, 0.35))
+	note.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	note.add_theme_constant_override("outline_size", 5)
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(note)
+	var show_note := func(): note.text = Game.tuning_note
+	show_note.call()
+	Game.tuning_changed.connect(show_note)
 
 
 ## Unten links: Pause / Menü während des Spiels.

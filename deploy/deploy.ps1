@@ -16,6 +16,9 @@ New-Item -ItemType Directory -Force $out | Out-Null
 if (-not (Test-Path "$out\index.wasm")) { throw "Export fehlgeschlagen." }
 # Datenschutz & Disclaimer (deploy/site) neben das Spiel legen
 Copy-Item -Recurse -Force "$PSScriptRoot\site\*" $out
+# Tuner (Balancing-Werkzeug) mit den aktuellen Grundwerten unter /tuner/
+& $godot.FullName --headless --path $root -s tools/export_tuning.gd | Out-Null
+Copy-Item -Recurse -Force (Join-Path $root "tools\tuner") (Join-Path $out "tuner")
 
 Write-Host "2/4 Komprimiere..."
 $tarball = Join-Path $root "build\speedynap-web.tar.gz"
@@ -28,8 +31,9 @@ if ($LASTEXITCODE -ne 0) { throw "Upload fehlgeschlagen." }
 Write-Host "4/4 Entpacke auf dem Server..."
 $remote = @'
 set -e
-mkdir -p /opt/speedynap/public
-find /opt/speedynap/public -mindepth 1 -delete
+mkdir -p /opt/speedynap/public/tuning
+# alles ausser den hochgeladenen Test-Konfigurationen (tuning/) ersetzen
+find /opt/speedynap/public -mindepth 1 -maxdepth 1 ! -name tuning -exec rm -rf {} +
 tar -xzf /tmp/speedynap-web.tar.gz -C /opt/speedynap/public --no-same-owner --no-same-permissions
 cd /opt/speedynap/public
 # Rechte aus dem Windows-Archiv sind 777/666 -> nur root darf schreiben

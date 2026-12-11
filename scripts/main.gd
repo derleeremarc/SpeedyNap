@@ -26,10 +26,9 @@ const WAVES := [
 	[["terrier", 10, 0.7], ["BOSS", 1, 1.0], ["crow", 24, 0.25], ["bear", 3, 1.2], ["cow", 5, 2.0], ["BOSS", 1, 6.0],
 		["raccoon", 12, 0.5], ["owl", 4, 1.0], ["duck", 10, 0.5], ["cloud", 2, 3.0], ["marmot", 12, 0.5], ["snail", 10, 0.5], ["bees", 10, 0.5]],
 ]
-## Kurzes Spiel: so viel vom Wert der übersprungenen Wellen gibt es als Bonus.
+## Kurzes Spiel: Game.SKIPPED_BONUS vom Wert der übersprungenen Wellen gibt es als Bonus.
 ## Voll ausgezahlt schwimmt man in Leckerlis (auch "Schwer" wird geschenkt); ganz ohne
 ## reicht es nicht, denn die Gegner werden trotzdem so zäh wie in Welle 12.
-const SKIPPED_BONUS := 0.6
 ## Welche Vorlagen bei welcher Spiellänge gespielt werden
 const WAVE_PLANS := {
 	6: [0, 2, 4, 6, 8, 11],
@@ -997,7 +996,7 @@ func _process_endless(delta: float) -> void:
 	Game.endless_time += delta
 	var t := Game.endless_time
 	# Zähigkeit wächst weiter: alle 25 s so viel wie eine weitere Welle
-	hp_mult = (1.0 + 0.15 * (Game.ENDLESS_AFTER - 1 + t / 25.0)) * float(Game.diff()["hp"])
+	hp_mult = (1.0 + float(Campaign.CURVE["endless_hp"]) * (Game.ENDLESS_AFTER - 1 + t / 25.0)) * float(Game.diff()["hp"])
 	# Gegner pro Sekunde: startet bei 1,2 und steigt langsam (max. 7)
 	var rate := minf(1.2 + t / 45.0, 7.0)
 	endless_acc += rate * delta
@@ -1059,7 +1058,7 @@ func _wave_done() -> void:
 	if Game.wave < Game.total_waves():
 		var next_template: int = _plan()[Game.wave]
 		for skipped in range(template + 1, next_template):
-			bonus += int(_template_value(skipped) * SKIPPED_BONUS)
+			bonus += int(_template_value(skipped) * Game.SKIPPED_BONUS)
 	Game.add_treats(bonus)
 	if Game.wave >= Game.total_waves():
 		if Game.endless:
@@ -1201,7 +1200,9 @@ func _restart() -> void:
 
 
 func _toggle_speed() -> void:
-	Engine.time_scale = 2.0 if Engine.time_scale < 1.5 else 1.0
+	# mit dem Test-Cheat geht es bis x5
+	var top := 5.0 if Game.cheat else 2.0
+	Engine.time_scale = Engine.time_scale + 1.0 if Engine.time_scale < top - 0.5 else 1.0
 	hud.set_speed(Engine.time_scale)
 
 
